@@ -169,8 +169,17 @@ async function acaoStatus(c: Corretor, p: Extract<Payload, { acao: 'status' }>) 
 }
 
 async function acaoLancamentos(c: Corretor) {
+  // Regras do formulário do corretor (corretores.robo_config). Sem config ou com erro: o mais restritivo (sem preço).
+  let cfg: Record<string, unknown> = {};
+  {
+    const { data, error } = await admin().from('corretores').select('robo_config').eq('id', c.id).maybeSingle();
+    if (error) log('lancamentos/config', error);
+    else if (data?.robo_config && typeof data.robo_config === 'object') cfg = data.robo_config as Record<string, unknown>;
+  }
+  const regra = cfg.preco_regra === 'tabela' || cfg.preco_regra === 'a_partir' ? cfg.preco_regra : 'nao';
+
   const { data, error } = await admin().from('lancamentos')
-    .select('id, nome, bairro, preco_a_partir, entrega, tipologias, detalhes')
+    .select('id, nome, bairro, preco_a_partir, condicoes, entrega, tipologias, detalhes, link_arquivos, link_tabela')
     .eq('corretor_id', c.id)
     .eq('ativo', true)
     .order('nome', { ascending: true })
@@ -179,11 +188,25 @@ async function acaoLancamentos(c: Corretor) {
     log('lancamentos', error);
     return json(500, { erro: 'falha interna' });
   }
-  const lancamentos = (data ?? []).map((l) => ({
-    ...l,
-    detalhes: typeof l.detalhes === 'string' && l.detalhes.length > 600 ? l.detalhes.slice(0, 600) + '…' : l.detalhes,
-  }));
-  return json(200, { lancamentos });
+  const lancamentos = (data ?? []).map((l) => {
+    const { preco_a_partir, condicoes, link_tabela, ...resto } = l;
+    const detalhes = typeof l.detalhes === 'string' && l.detalhes.length > 600 ? l.detalhes.slice(0, 600) + '\u2026' : l.detalhes;
+    return {
+      ...resto,
+      detalhes,
+      ...(regra !== 'nao' ? { preco_a_partir } : {}),
+      ...(regra === 'tabela' ? { condicoes, link_tabela } : {}),
+    };
+  });
+  const txt = (k: string) => (typeof cfg[k] === 'string' && cfg[k] ? (cfg[k] as string) : undefined);
+  return json(200, {
+    lancamentos,
+    regra_preco: regra,
+    regras: {
+      tom: txt('tom'), nunca: txt('nunca'), assumir: txt('assumir'), duvidas: txt('duvidas'), regioes: txt('regioes'),
+      horario_corretor: txt('horario'),
+    },
+  });
 }
 
 async function acaoSalvarCliente(c: Corretor, p: Extract<Payload, { acao: 'salvar_cliente' }>) {

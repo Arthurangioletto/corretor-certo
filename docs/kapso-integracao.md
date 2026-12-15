@@ -271,3 +271,9 @@ Regras puras: `npx vitest run test/webhook-regras.test.js`.
       `robo_pausado` no histórico. "Devolver ao robô" → `responder:true`.
 - [ ] `kapso-pausar` com o JWT de outro corretor para esse `cliente_id` → `404`.
 - [ ] Na Kapso: conversa de teste do seu próprio celular, do "oi" até a visita marcada, e depois o handoff.
+
+## Formulário do corretor → CRM (v3)
+
+- Página: `/formulario.html?t=<corretores.form_token>` (gera o link de cada corretor com o token dele; o token só autoriza o envio do formulário daquele corretor).
+- Edge Function `form-corretor` (`--no-verify-jwt`, CORS pelo `ALLOWED_ORIGIN`): grava `corretores.robo_config` (tom, regra de preço, nunca falar, quando assumir, dúvidas, regiões, aviso, horário), atualiza nome/CRECI e insere os lançamentos (`origem = 'formulario'`), desativando os antigos do formulário (não apaga).
+- `cc_lancamentos` (kapso-webhook, ação `lancamentos`) devolve os lançamentos ativos + `regras` e `regra_preco`. Preço só sai se a regra permitir: `nao` (padrão) esconde `preco_a_partir` e `condicoes`; `a_partir` mostra `preco_a_partir`; `tabela` mostra também `condicoes` e `link_tabela`.
