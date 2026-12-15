@@ -48,7 +48,7 @@ aplicarTema();
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { if (temaAtual() === 'sistema') aplicarTema('sistema'); });
 
 // ---------- Service worker (só produção) ----------
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+if (import.meta.env.PROD && import.meta.env.VITE_SO_DEMO !== '1' && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     try { navigator.serviceWorker.register('/sw.js').catch((e) => console.warn('[sw]', e)); } catch (e) { console.warn('[sw]', e); }
   });

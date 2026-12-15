@@ -5,6 +5,7 @@ import { proximoFollowup, fmtData, phone, parseValor } from '../lib/util.js';
 const CHAVE_DEMO = 'cc-demo';
 
 export function emDemo() {
+  if (import.meta.env.VITE_SO_DEMO === '1') return true; // build de prévia (só demonstração)
   try {
     return new URLSearchParams(location.search).has('demo') || sessionStorage.getItem(CHAVE_DEMO) === '1';
   } catch { return false; }

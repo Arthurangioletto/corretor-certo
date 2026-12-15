@@ -4,3 +4,4 @@ dist/
 .env.*
 design/shots/*-completo.png
 *.log
+dist-demo/
