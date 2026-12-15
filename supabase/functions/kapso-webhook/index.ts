@@ -398,6 +398,14 @@ Deno.serve(async (req) => {
   if (!autenticado) return json(401, { erro: 'não autorizado' }); // não diz o que estava errado
 
   const v = validarPayload(corpo);
+  // Consulta de status com telefone que não é brasileiro (ex.: número simulado do painel de teste da Kapso): não é erro.
+  // Não grava nada; o robô segue atendendo se estiver ligado. Gravar cliente continua exigindo telefone válido.
+  if (!v.ok && (corpo as { acao?: unknown } | null)?.acao === 'status' && v.erro === 'telefone inválido') {
+    if (!corretor) return json(404, { erro: 'número não vinculado a um corretor' });
+    return json(200, {
+      responder: corretor.robo_ativo === true, etapa: null, nome: null, autorizou: false, cliente_novo: true, telefone_valido: false,
+    });
+  }
   if (!v.ok) return json(400, { erro: v.erro });
   const p = v.dados;
   if (!corretor) return json(404, { erro: 'número não vinculado a um corretor' });
