@@ -88,7 +88,7 @@ export async function render(root, ctx) {
         <p class="robo-texto">${esc(c.resumo_robo || 'O robô está conversando com este cliente.')}</p>
         <div class="robo-fatos">
           ${teto ? `<span class="chip">Até ${esc(fmtMoeda(teto, { compacto: true }))}</span>` : ''}
-          ${c.quartos ? `<span class="chip">${c.quartos} dorm${c.quartos > 1 ? 's' : ''}</span>` : ''}
+          ${c.quartos ? `<span class="chip">${esc(c.quartos)} dorm${c.quartos > 1 ? 's' : ''}</span>` : ''}
           ${c.fgts ? '<span class="chip">FGTS</span>' : ''}
           ${c.regiao ? `<span class="chip">${esc(c.regiao)}</span>` : ''}
         </div>
@@ -109,7 +109,7 @@ export async function render(root, ctx) {
           <div class="card-head"><h3 class="card-title" id="h-lgpd">Autorização (LGPD)</h3>
             ${nao ? '<span class="chip chip-perigo">Não contatar</span>' : c.autorizou ? `<span class="chip chip-sucesso">${icon('check', { size: 14 })}Autorizou</span>` : '<span class="chip chip-alerta">Pendente</span>'}</div>
           ${nao ? '<p class="text-sm">Pediu para não receber mensagens. Fica fora de todas as filas e sem botão de WhatsApp.</p>'
-            : c.autorizou ? `<p class="text-sm">Autorizou ${c.consentimento_em ? `em <strong>${esc(fmtData(c.consentimento_em, { day: '2-digit', month: '2-digit', year: 'numeric' }))}</strong>` : ''}${c.consentimento_origem ? ` · ${esc(c.consentimento_origem)}` : ''}.</p>${c.consentimento_texto ? `<p class="text-sm muted">${esc(c.consentimento_texto)}</p>` : ''}`
+            : c.autorizou ? `<p class="text-sm">Autorizou receber mensagens${c.consentimento_em ? ` em <strong>${esc(fmtData(c.consentimento_em, { day: '2-digit', month: '2-digit', year: 'numeric' }))}</strong>` : ''}${c.consentimento_origem ? ` · ${esc(c.consentimento_origem)}` : ''}.</p>${c.consentimento_texto ? `<p class="text-sm muted">${esc(c.consentimento_texto)}</p>` : ''}`
             : '<p class="text-sm">Ainda não autorizou. Só dá para mandar o pedido de permissão, sem oferta.</p>'}
           <div class="card-foot wrap">
             ${!c.autorizou ? `<button type="button" class="btn btn-sm" data-autorizar>${icon('shield-check', { size: 16 })}Registrar autorização</button>` : ''}

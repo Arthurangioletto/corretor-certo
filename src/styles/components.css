@@ -685,3 +685,19 @@ button.list-item { font: inherit; color: inherit; background: none; }
   .grid-2 { gap: var(--sp-4); }
 }
 .cliente-meta > span:not(.chip) { overflow: hidden; text-overflow: ellipsis; min-width: 3ch; }
+
+/* ---------- Revisão (dez/2026): alvos de toque e metadados sem cortes ---------- */
+/* Metadados do cliente quebram linha em vez de cortar "Toque 5/7" e o bairro no meio. */
+.cliente-meta { flex-wrap: wrap; row-gap: 4px; white-space: normal; overflow: visible; }
+.cliente-meta > * { white-space: nowrap; }
+.cliente-meta > span:not(.chip), .cliente-meta > :last-child:not(.chip) { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+/* Nome do cliente/visita: área de toque de 44 px sem mudar o desenho. */
+.cliente-link, .visita-nome { position: relative; padding-block: 12px; margin-block: -12px; }
+.kanban-card .cliente-link { padding-block: 14px; margin-block: -14px; }
+/* Links de seção e controle segmentado: 44 px de alvo. */
+.section-link { display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 4px; margin-right: -4px; }
+.segmented > button, .segmented > a { position: relative; }
+.segmented > button::after, .segmented > a::after { content: ""; position: absolute; inset: -3px 0; }
+/* Botão flutuante (FAB) não cobre o último cartão (nem o botão de WhatsApp dele). */
+.main:has(> .fab) { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 96px); }
+@media (min-width: 900px) { .main:has(> .fab) { padding-bottom: 112px; } }

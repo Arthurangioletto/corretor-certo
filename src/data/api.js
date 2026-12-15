@@ -77,6 +77,7 @@ export async function salvarCliente(dados) {
   if (!d.etapa) d.etapa = 'novo';
   d.autorizou = !!d.autorizou;
   if (!d.autorizou) for (const k of COLS_CONSENT) delete d[k];
+  else d.consentimento_em = new Date().toISOString(); // a migração v2 também carimba no banco
   d.tentativas = d.tentativas ?? 0;
   if (d.proximo_followup === undefined) d.proximo_followup = new Date().toISOString();
   const c = await m.inserirCliente(d);
@@ -127,7 +128,7 @@ export async function desfazerContato(id, antes) {
 /** Concede consentimento (LGPD): o banco carimba a data. */
 export async function registrarAutorizacao(id, { origem, texto } = {}) {
   const m = await impl();
-  const c = await m.atualizarCliente(id, { autorizou: true, consentimento_origem: origem || 'Informado pelo corretor', consentimento_texto: texto || null });
+  const c = await m.atualizarCliente(id, { autorizou: true, consentimento_em: new Date().toISOString(), consentimento_origem: origem || 'Informado pelo corretor', consentimento_texto: texto || null });
   await m.inserirEvento({ cliente_id: id, tipo: 'consentimento', detalhe: `Autorizou contato (${origem || 'informado pelo corretor'})` }).catch(() => {});
   return c;
 }

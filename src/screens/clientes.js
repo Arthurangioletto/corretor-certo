@@ -38,7 +38,9 @@ function exportarCSV(lista) {
 }
 
 export async function render(root, ctx) {
-  let filtro = ctx.query.f === 'hoje' ? 'hoje' : ctx.query.etapa || 'todos';
+  // filtro vem da URL: só valores conhecidos (o valor vai para atributos do HTML)
+  const FILTROS_OK = new Set(['todos', 'hoje', 'sem_autorizacao', ...ETAPAS.map((e) => e.id)]);
+  let filtro = ctx.query.f === 'hoje' ? 'hoje' : FILTROS_OK.has(ctx.query.etapa) ? ctx.query.etapa : 'todos';
   let busca = ctx.query.q || '';
   let lista = [];
   let limite = 60;
@@ -62,7 +64,7 @@ export async function render(root, ctx) {
     for (const e of ETAPAS) conta[e.id] = clientes.filter((c) => c.etapa === e.id).length;
     const filtros = [['todos', 'Todos'], ['hoje', 'Chamar hoje'], ...ETAPAS.map((e) => [e.id, e.plural]), ['sem_autorizacao', 'Sem autorização']]
       .filter(([k]) => k === 'todos' || k === filtro || conta[k]);
-    root.querySelector('[data-filtros]').innerHTML = filtros.map(([k, n]) => `<button type="button" class="tabs-item" role="tab" aria-selected="${k === filtro}" data-f="${k}" ${ETAPAS.some((e) => e.id === k) ? `data-etapa="${k}"` : ''}>${esc(n)} <span class="badge">${conta[k]}</span></button>`).join('');
+    root.querySelector('[data-filtros]').innerHTML = filtros.map(([k, n]) => `<button type="button" class="tabs-item" role="tab" aria-selected="${k === filtro}" data-f="${esc(k)}" ${ETAPAS.some((e) => e.id === k) ? `data-etapa="${esc(k)}"` : ''}>${esc(n)} <span class="badge">${conta[k] ?? 0}</span></button>`).join('');
     const q = norm(busca), qd = busca.replace(/\D/g, '');
     lista = clientes.filter((c) => {
       if (filtro === 'hoje' && !hoje.has(c.id)) return false;

@@ -26,7 +26,7 @@ export function cardVisita(v, { cliente, lancamento, corretor, acoes = true, mod
   const wa = cliente && aberta ? linkPara(cliente, vespera ? 'vespera' : 'lembrete', { corretor, lancamento, visita: v }) : null;
   const rotuloWa = !cliente?.autorizou ? 'Pedir autorização' : vespera ? 'Confirmar' : 'Lembrete';
   const rota = v.local ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(v.local + ', São Paulo')}` : null;
-  const sub = [lancamento?.nome, cliente?.quartos ? `${cliente.quartos} dorm${cliente.quartos > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
+  const sub = [lancamento?.nome, cliente?.quartos ? `${Number(cliente.quartos) || ''} dorm${cliente.quartos > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
   return `<article class="card card-visita${aberta ? '' : ' is-fechada'}" data-visita="${esc(v.id)}">
     <div class="visita-quando"><time class="visita-hora" datetime="${esc(v.quando)}">${fmtHora(v.quando)}</time><span class="visita-dia">${esc(v._dia || 'Hoje')}</span></div>
     <div class="visita-info">

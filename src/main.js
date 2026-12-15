@@ -194,7 +194,7 @@ async function rotear() {
   } catch (e) {
     if (minha !== geracao) return;
     console.error(e);
-    shell.main.innerHTML = `<div class="empty"><span class="empty-art">${icon('alerta', { size: 34 })}</span><p class="empty-title">Não carregou</p><p class="empty-text">${esc(e?.message || 'Confira a internet e tente de novo.')}</p><button class="btn btn-primary" data-tentar>${icon('refresh', { size: 18 })}Tentar de novo</button></div>`;
+    shell.main.innerHTML = `<div class="empty"><span class="empty-art">${icon('alerta', { size: 34 })}</span><p class="empty-title">Não carregou</p><p class="empty-text">${esc(e?.message && e.message.length < 120 && /[áéíóúãõç]/i.test(e.message) ? e.message : 'Confira a internet e tente de novo.')}</p><button class="btn btn-primary" data-tentar>${icon('refresh', { size: 18 })}Tentar de novo</button></div>`;
     shell.main.querySelector('[data-tentar]').addEventListener('click', () => rotear());
   }
   if (!primeiraTela && minha === geracao) shell.titulo.focus({ preventScroll: true });

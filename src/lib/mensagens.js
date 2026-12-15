@@ -102,6 +102,7 @@ export function mensagemPara(cliente, tipo, { corretor, lancamento, visita } = {
 /** Link wa.me já com a mensagem certa, ou null se não pode contatar. */
 export function linkPara(cliente, tipo, ctx = {}, textoEditado) {
   if (!podeContatar(cliente)) return null;
-  const txt = textoEditado ?? mensagemPara(cliente, tipo, ctx);
+  // Sem autorização, o texto é sempre o pedido de permissão: edição livre não pode virar oferta.
+  const txt = cliente.autorizou ? (textoEditado ?? mensagemPara(cliente, tipo, ctx)) : mensagemPara(cliente, 'autorizacao', ctx);
   return txt == null ? null : waLink(cliente.telefone, txt);
 }

@@ -87,7 +87,7 @@ export async function render(root, ctx) {
 
     const tipoMsg = seg === 'imovel' ? 'imovel' : 'reativacao';
     const ctxMsg = { corretor: ctx.corretor, lancamento: lancImovel() };
-    const texto = c ? (editadas.get(c.id) ?? mensagemPara(c, tipoMsg, ctxMsg)) : '';
+    const texto = c ? ((c.autorizou && editadas.get(c.id)) || mensagemPara(c, tipoMsg, ctxMsg)) : '';
     const href = c ? linkPara(c, tipoMsg, ctxMsg, texto) : null;
 
     el.innerHTML = `
@@ -116,7 +116,8 @@ export async function render(root, ctx) {
         <p class="text-sm muted reat-info">${esc([fmtTelefone(c.telefone), c.regiao, c.faixa_valor, c.ultimo_contato ? `último contato ${fmtRelativo(c.ultimo_contato)}` : 'nunca contatado'].filter(Boolean).join(' · '))}</p>
         <div class="field">
           <label class="field-label" for="re-msg">Mensagem ${c.autorizou ? '' : '<span class="muted">(pedido de autorização)</span>'}</label>
-          <textarea id="re-msg" class="textarea reat-msg" rows="5" data-msg>${esc(texto)}</textarea>
+          <textarea id="re-msg" class="textarea reat-msg" rows="5" data-msg${c.autorizou ? '' : ' readonly aria-describedby="re-msg-dica"'}>${esc(texto)}</textarea>
+          ${c.autorizou ? '' : '<p class="field-hint" id="re-msg-dica">Sem autorização, a mensagem é fixa: só o pedido de permissão.</p>'}
         </div>
         ${cheio ? `<div class="notice notice-alerta">${icon('alerta')}<div class="notice-body"><p class="notice-title">Limite do dia atingido</p><p class="notice-text">Continue amanhã para proteger seu número.</p></div></div>`
           : href ? `<a class="btn btn-wa btn-lg btn-block" href="${esc(href)}" target="_blank" rel="noopener" data-enviar>${icon('whatsapp')}Enviar no WhatsApp</a>` : ''}

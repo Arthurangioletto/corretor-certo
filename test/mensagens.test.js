@@ -55,3 +55,20 @@ describe('preposição de lugar', () => {
     expect(emLugar('Moema')).toBe('em Moema');
   });
 });
+
+describe('linkPara com texto editado (revisão)', () => {
+  it('sem autorização ignora o texto editado e manda só o pedido de permissão', () => {
+    const c = { ...base, autorizou: false };
+    const url = linkPara(c, 'reativacao', { corretor }, 'Promoção imperdível! Compre já');
+    const txt = decodeURIComponent(url.split('?text=')[1]);
+    expect(txt).not.toMatch(/Promoção/);
+    expect(txt).toBe(mensagemPara(c, 'autorizacao', { corretor }));
+  });
+  it('com autorização usa o texto editado, codificado na URL', () => {
+    const url = linkPara({ ...base, autorizou: true }, 'reativacao', { corretor }, 'Oi & tchau #1 ?');
+    expect(url).toBe('https://wa.me/5511987654321?text=' + encodeURIComponent('Oi & tchau #1 ?'));
+  });
+  it('não contatar nunca gera link, nem com texto editado', () => {
+    expect(linkPara({ ...base, autorizou: true, etapa: 'nao_contatar' }, 'reativacao', {}, 'oi')).toBeNull();
+  });
+});
