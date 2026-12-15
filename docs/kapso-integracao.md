@@ -165,7 +165,7 @@ log da função) · `503` função sem `KAPSO_WEBHOOK_SECRET`.
 
 - O dono é conferido com o JWT do usuário (RLS). Só depois grava `robo_pausado` com a service role.
 - Registra evento `robo_pausado` / `robo_retomado` (se houver CHECK de tipos que não os aceite, cai para `robo`).
-- CORS só para `ALLOWED_ORIGIN` (padrão: `https://corretor-certo.onrender.com,http://localhost:5173,http://localhost:4173`).
+- CORS só para `ALLOWED_ORIGIN` (padrão: `https://corretor-certo-24ec.onrender.com,http://localhost:5173,http://localhost:4173`).
 - **Aviso à Kapso (opcional):** com os secrets `KAPSO_API_KEY` **e** `KAPSO_HANDOFF_URL`, ao pausar faz
   `POST KAPSO_HANDOFF_URL` (o texto `{conversa_id}` na URL é trocado por `clientes.kapso_conversa_id`), header
   `X-API-Key`, corpo `{"reason":"corretor_assumiu","conversation_id":"..."}`, timeout 5 s. Falhar aqui não desfaz a
@@ -237,7 +237,7 @@ supabase link --project-ref tzwrfzgtndarwqbssgtv
 
 # segredos (SUPABASE_URL, SUPABASE_ANON_KEY e SUPABASE_SERVICE_ROLE_KEY já existem nas funções)
 supabase secrets set KAPSO_WEBHOOK_SECRET="$(openssl rand -hex 24)"
-supabase secrets set ALLOWED_ORIGIN="https://corretor-certo.onrender.com,http://localhost:5173,http://localhost:4173"
+supabase secrets set ALLOWED_ORIGIN="https://corretor-certo-24ec.onrender.com,http://localhost:5173,http://localhost:4173"
 # opcionais
 supabase secrets set KAPSO_SO_SEGREDO_CORRETOR=1            # só segredo por corretor (após a migração v2)
 supabase secrets set KAPSO_WEBHOOK_HMAC_SECRET="..."        # se usar webhooks assinados da Kapso

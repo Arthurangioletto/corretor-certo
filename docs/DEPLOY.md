@@ -15,7 +15,7 @@ Três partes: o **site** (PWA estático no Render), o **Supabase** (banco, login
    - rewrite `/* → /index.html`; cabeçalhos de segurança (CSP, HSTS, `X-Frame-Options: DENY`, `nosniff`,
      `Referrer-Policy`, `Permissions-Policy`); cache `immutable` em `/assets/*` e `no-cache` em `/`,
      `/index.html`, `/sw.js` e no manifest.
-3. A URL fica `https://corretor-certo.onrender.com` (se o nome estiver ocupado, o Render acrescenta um sufixo:
+3. A URL fica `https://corretor-certo-24ec.onrender.com` (se o nome estiver ocupado, o Render acrescenta um sufixo:
    ajuste `ALLOWED_ORIGIN` e o Supabase Auth com a URL real).
 
 ### Opção B — Static Site manual
@@ -44,8 +44,8 @@ Authentication →
   <p>Ele vale por alguns minutos. Se não foi você, ignore este e-mail.</p>
   ```
 
-- **URL Configuration**: Site URL = `https://corretor-certo.onrender.com`; Redirect URLs =
-  `https://corretor-certo.onrender.com/**`, `http://localhost:5173/**`, `http://localhost:4173/**`.
+- **URL Configuration**: Site URL = `https://corretor-certo-24ec.onrender.com`; Redirect URLs =
+  `https://corretor-certo-24ec.onrender.com/**`, `http://localhost:5173/**`, `http://localhost:4173/**`.
 - **Providers → Email**: para o piloto fechado, **desligue "Allow new users to sign up"** e convide os
   corretores em Authentication → Users → **Invite user**. Mantenha "Confirm email" ligado.
 - **Rate limits / SMTP**: o SMTP padrão do Supabase manda poucos e-mails por hora; antes de abrir para mais
@@ -104,6 +104,6 @@ Gerar um segredo: `openssl rand -hex 24`.
 - Abra a URL no celular → login com código → instale (iPhone: Safari → Compartilhar → Adicionar à Tela de
   Início; Android: Chrome → Instalar app).
 - Teste `?demo=1` (dados fictícios em memória, sem login).
-- Nos cabeçalhos (`curl -sI https://corretor-certo.onrender.com/`) confira CSP, HSTS e `Cache-Control: no-cache`.
+- Nos cabeçalhos (`curl -sI https://corretor-certo-24ec.onrender.com/`) confira CSP, HSTS e `Cache-Control: no-cache`.
 - Atualizações do app: o service worker busca o HTML pela rede primeiro, então um deploy novo aparece na
   próxima abertura com internet. Ao mudar o próprio `public/sw.js`, troque a constante `VERSAO`.

@@ -15,7 +15,7 @@
 // CORS: ALLOWED_ORIGIN = lista separada por vírgula (padrão: app no Render + localhost 5173/4173).
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-const ORIGENS_PADRAO = 'https://corretor-certo.onrender.com,http://localhost:5173,http://localhost:4173';
+const ORIGENS_PADRAO = 'https://corretor-certo-24ec.onrender.com,http://localhost:5173,http://localhost:4173';
 const ORIGENS = (Deno.env.get('ALLOWED_ORIGIN') || ORIGENS_PADRAO)
   .split(',').map((s) => s.trim().replace(/\/$/, '')).filter(Boolean);
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
