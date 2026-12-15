@@ -1,0 +1,112 @@
+// Agenda: visitas por dia (próximos 30 dias ou últimos 30), agendar, confirmar na véspera, mudar status.
+import { icon } from '../lib/icons.js';
+import { esc, diaChave, fmtDia, fmtData, STATUS_VISITA, diasEntre } from '../lib/util.js';
+import { skeletons, vazio, abrirSheet, erro, toast } from '../lib/ui.js';
+import { abrirVisita, ligarWhatsApp } from '../lib/formularios.js';
+import { cardVisita } from './hoje.js';
+
+const DIA = 864e5;
+
+export async function render(root, ctx) {
+  ctx.appbar({ titulo: 'Agenda', sub: 'Visitas dos próximos 30 dias' });
+  let modo = ctx.query.ver === 'passadas' ? 'passadas' : 'proximas';
+  root.innerHTML = `
+    <div class="row-between agenda-topo">
+      <div class="segmented grow" role="group" aria-label="Período">
+        <button type="button" data-modo="proximas" aria-pressed="${modo === 'proximas'}">Próximas</button>
+        <button type="button" data-modo="passadas" aria-pressed="${modo === 'passadas'}">Passadas</button>
+      </div>
+      <button type="button" class="btn btn-primary" data-agendar>${icon('calendar-plus', { size: 18 })}<span class="so-desktop">Agendar visita</span><span class="so-mobile">Agendar</span></button>
+    </div>
+    <div data-lista class="stack-lg">${skeletons(3, 'visita')}</div>`;
+
+  let visitas = [], clientes = [], lancs = [];
+  const carregar = async () => {
+    const agora = Date.now();
+    const inicioHoje = new Date(`${diaChave()}T00:00:00-03:00`).getTime();
+    const filtro = modo === 'proximas' ? { de: new Date(inicioHoje), ate: new Date(agora + 30 * DIA) } : { de: new Date(agora - 30 * DIA), ate: new Date(agora) };
+    [visitas, clientes, lancs] = await Promise.all([ctx.api.listarVisitas(filtro), ctx.api.listarClientes(), ctx.api.listarLancamentos()]);
+    if (modo === 'passadas') visitas.reverse();
+  };
+  const desenhar = () => {
+    const el = root.querySelector('[data-lista]');
+    ctx.appbar({ titulo: 'Agenda', sub: modo === 'proximas' ? 'Visitas dos próximos 30 dias' : 'Visitas dos últimos 30 dias' });
+    if (!visitas.length) {
+      el.innerHTML = modo === 'proximas'
+        ? vazio({ icone: 'agenda', titulo: 'Nenhuma visita marcada', texto: 'Quando você ou o robô marcar uma visita, ela aparece aqui.', acao: `<button type="button" class="btn btn-primary" data-agendar>${icon('calendar-plus', { size: 18 })}Agendar visita</button>` })
+        : vazio({ icone: 'clock', titulo: 'Sem visitas nos últimos 30 dias' });
+      return;
+    }
+    const porC = Object.fromEntries(clientes.map((c) => [c.id, c]));
+    const porL = Object.fromEntries(lancs.map((l) => [l.id, l]));
+    const grupos = new Map();
+    for (const v of visitas) {
+      const k = diaChave(v.quando);
+      if (!grupos.has(k)) grupos.set(k, []);
+      grupos.get(k).push(v);
+    }
+    el.innerHTML = [...grupos.entries()].map(([k, vs]) => {
+      const d = vs[0].quando;
+      const rel = fmtDia(d);
+      const semana = fmtData(d, { weekday: 'long' }).replace('-feira', '');
+      const titulo = ['Hoje', 'Amanhã', 'Ontem'].includes(rel)
+        ? `${rel} <span class="muted">· ${esc(semana)}, ${fmtData(d)}</span>`
+        : `${esc(semana.charAt(0).toUpperCase() + semana.slice(1))} <span class="muted">· ${fmtData(d)}</span>`;
+      const vesp = diasEntre(new Date(), d) === 1 ? vs.filter((v) => v.status === 'marcada').length : 0;
+      return `<section class="section agenda-dia" aria-label="${esc(rel)}">
+        <div class="section-head"><h2 class="section-title">${titulo}</h2>${vesp ? `<span class="chip chip-alerta">${vesp} a confirmar</span>` : `<span class="badge">${vs.length}</span>`}</div>
+        <div class="card-grid">${vs.map((v) => cardVisita({ ...v, _dia: rel.length <= 7 ? rel : fmtData(v.quando, { weekday: 'short' }).replace('.', '') }, { cliente: porC[v.cliente_id], lancamento: porL[v.lancamento_id], corretor: ctx.corretor, modo: 'agenda' })).join('')}</div>
+      </section>`;
+    }).join('');
+  };
+
+  const recarregar = async () => {
+    root.querySelector('[data-lista]').innerHTML = skeletons(3, 'visita');
+    try { await carregar(); } catch (e) { erro(e); visitas = []; }
+    if (ctx.vivo()) desenhar();
+  };
+  await carregar();
+  if (!ctx.vivo()) return;
+  desenhar();
+
+  ligarWhatsApp(root, ctx, { tipoPadrao: 'visita' });
+  root.addEventListener('click', async (e) => {
+    const t = e.target;
+    const m = t.closest('[data-modo]');
+    if (m) {
+      modo = m.dataset.modo;
+      root.querySelectorAll('[data-modo]').forEach((b) => b.setAttribute('aria-pressed', String(b === m)));
+      history.replaceState(null, '', `#/agenda${modo === 'passadas' ? '?ver=passadas' : ''}`);
+      recarregar();
+      return;
+    }
+    if (t.closest('[data-agendar]')) { abrirVisita(ctx, { aoSalvar: recarregar }); return; }
+    const op = t.closest('[data-opcoes]');
+    if (op) {
+      const v = visitas.find((x) => x.id === op.closest('[data-visita]').dataset.visita);
+      if (v) opcoesVisita(ctx, v, recarregar);
+    }
+  });
+}
+
+function opcoesVisita(ctx, v, aoMudar) {
+  const corpo = `<div class="etapas-lista">${Object.entries(STATUS_VISITA).map(([k, s]) => `
+    <button type="button" class="etapa-opcao" data-st="${k}" ${v.status === k ? 'aria-current="true"' : ''}><span class="grow">${esc(s.nome === 'A confirmar' ? 'Marcada (a confirmar)' : s.nome)}</span>${v.status === k ? icon('check', { size: 18 }) : ''}</button>`).join('')}
+    <button type="button" class="etapa-opcao" data-editar>${icon('edit', { size: 18 })}<span class="grow">Editar data, local ou lançamento</span></button>
+  </div>`;
+  const { dialog, fechar } = abrirSheet(corpo, { titulo: 'Visita' });
+  dialog.addEventListener('click', async (e) => {
+    if (e.target.closest('[data-editar]')) { fechar(); abrirVisita(ctx, { visita: v, aoSalvar: aoMudar }); return; }
+    const b = e.target.closest('[data-st]');
+    if (!b) return;
+    fechar();
+    if (b.dataset.st === v.status) return;
+    try {
+      await ctx.api.mudarStatusVisita(v.id, b.dataset.st);
+      ctx.api.registrarEvento(v.cliente_id, 'visita', `Visita: ${STATUS_VISITA[b.dataset.st].nome.toLowerCase()}`).catch(() => {});
+      toast('Status atualizado', 'sucesso');
+      ctx.indicadores();
+      aoMudar();
+    } catch (err) { erro(err); }
+  });
+}

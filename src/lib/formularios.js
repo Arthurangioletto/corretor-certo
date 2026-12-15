@@ -1,0 +1,182 @@
+// Formulários em sheet usados por várias telas: cliente, visita, etapa, autorização; e o "um toque" no WhatsApp.
+import { icon } from './icons.js';
+import { esc, phone, fmtTelefone, ETAPAS, ETAPA_NOME, paraInputDataHora, deInputDataHora, fmtMoeda } from './util.js';
+import { abrirSheet, toast, erro } from './ui.js';
+
+const ORIGENS = ['Indicação', 'Instagram', 'Facebook', 'Portal', 'Stand', 'Feirão', 'Robô WhatsApp', 'Planilha'];
+
+const campo = (id, rotulo, inputHtml, dica = '') => `<div class="field"><label class="field-label" for="${id}">${rotulo}</label>${inputHtml}${dica ? `<p class="field-hint">${dica}</p>` : ''}<p class="field-error" hidden></p></div>`;
+const opt = (v, t, sel) => `<option value="${esc(v)}"${sel ? ' selected' : ''}>${esc(t)}</option>`;
+
+function erroCampo(form, nome, msg) {
+  const el = form.elements[nome];
+  const f = el.closest('.field');
+  f.setAttribute('data-invalido', '');
+  el.setAttribute('aria-invalid', 'true');
+  const p = f.querySelector('.field-error');
+  p.hidden = false; p.textContent = msg; p.id = `${el.id}-erro`;
+  el.setAttribute('aria-describedby', p.id);
+  el.focus();
+  return false;
+}
+
+/** Novo cliente ou edição. aoSalvar(cliente). */
+export async function abrirCliente(ctx, { cliente = null, aoSalvar } = {}) {
+  let lancs = [];
+  try { lancs = await ctx.api.listarLancamentos(); } catch { /* opcional */ }
+  const c = cliente || {};
+  const novo = !c.id;
+  const corpo = `
+    ${campo('cl-nome', 'Nome', `<input id="cl-nome" name="nome" class="input" autocomplete="off" required value="${esc(c.nome || '')}">`)}
+    ${campo('cl-tel', 'WhatsApp', `<input id="cl-tel" name="telefone" class="input" inputmode="tel" autocomplete="off" required placeholder="(11) 98765-4321" value="${esc(c.telefone ? fmtTelefone(c.telefone) : '')}">`)}
+    <div class="grid-2">
+      ${campo('cl-reg', 'Região ou bairro', `<input id="cl-reg" name="regiao" class="input" placeholder="Vila Mariana" value="${esc(c.regiao || '')}">`)}
+      ${campo('cl-faixa', 'Até quanto', `<input id="cl-faixa" name="faixa_valor" class="input" placeholder="até 650 mil" value="${esc(c.faixa_valor || '')}">`)}
+      ${campo('cl-q', 'Quartos', `<select id="cl-q" name="quartos" class="select">${opt('', '—', !c.quartos)}${[1, 2, 3, 4].map((n) => opt(n, n === 4 ? '4 ou mais' : String(n), Number(c.quartos) === n)).join('')}</select>`)}
+      ${campo('cl-obj', 'Objetivo', `<select id="cl-obj" name="objetivo" class="select">${opt('', '—', !c.objetivo)}${['Morar', 'Investir'].map((o) => opt(o, o, c.objetivo === o)).join('')}</select>`)}
+    </div>
+    <label class="check"><input type="checkbox" name="fgts" ${c.fgts ? 'checked' : ''}> Vai usar FGTS</label>
+    <div class="grid-2">
+      ${campo('cl-etapa', 'Etapa', `<select id="cl-etapa" name="etapa" class="select">${ETAPAS.filter((e) => novo ? e.id !== 'nao_contatar' : true).map((e) => opt(e.id, e.nome, (c.etapa || 'novo') === e.id)).join('')}</select>`)}
+      ${campo('cl-origem', 'Origem', `<input id="cl-origem" name="origem" class="input" list="cl-origens" value="${esc(c.origem || '')}" placeholder="Indicação"><datalist id="cl-origens">${ORIGENS.map((o) => `<option value="${esc(o)}">`).join('')}</datalist>`)}
+    </div>
+    ${lancs.length ? campo('cl-lanc', 'Lançamento de interesse', `<select id="cl-lanc" name="lancamento_id" class="select">${opt('', 'Nenhum', !c.lancamento_id)}${lancs.map((l) => opt(l.id, `${l.nome} · ${l.bairro || ''}`, c.lancamento_id === l.id)).join('')}</select>`) : ''}
+    ${campo('cl-obs', 'Observações', `<textarea id="cl-obs" name="observacoes" class="textarea" rows="3">${esc(c.observacoes || '')}</textarea>`)}
+    ${novo ? `
+    <div class="consent-box">
+      <label class="check"><input type="checkbox" name="autorizou" data-autorizou> Cliente autorizou receber mensagens (LGPD)</label>
+      <div class="field" data-como hidden>
+        <label class="field-label" for="cl-como">Como autorizou?</label>
+        <input id="cl-como" name="consentimento_origem" class="input" placeholder="Ex.: pediu informações no stand">
+      </div>
+      <p class="field-hint">Sem autorização, o app só deixa mandar o pedido de permissão.</p>
+    </div>` : ''}`;
+  const { form } = abrirSheet(corpo, {
+    titulo: novo ? 'Novo cliente' : 'Editar cliente',
+    enviar: novo ? 'Salvar cliente' : 'Salvar',
+    onSubmit: async (d, { form: f }) => {
+      if (!phone(d.telefone)) return erroCampo(f, 'telefone', 'Número incompleto. Use DDD + número.');
+      if (d.autorizou && !String(d.consentimento_origem || '').trim()) return erroCampo(f, 'consentimento_origem', 'Diga como o cliente autorizou.');
+      const dados = { ...d, id: c.id, quartos: d.quartos || null };
+      if (!dados.lancamento_id) dados.lancamento_id = null;
+      const salvo = await ctx.api.salvarCliente(dados);
+      toast(novo ? 'Cliente salvo' : 'Alterações salvas', 'sucesso');
+      aoSalvar?.(salvo);
+    },
+  });
+  const chk = form.querySelector('[data-autorizou]');
+  chk?.addEventListener('change', () => { form.querySelector('[data-como]').hidden = !chk.checked; });
+}
+
+/** Agendar (ou editar) visita. */
+export async function abrirVisita(ctx, { clienteId = null, visita = null, aoSalvar } = {}) {
+  let clientes = [], lancs = [];
+  try { [clientes, lancs] = await Promise.all([ctx.api.listarClientes(), ctx.api.listarLancamentos()]); } catch (e) { erro(e); return; }
+  clientes = clientes.filter((c) => c.etapa !== 'nao_contatar').sort((a, b) => a.nome.localeCompare(b.nome));
+  const v = visita || {};
+  const cid = v.cliente_id || clienteId;
+  const amanha10 = new Date(Date.now() + 864e5);
+  const quando = v.quando ? paraInputDataHora(v.quando) : `${paraInputDataHora(amanha10).slice(0, 10)}T10:00`;
+  const clienteSel = clientes.find((c) => c.id === cid);
+  const corpo = `
+    ${campo('vi-cli', 'Cliente', `<select id="vi-cli" name="cliente_id" class="select" required>${opt('', 'Escolha o cliente', !cid)}${clientes.map((c) => opt(c.id, c.nome, c.id === cid)).join('')}</select>`)}
+    ${campo('vi-lanc', 'Lançamento', `<select id="vi-lanc" name="lancamento_id" class="select">${opt('', 'Nenhum', !(v.lancamento_id || clienteSel?.lancamento_id))}${lancs.map((l) => opt(l.id, `${l.nome} · ${l.bairro || ''}`, (v.lancamento_id || clienteSel?.lancamento_id) === l.id)).join('')}</select>`)}
+    ${campo('vi-quando', 'Data e hora', `<input id="vi-quando" name="quando" type="datetime-local" class="input" required value="${esc(quando)}" step="900">`)}
+    ${campo('vi-local', 'Local', `<input id="vi-local" name="local" class="input" placeholder="Endereço do decorado ou stand" value="${esc(v.local || '')}">`, 'Usado no botão Rota e na mensagem de lembrete.')}
+    ${campo('vi-obs', 'Observação', `<input id="vi-obs" name="observacao" class="input" value="${esc(v.observacao || '')}">`)}`;
+  const { form } = abrirSheet(corpo, {
+    titulo: v.id ? 'Editar visita' : 'Agendar visita',
+    enviar: v.id ? 'Salvar' : 'Agendar',
+    onSubmit: async (d) => {
+      const q = deInputDataHora(d.quando);
+      if (!q) return erroCampo(form, 'quando', 'Escolha data e hora.');
+      const salvo = await ctx.api.salvarVisita({ ...d, id: v.id, quando: q.toISOString(), lancamento_id: d.lancamento_id || null });
+      // cliente avança para "visita" se estava antes no funil
+      const c = clientes.find((x) => x.id === d.cliente_id);
+      if (!v.id && c && ['novo', 'qualificado', 'frio', 'perdido'].includes(c.etapa)) await ctx.api.mudarEtapa(c.id, 'visita', 'Visita').catch(() => {});
+      toast(v.id ? 'Visita atualizada' : 'Visita agendada', 'sucesso');
+      ctx.indicadores?.();
+      aoSalvar?.(salvo);
+    },
+  });
+  // preenche o local com o endereço do lançamento quando vazio
+  form.elements.lancamento_id.addEventListener('change', () => {
+    const l = lancs.find((x) => x.id === form.elements.lancamento_id.value);
+    if (l && !form.elements.local.value) form.elements.local.value = `${l.nome}${l.bairro ? ` · ${l.bairro}` : ''}`;
+  });
+  form.elements.cliente_id.addEventListener('change', () => {
+    const c = clientes.find((x) => x.id === form.elements.cliente_id.value);
+    if (c?.lancamento_id && !form.elements.lancamento_id.value) { form.elements.lancamento_id.value = c.lancamento_id; form.elements.lancamento_id.dispatchEvent(new Event('change')); }
+  });
+}
+
+/** Sheet com todas as etapas. aoMudar(etapa). */
+export function abrirEtapas(ctx, cliente, aoMudar) {
+  const corpo = `<div class="etapas-lista" role="list">${ETAPAS.map((e) => `
+    <button type="button" class="etapa-opcao" role="listitem" data-etapa="${e.id}" ${cliente.etapa === e.id ? 'aria-current="true"' : ''}>
+      <span class="etapa-bola"></span><span class="grow">${esc(e.nome)}</span>${cliente.etapa === e.id ? icon('check', { size: 18 }) : ''}
+    </button>`).join('')}</div>
+    <p class="field-hint">"Não contatar" tira o cliente de todas as filas e do WhatsApp.</p>`;
+  const { dialog, fechar } = abrirSheet(corpo, { titulo: `Mudar etapa · ${cliente.nome}` });
+  dialog.addEventListener('click', async (e) => {
+    const b = e.target.closest('.etapa-opcao');
+    if (!b) return;
+    const etapa = b.dataset.etapa;
+    fechar();
+    if (etapa === cliente.etapa) return;
+    await mudarEtapaComDesfazer(ctx, cliente, etapa, aoMudar);
+  });
+}
+
+export async function mudarEtapaComDesfazer(ctx, cliente, etapa, aoMudar) {
+  const antes = cliente.etapa;
+  try {
+    if (etapa === 'nao_contatar') await ctx.api.naoContatar(cliente.id);
+    else await ctx.api.mudarEtapa(cliente.id, etapa, ETAPA_NOME[etapa]);
+    aoMudar?.(etapa);
+    toast(`${cliente.nome.split(' ')[0]} → ${ETAPA_NOME[etapa]}`, 'sucesso', etapa === 'nao_contatar' ? {} : {
+      desfazer: async () => { await ctx.api.mudarEtapa(cliente.id, antes, ETAPA_NOME[antes]); aoMudar?.(antes); },
+    });
+  } catch (e) { erro(e); }
+}
+
+/** Registrar autorização (LGPD). */
+export function abrirAutorizacao(ctx, cliente, aoSalvar) {
+  const corpo = `
+    <p class="text-sm" style="color:var(--c-text-2)">Registre só se ${esc(cliente.nome.split(' ')[0])} disse que aceita receber mensagens. A data fica gravada.</p>
+    ${campo('au-como', 'Como autorizou?', `<select id="au-como" name="origem" class="select" required>
+      ${opt('', 'Escolha', true)}${['Respondeu "sim" no WhatsApp', 'Pediu informações no stand', 'Formulário do site/anúncio', 'Pessoalmente ou por telefone', 'Indicação com permissão'].map((o) => opt(o, o)).join('')}</select>`)}
+    ${campo('au-txt', 'Detalhe (opcional)', `<input id="au-txt" name="texto" class="input" placeholder="Ex.: respondeu 'pode mandar' em 15/12">`)}`;
+  abrirSheet(corpo, {
+    titulo: 'Registrar autorização',
+    enviar: 'Registrar',
+    onSubmit: async (d) => {
+      const c = await ctx.api.registrarAutorizacao(cliente.id, { origem: d.origem, texto: d.texto });
+      toast('Autorização registrada', 'sucesso');
+      aoSalvar?.(c);
+    },
+  });
+}
+
+/**
+ * "Um toque": liga os links [data-wa-cliente] dentro de `root` para registrar o contato ao abrir o WhatsApp.
+ * O <a> abre o wa.me (target=_blank); aqui só registramos e mostramos "Registrado · Desfazer".
+ */
+export function ligarWhatsApp(root, ctx, { aoRegistrar, tipoPadrao = 'followup' } = {}) {
+  root.addEventListener('click', async (e) => {
+    const a = e.target.closest('a[data-wa-cliente]');
+    if (!a) return;
+    const id = a.dataset.waCliente;
+    const tipo = a.dataset.waTipo || tipoPadrao;
+    try {
+      const antes = await ctx.api.registrarContato(id, { tipo });
+      aoRegistrar?.(id, tipo);
+      toast('Registrado', 'sucesso', {
+        desfazer: async () => { await ctx.api.desfazerContato(id, antes); aoRegistrar?.(id, 'desfeito'); },
+      });
+    } catch (err) { erro(err); }
+  });
+}
+
+/** Rótulo de preço de lançamento. */
+export const precoLanc = (l) => (l?.preco_a_partir ? `a partir de ${fmtMoeda(l.preco_a_partir, { compacto: true })}` : '');

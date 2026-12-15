@@ -1,0 +1,199 @@
+// Interface única de dados. As telas só falam com este arquivo.
+// Implementação: mock (demo, em memória) ou supabase (real). Ambas carregadas sob demanda.
+import { proximoFollowup, fmtData, phone, parseValor } from '../lib/util.js';
+
+const CHAVE_DEMO = 'cc-demo';
+
+export function emDemo() {
+  try {
+    return new URLSearchParams(location.search).has('demo') || sessionStorage.getItem(CHAVE_DEMO) === '1';
+  } catch { return false; }
+}
+export function ativarDemo() {
+  try { sessionStorage.setItem(CHAVE_DEMO, '1'); } catch { /* sem storage */ }
+  implPromise = null;
+}
+export function sairDemo() {
+  try { sessionStorage.removeItem(CHAVE_DEMO); } catch { /* sem storage */ }
+  implPromise = null;
+}
+
+let implPromise = null;
+function impl() {
+  if (!implPromise) implPromise = emDemo() ? import('./mock.js') : import('./supabase.js');
+  return implPromise;
+}
+const chama = (nome) => async (...args) => (await impl())[nome](...args);
+
+// Colunas que o app pode gravar em clientes (resumo_robo, robo_pausado, kapso_conversa_id: só o servidor).
+const COLS_CLIENTE = ['nome', 'telefone', 'origem', 'objetivo', 'regiao', 'faixa_valor', 'quartos', 'fgts', 'etapa', 'autorizou',
+  'consentimento_em', 'consentimento_origem', 'consentimento_texto', 'tentativas', 'ultimo_contato', 'proximo_followup', 'lancamento_id', 'observacoes'];
+const COLS_CONSENT = ['consentimento_em', 'consentimento_origem', 'consentimento_texto'];
+const COLS_VISITA = ['cliente_id', 'lancamento_id', 'quando', 'local', 'status', 'observacao'];
+const COLS_LANC = ['nome', 'construtora', 'bairro', 'preco_a_partir', 'entrega', 'tipologias', 'detalhes', 'link_arquivos', 'link_tabela', 'tabela_validade', 'link_book', 'contato_parceria', 'comissao', 'ativo'];
+const COLS_CORRETOR = ['nome', 'creci', 'whatsapp', 'avisos_pref'];
+
+function so(obj, cols) {
+  const o = {};
+  for (const k of cols) if (obj[k] !== undefined) o[k] = obj[k] === '' ? null : obj[k];
+  return o;
+}
+
+// ---------- Sessão ----------
+export const sessao = chama('sessao');
+export const aoMudarSessao = chama('aoMudarSessao');
+export async function entrarEnviarCodigo(email) { return (await impl()).enviarCodigo(String(email).trim().toLowerCase()); }
+export async function entrarConfirmarCodigo(email, codigo) { return (await impl()).confirmarCodigo(String(email).trim().toLowerCase(), String(codigo).replace(/\D/g, '')); }
+export async function sair() {
+  const m = await impl();
+  await m.sair();
+  if (emDemo()) sairDemo();
+}
+
+// ---------- Corretor ----------
+export const meuCorretor = chama('meuCorretor');
+export async function salvarCorretor(dados) {
+  const d = so(dados, COLS_CORRETOR);
+  if (d.whatsapp) d.whatsapp = phone(d.whatsapp) || d.whatsapp;
+  return (await impl()).salvarCorretor(d);
+}
+
+// ---------- Clientes ----------
+export const listarClientes = chama('listarClientes');
+export const obterCliente = chama('obterCliente');
+
+export async function salvarCliente(dados) {
+  const m = await impl();
+  const d = so(dados, COLS_CLIENTE);
+  if (d.telefone) d.telefone = phone(d.telefone) || d.telefone;
+  if (d.quartos != null) d.quartos = Number(d.quartos) || null;
+  if (dados.id) {
+    // Registro de consentimento só muda numa concessão (registrarAutorizacao).
+    for (const k of COLS_CONSENT) delete d[k];
+    delete d.autorizou;
+    const c = await m.atualizarCliente(dados.id, d);
+    return c;
+  }
+  if (!d.etapa) d.etapa = 'novo';
+  d.autorizou = !!d.autorizou;
+  if (!d.autorizou) for (const k of COLS_CONSENT) delete d[k];
+  d.tentativas = d.tentativas ?? 0;
+  if (d.proximo_followup === undefined) d.proximo_followup = new Date().toISOString();
+  const c = await m.inserirCliente(d);
+  await m.inserirEvento({ cliente_id: c.id, tipo: 'nota', detalhe: `Cliente cadastrado${d.origem ? ` (${d.origem})` : ''}` }).catch(() => {});
+  return c;
+}
+
+export async function mudarEtapa(id, etapa, nomeEtapa) {
+  const m = await impl();
+  const campos = { etapa };
+  if (etapa === 'nao_contatar') { campos.autorizou = false; campos.proximo_followup = null; }
+  const c = await m.atualizarCliente(id, campos);
+  await m.inserirEvento({ cliente_id: id, tipo: 'etapa', detalhe: `Etapa: ${nomeEtapa || etapa}` }).catch(() => {});
+  return c;
+}
+
+/**
+ * Registra um contato feito pelo WhatsApp. tipo 'followup' anda a cadência (7 toques; depois Frio).
+ * Devolve o estado anterior, para desfazer.
+ */
+export async function registrarContato(id, { tipo = 'followup', detalhe } = {}) {
+  const m = await impl();
+  const c = await m.obterCliente(id);
+  const antes = { tentativas: c.tentativas ?? 0, ultimo_contato: c.ultimo_contato ?? null, proximo_followup: c.proximo_followup ?? null, etapa: c.etapa };
+  const agora = new Date();
+  const campos = { ultimo_contato: agora.toISOString() };
+  if (tipo === 'followup') {
+    const t = (c.tentativas || 0) + 1;
+    const prox = proximoFollowup(t, agora);
+    campos.tentativas = t;
+    campos.proximo_followup = prox ? prox.toISOString() : null;
+    if (!prox && ['novo', 'qualificado'].includes(c.etapa)) campos.etapa = 'frio';
+  } else if (tipo === 'autorizacao') {
+    campos.proximo_followup = null; // pediu permissão: espera a resposta, sem insistir
+  }
+  await m.atualizarCliente(id, campos);
+  const txt = detalhe || { followup: `Follow-up no WhatsApp (toque ${campos.tentativas})`, reativacao: 'Reativação no WhatsApp', autorizacao: 'Pedido de autorização no WhatsApp', imovel: 'Imóvel novo enviado no WhatsApp' }[tipo] || 'Mensagem no WhatsApp';
+  await m.inserirEvento({ cliente_id: id, tipo: 'whatsapp', detalhe: txt }).catch(() => {});
+  return antes;
+}
+
+export async function desfazerContato(id, antes) {
+  const m = await impl();
+  await m.atualizarCliente(id, antes);
+  await m.inserirEvento({ cliente_id: id, tipo: 'nota', detalhe: 'Registro de contato desfeito' }).catch(() => {});
+}
+
+/** Concede consentimento (LGPD): o banco carimba a data. */
+export async function registrarAutorizacao(id, { origem, texto } = {}) {
+  const m = await impl();
+  const c = await m.atualizarCliente(id, { autorizou: true, consentimento_origem: origem || 'Informado pelo corretor', consentimento_texto: texto || null });
+  await m.inserirEvento({ cliente_id: id, tipo: 'consentimento', detalhe: `Autorizou contato (${origem || 'informado pelo corretor'})` }).catch(() => {});
+  return c;
+}
+
+/** Titular pediu para não receber mais: sai de todas as filas. */
+export async function naoContatar(id) {
+  const m = await impl();
+  const c = await m.atualizarCliente(id, { etapa: 'nao_contatar', autorizou: false, proximo_followup: null });
+  await m.inserirEvento({ cliente_id: id, tipo: 'consentimento', detalhe: 'Pediu para não receber mensagens' }).catch(() => {});
+  return c;
+}
+
+export const excluirCliente = chama('excluirCliente');
+
+/** Importa clientes de planilha: entram SEM autorização, com observação para confirmar. */
+export async function importarClientes(linhas) {
+  const m = await impl();
+  const hoje = fmtData(new Date());
+  const nota = `Importado em ${hoje} — confirmar autorização`;
+  const regs = (linhas || []).map((l) => ({
+    ...so(l, ['nome', 'telefone', 'origem', 'regiao', 'faixa_valor', 'quartos', 'objetivo']),
+    etapa: 'frio', autorizou: false, tentativas: 0, proximo_followup: null,
+    observacoes: [l.observacoes, nota].filter(Boolean).join(' · '),
+  }));
+  if (!regs.length) return [];
+  return m.inserirClientes(regs);
+}
+
+// ---------- Visitas ----------
+export const listarVisitas = chama('listarVisitas');
+export async function salvarVisita(dados) {
+  const m = await impl();
+  const d = so(dados, COLS_VISITA);
+  if (dados.id) return m.atualizarVisita(dados.id, d);
+  d.status = d.status || 'marcada';
+  const v = await m.inserirVisita(d);
+  await m.inserirEvento({ cliente_id: d.cliente_id, tipo: 'visita', detalhe: `Visita marcada para ${fmtData(d.quando, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` }).catch(() => {});
+  return v;
+}
+export async function mudarStatusVisita(id, status) {
+  return (await impl()).atualizarVisita(id, { status });
+}
+
+// ---------- Eventos ----------
+export const listarEventos = chama('listarEventos');
+export async function registrarEvento(clienteId, tipo, detalhe) {
+  return (await impl()).inserirEvento({ cliente_id: clienteId, tipo, detalhe });
+}
+
+// ---------- Lançamentos ----------
+export const listarLancamentos = chama('listarLancamentos');
+export async function salvarLancamento(dados) {
+  const m = await impl();
+  const d = so(dados, COLS_LANC);
+  if (d.preco_a_partir != null && typeof d.preco_a_partir === 'string') d.preco_a_partir = parseValor(d.preco_a_partir);
+  if (dados.id) return m.atualizarLancamento(dados.id, d);
+  d.ativo = true;
+  return m.inserirLancamento(d);
+}
+export async function excluirLancamento(id) {
+  return (await impl()).atualizarLancamento(id, { ativo: false });
+}
+
+// ---------- Robô ----------
+export const pausarRobo = chama('pausarRobo');
+
+// ---------- Avisos ----------
+export const listarAvisos = chama('listarAvisos');
+export const marcarAvisoLido = chama('marcarAvisoLido');

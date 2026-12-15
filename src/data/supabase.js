@@ -1,0 +1,180 @@
+// Implementação real (Supabase). Só a anon/publishable key no front: quem protege é o RLS.
+import { createClient } from '@supabase/supabase-js';
+import { SUPABASE_URL, SUPABASE_ANON_KEY, FUNCOES_URL } from '../config.js';
+
+const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
+});
+
+// Nunca selecionar webhook_segredo (o banco nem deixa).
+const COLS_CORRETOR = 'id,user_id,nome,creci,whatsapp,robo_ativo,avisos_pref,kapso_customer_id,kapso_phone_number_id,criado_em';
+const COLS_LANC = 'id,corretor_id,nome,construtora,bairro,preco_a_partir,entrega,tipologias,detalhes,link_arquivos,link_tabela,tabela_validade,link_book,contato_parceria,comissao,ativo,criado_em';
+
+class ErroApp extends Error {
+  constructor(msg, causa) { super(msg); this.causa = causa; }
+}
+function amigavel(error) {
+  const m = String(error?.message || error || '');
+  if (/fetch|network|Failed to fetch|NetworkError/i.test(m)) return 'Sem conexão. Confira a internet e tente de novo.';
+  if (/JWT|expired|not authenticated|401/i.test(m)) return 'Sua sessão expirou. Entre de novo.';
+  if (/permission|42501|row-level/i.test(m)) return 'Sem permissão para essa ação.';
+  if (/duplicate|23505/i.test(m)) return 'Esse registro já existe.';
+  return 'Não deu certo agora. Tente de novo.';
+}
+function ok({ data, error }) {
+  if (error) { console.error('[supabase]', error); throw new ErroApp(amigavel(error), error); }
+  return data;
+}
+
+// ---------- Sessão ----------
+export async function sessao() {
+  const { data } = await sb.auth.getSession();
+  return data.session;
+}
+export function aoMudarSessao(cb) {
+  const { data } = sb.auth.onAuthStateChange((ev, s) => cb(ev, s));
+  return () => data.subscription.unsubscribe();
+}
+export async function enviarCodigo(email) {
+  const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+  if (error) {
+    console.error('[auth]', error);
+    if (/rate|seconds|too many/i.test(error.message)) throw new ErroApp('Aguarde um minuto antes de pedir outro código.');
+    if (/invalid/i.test(error.message)) throw new ErroApp('Confira o e-mail digitado.');
+    throw new ErroApp(amigavel(error));
+  }
+}
+export async function confirmarCodigo(email, token) {
+  const { data, error } = await sb.auth.verifyOtp({ email, token, type: 'email' });
+  if (error) {
+    console.error('[auth]', error);
+    if (/expired|invalid|otp/i.test(error.message)) throw new ErroApp('Código errado ou vencido. Peça outro.');
+    throw new ErroApp(amigavel(error));
+  }
+  return data.session;
+}
+export async function sair() {
+  corretorCache = null;
+  await sb.auth.signOut();
+}
+
+// ---------- Corretor ----------
+let corretorCache = null;
+export async function meuCorretor() {
+  if (corretorCache) return corretorCache;
+  const s = await sessao();
+  if (!s) throw new ErroApp('Entre para continuar.');
+  const uid = s.user.id;
+  let c = ok(await sb.from('corretores').select(COLS_CORRETOR).eq('user_id', uid).maybeSingle());
+  if (!c) {
+    const nome = (s.user.email || '').split('@')[0].replace(/[._-]+/g, ' ').replace(/\d+/g, '').trim();
+    c = ok(await sb.from('corretores').insert({ user_id: uid, nome: nome ? nome.charAt(0).toUpperCase() + nome.slice(1) : null }).select(COLS_CORRETOR).single());
+  }
+  corretorCache = c;
+  return c;
+}
+async function cid() { return (await meuCorretor()).id; }
+
+export async function salvarCorretor(dados) {
+  const id = await cid();
+  corretorCache = ok(await sb.from('corretores').update(dados).eq('id', id).select(COLS_CORRETOR).single());
+  return corretorCache;
+}
+
+// ---------- Clientes ----------
+export async function listarClientes() {
+  return ok(await sb.from('clientes').select('*').order('atualizado_em', { ascending: false, nullsFirst: false }).limit(2000));
+}
+export async function obterCliente(id) {
+  const c = ok(await sb.from('clientes').select('*').eq('id', id).maybeSingle());
+  if (!c) throw new ErroApp('Cliente não encontrado.');
+  return c;
+}
+export async function inserirCliente(d) {
+  return ok(await sb.from('clientes').insert({ ...d, corretor_id: await cid() }).select('*').single());
+}
+export async function inserirClientes(lista) {
+  const c = await cid();
+  const out = [];
+  for (let i = 0; i < lista.length; i += 200) {
+    out.push(...ok(await sb.from('clientes').insert(lista.slice(i, i + 200).map((d) => ({ ...d, corretor_id: c }))).select('*')));
+  }
+  return out;
+}
+export async function atualizarCliente(id, d) {
+  return ok(await sb.from('clientes').update({ ...d, atualizado_em: new Date().toISOString() }).eq('id', id).select('*').single());
+}
+export async function excluirCliente(id) {
+  const { error } = await sb.rpc('excluir_cliente', { p_id: id });
+  if (!error) return true;
+  // Função ainda não criada no banco: apaga na mão (visitas, eventos, cliente).
+  if (/PGRST202|could not find the function|does not exist/i.test(`${error.code} ${error.message}`)) {
+    ok(await sb.from('visitas').delete().eq('cliente_id', id));
+    await sb.from('eventos').delete().eq('cliente_id', id); // pode ser bloqueado pelo banco (trilha só de inclusão)
+    ok(await sb.from('clientes').delete().eq('id', id));
+    return true;
+  }
+  ok({ error });
+}
+
+// ---------- Visitas ----------
+export async function listarVisitas({ de, ate } = {}) {
+  let q = sb.from('visitas').select('*').order('quando', { ascending: true }).limit(1000);
+  if (de) q = q.gte('quando', new Date(de).toISOString());
+  if (ate) q = q.lte('quando', new Date(ate).toISOString());
+  return ok(await q);
+}
+export async function inserirVisita(d) {
+  return ok(await sb.from('visitas').insert({ ...d, corretor_id: await cid() }).select('*').single());
+}
+export async function atualizarVisita(id, d) {
+  return ok(await sb.from('visitas').update(d).eq('id', id).select('*').single());
+}
+
+// ---------- Eventos ----------
+export async function listarEventos(clienteId) {
+  return ok(await sb.from('eventos').select('*').eq('cliente_id', clienteId).order('criado_em', { ascending: false }).limit(200));
+}
+export async function inserirEvento(d) {
+  ok(await sb.from('eventos').insert({ ...d, corretor_id: await cid() }));
+}
+
+// ---------- Lançamentos ----------
+export async function listarLancamentos() {
+  return ok(await sb.from('lancamentos').select(COLS_LANC).neq('ativo', false).order('criado_em', { ascending: false }));
+}
+export async function inserirLancamento(d) {
+  return ok(await sb.from('lancamentos').insert({ ...d, corretor_id: await cid() }).select(COLS_LANC).single());
+}
+export async function atualizarLancamento(id, d) {
+  return ok(await sb.from('lancamentos').update(d).eq('id', id).select(COLS_LANC).single());
+}
+
+// ---------- Robô ----------
+export async function pausarRobo(clienteId, pausar) {
+  const s = await sessao();
+  if (!s) throw new ErroApp('Entre para continuar.');
+  let r;
+  try {
+    r = await fetch(`${FUNCOES_URL}/kapso-pausar`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${s.access_token}`, apikey: SUPABASE_ANON_KEY },
+      body: JSON.stringify({ cliente_id: clienteId, pausar: !!pausar }),
+    });
+  } catch (e) {
+    throw new ErroApp('Sem conexão. Confira a internet e tente de novo.', e);
+  }
+  if (!r.ok) {
+    console.error('[kapso-pausar]', r.status, await r.text().catch(() => ''));
+    throw new ErroApp(pausar ? 'Não consegui pausar o robô agora.' : 'Não consegui devolver ao robô agora.');
+  }
+  return r.json().catch(() => ({}));
+}
+
+// ---------- Avisos ----------
+export async function listarAvisos() {
+  return ok(await sb.from('avisos').select('*').order('criado_em', { ascending: false }).limit(50));
+}
+export async function marcarAvisoLido(id) {
+  ok(await sb.from('avisos').update({ lido: true }).eq('id', id));
+}

@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Corretor Certo — guia visual</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&family=Sora:wght@600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="../public/icons/favicon-32.png">
+<link rel="stylesheet" href="../src/styles/tokens.css">
+<link rel="stylesheet" href="../src/styles/base.css">
+<link rel="stylesheet" href="../src/styles/components.css">
+<script>
+  const t = new URLSearchParams(location.search).get('tema');
+  if (t) document.documentElement.dataset.theme = t;
+</script>
+<style>
+  .pv-h { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .08em; color: var(--c-text-3); font-family: var(--font-body); font-weight: 700; padding-top: var(--sp-6); border-top: 1px dashed var(--c-border-strong); }
+  .pv-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+  .pv-sw { border-radius: var(--r-sm); overflow: hidden; border: 1px solid var(--c-border); font-size: 11px; background: var(--c-surface); }
+  .pv-sw i { display: block; height: 40px; }
+  .pv-sw span { display: block; padding: 4px 8px; }
+  .pv-2col { display: grid; gap: var(--sp-5); }
+  @media (min-width: 900px) { .pv-2col { grid-template-columns: 1fr 1fr; align-items: start; } }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+<div class="app">
+  <nav class="tabbar" aria-label="Principal">
+    <a class="tabbar-brand marca" href="#"><svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="16" fill="#0F5F6E"/><path d="M16 31 32 18l16 13" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 30v14a3 3 0 0 0 3 3h18a3 3 0 0 0 3-3V30" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="m25.5 36 5 5 9-9" fill="none" stroke="#F08A57" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Corretor Certo</span></a>
+    <a class="tab" href="#" aria-current="page"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg><span>Hoje</span></a>
+    <a class="tab" href="#funil"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><path d="M5 3v14"/><path d="M12 3v8"/><path d="M19 3v18"/></svg><span>Funil</span></a>
+    <a class="tab" href="#"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></svg><span>Agenda</span><i class="tab-dot"></i></a>
+    <a class="tab" href="#ficha"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg><span>Clientes</span></a>
+    <a class="tab tab-mobile" href="#"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg><span>Mais</span></a>
+    <a class="tab tab-desktop" href="#"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg><span>Reativação</span></a>
+    <a class="tab tab-desktop" href="#"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><path d="M10 12h4"/><path d="M10 8h4"/><path d="M14 21v-3a2 2 0 0 0-4 0v3"/><path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2"/><path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/></svg><span>Lançamentos</span></a>
+    <div class="tabbar-foot">
+      <a class="tab" href="#"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg><span>Conta</span></a>
+    </div>
+  </nav>
+
+  <header class="appbar">
+    <div class="appbar-titles">
+      <h1 class="appbar-title">Hoje</h1>
+      <p class="appbar-sub">Terça, 15 de dezembro</p>
+    </div>
+    <div class="appbar-actions">
+      <button class="btn-icon" aria-label="Buscar"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></button>
+      <button class="btn-icon" aria-label="Alternar tema" onclick="const r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'light':'dark'"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg></button>
+      <button class="btn-icon" aria-label="Avisos"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg></button>
+    </div>
+  </header>
+
+  <main class="main" id="conteudo">
+    <section class="hero" aria-label="Resumo do dia">
+      <div>
+        <p class="hero-greet">Boa tarde, Arthur</p>
+        <p class="hero-sub">3 visitas e 5 retornos para hoje. Bora vender!</p>
+      </div>
+      <div class="hero-stats">
+        <a class="stat" href="#"><span class="stat-num">3</span><span class="stat-label">Visitas hoje</span></a>
+        <a class="stat" href="#"><span class="stat-num">5</span><span class="stat-label">Retornos</span></a>
+        <a class="stat" href="#"><span class="stat-num is-accent">2</span><span class="stat-label">Leads novos</span></a>
+      </div>
+    </section>
+
+    <div class="notice notice-alerta">
+      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+      <div class="notice-body">
+        <p class="notice-title">4 clientes sem autorização</p>
+        <p class="notice-text">Peça permissão antes de mandar ofertas. Protege você e segue a LGPD.</p>
+        <div class="notice-actions"><button class="btn btn-sm">Pedir autorização</button></div>
+      </div>
+    </div>
+
+    <section class="section">
+      <div class="section-head"><h2 class="section-title">Próximas visitas</h2><a class="section-link" href="#">Ver agenda</a></div>
+      <div class="card-grid">
+        
+<article class="card card-visita">
+  <div class="visita-quando"><time class="visita-hora">10:30</time><span class="visita-dia">Hoje</span></div>
+  <div class="visita-info">
+    <div class="row-between"><strong class="ellipsis">Mariana Souza</strong><span class="chip chip-sucesso">Confirmada</span></div>
+    <div class="card-sub">Vista Ibirapuera · 2 dorms</div>
+    <div class="visita-local"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg><span class="ellipsis">Av. República do Líbano, 1200 · Moema</span></div>
+  </div>
+  <div class="card-foot">
+    <button class="btn btn-wa btn-sm"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/></svg>Lembrete</button>
+    <button class="btn btn-sm"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>Rota</button>
+  </div>
+</article>
+        
+<article class="card card-visita">
+  <div class="visita-quando"><time class="visita-hora">15:00</time><span class="visita-dia">Hoje</span></div>
+  <div class="visita-info">
+    <div class="row-between"><strong class="ellipsis">Carlos Lima</strong><span class="chip chip-alerta">A confirmar</span></div>
+    <div class="card-sub">Reserva Pinheiros · studio</div>
+    <div class="visita-local"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg><span class="ellipsis">R. dos Pinheiros, 870 · Pinheiros</span></div>
+  </div>
+  <div class="card-foot">
+    <button class="btn btn-wa btn-sm"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/></svg>Lembrete</button>
+    <button class="btn btn-sm"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>Rota</button>
+  </div>
+</article>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head"><h2 class="section-title">Falar hoje <span class="badge badge-accent">5</span></h2><a class="section-link" href="#">Ver todos</a></div>
+      <div class="card-grid">
+        
+<a class="card card-cliente card-link" href="#">
+  <span class="avatar" data-cor="1">JP</span>
+  <div class="grow">
+    <div class="cliente-nome">Juliana Prado</div>
+    <div class="cliente-meta"><span class="chip" data-etapa="novo">Novo</span><span>Chegou pelo robô</span><span>agora</span></div>
+  </div>
+  <span class="btn-icon btn-wa" aria-label="Enviar no WhatsApp"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/></svg></span>
+</a>
+        
+<a class="card card-cliente card-link" href="#">
+  <span class="avatar" data-cor="3">RN</span>
+  <div class="grow">
+    <div class="cliente-nome">Rafael Nogueira</div>
+    <div class="cliente-meta"><span class="chip" data-etapa="visita">Visita</span><span>Toque 3 de 7</span><span>Vila Mariana</span></div>
+  </div>
+  <span class="btn-icon btn-wa" aria-label="Enviar no WhatsApp"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/></svg></span>
+</a>
+        
+<a class="card card-cliente card-link" href="#">
+  <span class="avatar" data-cor="2">FA</span>
+  <div class="grow">
+    <div class="cliente-nome">Fernanda Alves</div>
+    <div class="cliente-meta"><span class="chip" data-etapa="qualificado">Qualificado</span><span>Até R$ 650 mil</span><span>FGTS</span></div>
+  </div>
+  <span class="btn-icon btn-wa" aria-label="Enviar no WhatsApp"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/></svg></span>
+</a>
+        
+<a class="card card-cliente card-link" href="#">
+  <span class="avatar" data-cor="4">BT</span>
+  <div class="grow">
+    <div class="cliente-nome">Bruno Tavares</div>
+    <div class="cliente-meta"><span class="chip" data-etapa="proposta">Proposta</span><span>Aguardando banco</span></div>
+  </div>
+  <span class="btn-icon btn-wa" aria-label="Enviar no WhatsApp"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/></svg></span>
+</a>
+      </div>
+    </section>
+
+    <h2 class="pv-h" id="funil">Funil</h2>
+    <div class="tabs" role="tablist">
+      <button class="tabs-item" role="tab" aria-selected="true">Todos <span class="badge">24</span></button>
+      <button class="tabs-item" role="tab" data-etapa="novo">Novos</button>
+      <button class="tabs-item" role="tab" data-etapa="visita">Com visita</button>
+      <button class="tabs-item" role="tab" data-etapa="proposta">Proposta</button>
+      <button class="tabs-item" role="tab"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><path d="M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z"/></svg>Filtros</button>
+    </div>
+    <div class="kanban">
+      <section class="kanban-col" data-etapa="novo">
+        <header class="kanban-head"><h3 class="kanban-title">Novo</h3><span class="kanban-count">3</span></header>
+        <div class="kanban-list">
+<a class="kanban-card" href="#"><div class="cliente-nome">Juliana Prado</div><div class="cliente-meta"><span>Robô · agora</span><span class="chip chip-info"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg>Robô</span></div></a>
+<a class="kanban-card" href="#"><div class="cliente-nome">Paulo Henrique</div><div class="cliente-meta"><span>Indicação · 2 dias</span></div></a>
+<a class="kanban-card" href="#"><div class="cliente-nome">Larissa Melo</div><div class="cliente-meta"><span>Instagram · 3 dias</span></div></a></div>
+      </section>
+      <section class="kanban-col" data-etapa="qualificado">
+        <header class="kanban-head"><h3 class="kanban-title">Qualificado</h3><span class="kanban-count">2</span></header>
+        <div class="kanban-list">
+<a class="kanban-card" href="#"><div class="cliente-nome">Fernanda Alves</div><div class="cliente-meta"><span>R$ 650 mil · 2 dorms</span></div></a>
+<a class="kanban-card" href="#"><div class="cliente-nome">Diego Rocha</div><div class="cliente-meta"><span>R$ 480 mil · studio</span></div></a></div>
+      </section>
+      <section class="kanban-col" data-etapa="visita">
+        <header class="kanban-head"><h3 class="kanban-title">Visita</h3><span class="kanban-count">2</span></header>
+        <div class="kanban-list">
+<a class="kanban-card" href="#"><div class="cliente-nome">Rafael Nogueira</div><div class="cliente-meta"><span>Qui, 10:00</span></div></a>
+<a class="kanban-card" href="#"><div class="cliente-nome">Mariana Souza</div><div class="cliente-meta"><span>Hoje, 10:30</span></div></a></div>
+      </section>
+      <section class="kanban-col" data-etapa="proposta">
+        <header class="kanban-head"><h3 class="kanban-title">Proposta</h3><span class="kanban-count">1</span></header>
+        <div class="kanban-list">
+<a class="kanban-card" href="#"><div class="cliente-nome">Bruno Tavares</div><div class="cliente-meta"><span>Vista Ibirapuera · 71 m²</span></div></a></div>
+      </section>
+      <section class="kanban-col" data-etapa="vendido">
+        <header class="kanban-head"><h3 class="kanban-title">Vendido</h3><span class="kanban-count">0</span></header>
+        <div class="kanban-list"><p class="kanban-empty">Nenhuma venda ainda neste mês</p></div>
+      </section>
+    </div>
+
+    <h2 class="pv-h" id="ficha">Ficha do cliente</h2>
+    <div class="pv-2col">
+      <div class="stack-lg">
+        <div class="ficha-head">
+          <span class="avatar avatar-lg" data-cor="3">RN</span>
+          <div class="grow">
+            <h2 class="ficha-nome">Rafael Nogueira</h2>
+            <div class="cliente-meta"><span class="chip" data-etapa="visita">Visita</span><span class="num">(11) 98765-4321</span></div>
+          </div>
+        </div>
+        <div class="ficha-acoes">
+          <a class="btn btn-wa btn-lg" href="#"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/></svg>Enviar no WhatsApp</a>
+          <a class="btn" href="#"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384"/></svg>Ligar</a>
+          <button class="btn"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><path d="M16 18h6"/><path d="M16 2v3"/><path d="M19 15v6"/><path d="M21 11.5V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8.3"/><path d="M3 9h18"/><path d="M8 2v3"/></svg>Agendar</button>
+        </div>
+        <div class="card stack-sm">
+          <div class="row-between"><span class="text-sm" style="font-weight:700">Cadência de contato</span><span class="text-xs muted">Toque 3 de 7</span></div>
+          <div class="cadencia" aria-label="Toque 3 de 7"><span data-feito></span><span data-feito></span><span data-hoje></span><span></span><span></span><span></span><span></span></div>
+          <p class="text-xs muted">Próximo toque: hoje · depois em 2 dias</p>
+        </div>
+        <div class="robo-resumo">
+          <div class="robo-head">
+            <span class="robo-icon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg></span>
+            <p class="robo-titulo">Resumo do robô<small>Atualizado há 12 min</small></p>
+            <span class="robo-status" data-ativo="true">Ativo</span>
+          </div>
+          <p class="robo-texto">Quer 2 dormitórios perto do metrô, até R$ 600 mil, vai usar FGTS. Prefere entrega em 2027. Pediu para visitar o decorado na quinta de manhã.</p>
+          <div class="robo-fatos"><span class="chip">Até R$ 600 mil</span><span class="chip">2 dorms</span><span class="chip">FGTS</span><span class="chip">Vila Mariana</span></div>
+          <div class="robo-acoes"><button class="btn btn-primary"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>Assumir conversa</button></div>
+        </div>
+        <div class="card">
+          <dl class="kv">
+            <div><dt>Objetivo</dt><dd>Morar</dd></div>
+            <div><dt>Região</dt><dd>Vila Mariana</dd></div>
+            <div><dt>Faixa</dt><dd class="num">R$ 550–600 mil</dd></div>
+            <div><dt>Origem</dt><dd>Robô WhatsApp</dd></div>
+          </dl>
+        </div>
+      </div>
+      <section class="section">
+        <h3 class="section-title">Histórico</h3>
+        <div class="card">
+          <ol class="timeline">
+            <li class="timeline-item" data-tipo="visita"><span class="timeline-dot"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="m9 15 2 2 4-4"/></svg></span><div class="timeline-body"><p class="timeline-title">Visita marcada</p><p class="timeline-text">Qui, 18/12 às 10:00 · Vista Ibirapuera</p><p class="timeline-time">há 12 min</p></div></li>
+            <li class="timeline-item" data-tipo="robo"><span class="timeline-dot"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg></span><div class="timeline-body"><p class="timeline-title">Robô qualificou o lead</p><p class="timeline-text">Faixa, quartos e FGTS registrados.</p><p class="timeline-time">hoje, 13:40</p></div></li>
+            <li class="timeline-item" data-tipo="etapa"><span class="timeline-dot"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><path d="M5 3v14"/><path d="M12 3v8"/><path d="M19 3v18"/></svg></span><div class="timeline-body"><p class="timeline-title">Etapa: Qualificado → Visita</p><p class="timeline-time">hoje, 13:41</p></div></li>
+            <li class="timeline-item" data-tipo="whatsapp"><span class="timeline-dot"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/></svg></span><div class="timeline-body"><p class="timeline-title">Você enviou mensagem</p><p class="timeline-text">“Oi Rafael, separei 2 opções perto do metrô…”</p><p class="timeline-time">ontem, 18:05</p></div></li>
+            <li class="timeline-item"><span class="timeline-dot"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"/></svg></span><div class="timeline-body"><p class="timeline-title">Nota</p><p class="timeline-text">Esposa decide junto, levar planta impressa.</p><p class="timeline-time">12/12</p></div></li>
+          </ol>
+        </div>
+      </section>
+    </div>
+
+    <h2 class="pv-h">Componentes</h2>
+    <div class="pv-2col">
+      <section class="stack">
+        <h3>Botões</h3>
+        <div class="btn-group"><button class="btn btn-primary"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Novo cliente</button><button class="btn">Cancelar</button></div>
+        <button class="btn btn-wa btn-block btn-lg"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/></svg>Enviar no WhatsApp</button>
+        <div class="row wrap"><button class="btn btn-soft btn-sm"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>Importar</button><button class="btn btn-ghost btn-sm">Ver mais</button><button class="btn btn-danger btn-sm"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Excluir</button><button class="btn btn-sm" disabled>Desativado</button></div>
+        <div class="row"><button class="btn-icon" aria-label="Editar"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"/></svg></button><button class="btn-icon btn-outline" aria-label="Ligar"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384"/></svg></button><button class="btn-icon btn-soft" aria-label="Filtrar"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><path d="M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z"/></svg></button><button class="btn-icon btn-primary" aria-label="Adicionar"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="M12 5v14"/></svg></button><button class="btn-icon btn-wa" aria-label="WhatsApp"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/></svg></button></div>
+        <h3>Etapas</h3>
+        <div class="chips"><span class="chip" data-etapa="novo">Novo</span><span class="chip" data-etapa="qualificado">Qualificado</span><span class="chip" data-etapa="visita">Visita</span><span class="chip" data-etapa="proposta">Proposta</span><span class="chip" data-etapa="vendido">Vendido</span><span class="chip" data-etapa="perdido">Perdido</span><span class="chip" data-etapa="frio">Frio</span><span class="chip" data-etapa="nao_contatar">Não contatar</span></div>
+        <div class="chips"><span class="chip chip-sucesso"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>Autorizou</span><span class="chip chip-alerta">Sem consentimento</span><span class="chip chip-perigo">Faltou</span><span class="chip chip-info"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg>Robô</span><span class="chip chip-outline">Studio</span><span class="badge">12</span><span class="badge badge-accent">3</span></div>
+        <h3>Segmentado</h3>
+        <div class="segmented" role="group"><button aria-pressed="true">Dia</button><button aria-pressed="false">Semana</button><button aria-pressed="false">Mês</button></div>
+        <h3>Avatares e progresso</h3>
+        <div class="row"><span class="avatar avatar-sm">AA</span><span class="avatar" data-cor="1">JP</span><span class="avatar" data-cor="2">FA</span><span class="avatar" data-cor="5">MS</span><span class="avatar" data-cor="6">CL</span><span class="avatar avatar-lg" data-cor="4">BT</span></div>
+        <div class="stack-sm"><div class="row-between text-sm"><span>Meta do mês</span><strong class="num">2 de 3 vendas</strong></div><div class="progress"><span style="--valor:66%"></span></div><div class="progress progress-accent"><span style="--valor:35%"></span></div></div>
+        <h3>Lista</h3>
+        <div class="list">
+          <a class="list-item" href="#"><span class="list-lead"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><path d="M10 12h4"/><path d="M10 8h4"/><path d="M14 21v-3a2 2 0 0 0-4 0v3"/><path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2"/><path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/></svg></span><div class="list-body"><p class="list-title">Vista Ibirapuera</p><p class="list-sub">Moema · a partir de R$ 690 mil</p></div><span class="list-trail">Dez/27 <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></span></a>
+          <a class="list-item" href="#"><span class="list-lead"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><path d="M10 12h4"/><path d="M10 8h4"/><path d="M14 21v-3a2 2 0 0 0-4 0v3"/><path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2"/><path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/></svg></span><div class="list-body"><p class="list-title">Reserva Pinheiros</p><p class="list-sub">Pinheiros · a partir de R$ 420 mil</p></div><span class="list-trail">Jun/28 <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></span></a>
+          <label class="list-item check"><span class="grow">Robô responde por mim</span><input class="switch" type="checkbox" checked></label>
+        </div>
+      </section>
+      <section class="stack">
+        <h3>Campos</h3>
+        <div class="search"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg><input class="input" type="search" placeholder="Buscar cliente ou telefone"></div>
+        <div class="field"><label class="field-label" for="f1">Nome</label><input id="f1" class="input" value="Rafael Nogueira"></div>
+        <div class="field" data-invalido><label class="field-label" for="f2">WhatsApp</label><input id="f2" class="input" inputmode="tel" value="(11) 9876"><p class="field-error">Número incompleto</p></div>
+        <div class="field"><label class="field-label" for="f3">Etapa</label><select id="f3" class="select"><option>Qualificado</option></select></div>
+        <div class="field"><label class="field-label" for="f4">Observações</label><textarea id="f4" class="textarea" placeholder="O que o cliente procura?"></textarea><p class="field-hint">Só você vê.</p></div>
+        <label class="check"><input type="checkbox" checked> Cliente autorizou contato (LGPD)</label>
+        <h3>Avisos</h3>
+        <div class="notice notice-info"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><div class="notice-body"><p class="notice-title">Modo demonstração</p><p class="notice-text">Dados fictícios. Nada é salvo.</p></div></div>
+        <div class="notice notice-sucesso"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="m16 9-5.5 5.5L8 12"/></svg><div class="notice-body"><p class="notice-title">Robô conectado</p><p class="notice-text">Ele responde novos leads 24h.</p></div></div>
+        <div class="notice notice-perigo"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><div class="notice-body"><p class="notice-title">Não contatar</p><p class="notice-text">Este cliente pediu para não receber mensagens.</p></div></div>
+        <h3>Carregando</h3>
+        <div class="card row" aria-busy="true"><span class="skeleton skeleton-avatar"></span><div class="grow"><div class="skeleton skeleton-text skeleton-title"></div><div class="skeleton skeleton-text" style="width:80%"></div></div></div>
+        <h3>Toast</h3>
+        <div class="toast toast-sucesso" role="status">Cliente salvo <button class="btn btn-ghost">Desfazer</button></div>
+        <div class="toast toast-erro" role="alert">Sem internet. Tentando de novo…</div>
+      </section>
+    </div>
+    <div class="card">
+      <div class="empty">
+        <span class="empty-art"><svg xmlns="http://www.w3.org/2000/svg" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></svg></span>
+        <p class="empty-title">Nenhuma visita marcada</p>
+        <p class="empty-text">Quando você ou o robô marcar uma visita, ela aparece aqui com lembrete.</p>
+        <button class="btn btn-primary" onclick="document.getElementById('sheet').showModal()"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><path d="M16 18h6"/><path d="M16 2v3"/><path d="M19 15v6"/><path d="M21 11.5V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8.3"/><path d="M3 9h18"/><path d="M8 2v3"/></svg>Agendar visita</button>
+      </div>
+    </div>
+  </main>
+  <a class="fab" href="#" aria-label="Novo cliente"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></svg></a>
+</div>
+
+<dialog class="sheet" id="sheet" aria-labelledby="sheet-t">
+  <div class="sheet-handle"></div>
+  <div class="sheet-head"><h2 class="sheet-title" id="sheet-t">Agendar visita</h2><button class="btn-icon" aria-label="Fechar" onclick="this.closest('dialog').close()"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+  <div class="sheet-body">
+    <div class="field"><label class="field-label" for="s1">Cliente</label><input id="s1" class="input" value="Rafael Nogueira"></div>
+    <div class="btn-group"><div class="field grow"><label class="field-label" for="s2">Dia</label><input id="s2" class="input" type="date" value="2026-12-18"></div><div class="field grow"><label class="field-label" for="s3">Hora</label><input id="s3" class="input" type="time" value="10:00"></div></div>
+    <div class="field"><label class="field-label" for="s4">Local</label><select id="s4" class="select"><option>Decorado Vista Ibirapuera</option></select></div>
+  </div>
+  <div class="sheet-foot"><button class="btn" onclick="this.closest('dialog').close()">Cancelar</button><button class="btn btn-primary">Salvar</button></div>
+</dialog>
+<script>if (location.search.includes('sheet=1')) document.getElementById('sheet').showModal();</script>
+</body>
+</html>
