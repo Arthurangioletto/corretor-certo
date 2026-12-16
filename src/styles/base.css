@@ -56,6 +56,8 @@ hr { border: 0; border-top: 1px solid var(--c-border); }
 :focus { outline: none; }
 :focus-visible { outline: 2px solid var(--c-primary); outline-offset: 2px; border-radius: var(--r-xs); }
 .input:focus-visible, .select:focus-visible, .textarea:focus-visible { outline: none; }
+/* Alvos de foco programático (título e conteúdo ao trocar de tela): sem moldura, só leitores de tela usam. */
+.appbar-title:focus-visible, .main:focus-visible { outline: none; }
 
 ::selection { background: var(--c-primary-soft); color: var(--c-text); }
 
