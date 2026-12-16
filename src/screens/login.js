@@ -1,4 +1,4 @@
-// Login sem senha: e-mail → código de 6 a 8 dígitos. Ou "Ver demonstração".
+// Login: e-mail → link (ou código) enviado por e-mail, ou e-mail + senha (criada na Conta). Ou "Ver demonstração".
 import { icon, marca } from '../lib/icons.js';
 import { esc } from '../lib/util.js';
 import * as api from '../data/api.js';
@@ -42,15 +42,17 @@ export async function render(root, { aoEntrar }) {
   const telaEmail = (msgErro = '') => {
     passo.innerHTML = `
       <form class="stack" novalidate data-f-email>
-        <div><h2 class="login-h2">Entrar</h2><p class="text-sm muted">Mandamos um código para o seu e-mail. Sem senha.</p></div>
+        <div><h2 class="login-h2">Entrar</h2><p class="text-sm muted">Mandamos um link para o seu e-mail. É só tocar nele para entrar.</p></div>
         <div class="field"${msgErro ? ' data-invalido' : ''}>
           <label class="field-label" for="lg-email">E-mail</label>
           <input id="lg-email" name="email" type="email" class="input" autocomplete="email" inputmode="email" required placeholder="voce@email.com" value="${esc(email || '')}" ${msgErro ? 'aria-invalid="true" aria-describedby="lg-erro"' : ''}>
           ${msgErro ? `<p class="field-error" id="lg-erro" role="alert">${esc(msgErro)}</p>` : ''}
         </div>
-        <button type="submit" class="btn btn-primary btn-lg btn-block">${icon('send', { size: 18 })}Receber código</button>
+        <button type="submit" class="btn btn-primary btn-lg btn-block">${icon('send', { size: 18 })}Receber link de acesso</button>
+        <button type="button" class="btn btn-ghost btn-block" data-senha>Entrar com senha</button>
       </form>`;
     const f = passo.querySelector('form');
+    f.querySelector('[data-senha]').addEventListener('click', () => { email = f.elements.email.value.trim() || email; telaSenha(); });
     f.addEventListener('submit', async (e) => {
       e.preventDefault();
       const v = f.elements.email.value.trim();
@@ -69,14 +71,14 @@ export async function render(root, { aoEntrar }) {
   const telaCodigo = (msgErro = '') => {
     passo.innerHTML = `
       <form class="stack" novalidate data-f-codigo>
-        <div><h2 class="login-h2">Digite o código</h2><p class="text-sm muted">Enviamos para <strong>${esc(email)}</strong>. Confira também o spam.</p></div>
+        <div><h2 class="login-h2">Confira seu e-mail</h2><p class="text-sm muted">Enviamos para <strong>${esc(email)}</strong>. Toque no link do e-mail para entrar. Confira também o spam. Se o e-mail trouxer um código, digite abaixo.</p></div>
         <div class="field"${msgErro ? ' data-invalido' : ''}>
           <label class="field-label" for="lg-cod">Código</label>
-          <input id="lg-cod" name="codigo" class="input input-codigo" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="8" required placeholder="000000" ${msgErro ? 'aria-invalid="true" aria-describedby="lg-erro"' : ''}>
-          ${msgErro ? `<p class="field-error" id="lg-erro" role="alert">${esc(msgErro)}</p>` : '<p class="field-hint">De 6 a 8 números. Vale por alguns minutos.</p>'}
+          <input id="lg-cod" name="codigo" class="input input-codigo" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="8" placeholder="000000" ${msgErro ? 'aria-invalid="true" aria-describedby="lg-erro"' : ''}>
+          ${msgErro ? `<p class="field-error" id="lg-erro" role="alert">${esc(msgErro)}</p>` : '<p class="field-hint">Só se o e-mail trouxer um código de 6 a 8 números.</p>'}
         </div>
         <button type="submit" class="btn btn-primary btn-lg btn-block">${icon('check', { size: 18 })}Entrar</button>
-        <div class="row-between"><button type="button" class="btn btn-ghost btn-sm" data-trocar>${icon('back', { size: 16 })}Trocar e-mail</button><button type="button" class="btn btn-ghost btn-sm" data-reenviar>Reenviar código</button></div>
+        <div class="row-between"><button type="button" class="btn btn-ghost btn-sm" data-trocar>${icon('back', { size: 16 })}Trocar e-mail</button><button type="button" class="btn btn-ghost btn-sm" data-reenviar>Reenviar link</button></div>
       </form>`;
     const f = passo.querySelector('form');
     const inp = f.elements.codigo;
@@ -94,7 +96,38 @@ export async function render(root, { aoEntrar }) {
     f.querySelector('[data-reenviar]').addEventListener('click', async (e) => {
       const b = e.currentTarget;
       b.disabled = true;
-      try { await api.entrarEnviarCodigo(email); guardar(email); b.textContent = 'Código reenviado'; } catch (err) { telaCodigo(err.message); }
+      try { await api.entrarEnviarCodigo(email); guardar(email); b.textContent = 'Link reenviado'; } catch (err) { telaCodigo(err.message); }
+    });
+  };
+
+  const telaSenha = (msgErro = '') => {
+    passo.innerHTML = `
+      <form class="stack" novalidate data-f-senha>
+        <div><h2 class="login-h2">Entrar com senha</h2><p class="text-sm muted">Use o e-mail e a senha que você criou em Conta.</p></div>
+        <div class="field">
+          <label class="field-label" for="lg-email2">E-mail</label>
+          <input id="lg-email2" name="email" type="email" class="input" autocomplete="username" inputmode="email" required placeholder="voce@email.com" value="${esc(email || '')}">
+        </div>
+        <div class="field"${msgErro ? ' data-invalido' : ''}>
+          <label class="field-label" for="lg-senha">Senha</label>
+          <input id="lg-senha" name="senha" type="password" class="input" autocomplete="current-password" required ${msgErro ? 'aria-invalid="true" aria-describedby="lg-erro"' : ''}>
+          ${msgErro ? `<p class="field-error" id="lg-erro" role="alert">${esc(msgErro)}</p>` : ''}
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg btn-block">${icon('check', { size: 18 })}Entrar</button>
+        <button type="button" class="btn btn-ghost btn-block" data-link>${icon('back', { size: 16 })}Receber link por e-mail</button>
+      </form>`;
+    const f = passo.querySelector('form');
+    f.querySelector('[data-link]').addEventListener('click', () => { email = f.elements.email.value.trim() || email; limpar(); telaEmail(); });
+    f.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const v = f.elements.email.value.trim();
+      const senha = f.elements.senha.value;
+      email = v;
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { telaSenha('Digite um e-mail válido.'); return; }
+      if (!senha) { telaSenha('Digite a senha.'); passo.querySelector('#lg-senha').focus(); return; }
+      const b = f.querySelector('[type=submit]');
+      b.disabled = true; b.textContent = 'Entrando…';
+      try { await api.entrarComSenha(v, senha); limpar(); aoEntrar(); } catch (err) { telaSenha(err.message || 'E-mail ou senha incorretos.'); }
     });
   };
 

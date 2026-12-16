@@ -93,6 +93,8 @@ export async function sessao() { await espera(30); return logado ? { user: { id:
 export function aoMudarSessao() { return () => {}; }
 export async function enviarCodigo() { await espera(); }
 export async function confirmarCodigo() { await espera(); logado = true; return sessao(); }
+export async function entrarComSenha() { await espera(); logado = true; return sessao(); }
+export async function definirSenha() { await espera(); }
 export async function sair() { logado = false; }
 
 export async function meuCorretor() { await espera(30); return clone(corretor); }

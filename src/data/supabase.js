@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY, FUNCOES_URL } from '../config.js';
 
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
 });
 
 // Nunca selecionar webhook_segredo (o banco nem deixa).
@@ -52,6 +52,25 @@ export async function confirmarCodigo(email, token) {
     throw new ErroApp(amigavel(error));
   }
   return data.session;
+}
+export async function entrarComSenha(email, senha) {
+  const { data, error } = await sb.auth.signInWithPassword({ email, password: senha });
+  if (error) {
+    console.error('[auth]', error);
+    if (/invalid login|credentials/i.test(error.message)) throw new ErroApp('E-mail ou senha incorretos. Se ainda não criou uma senha, entre pelo link do e-mail.');
+    if (/rate|seconds|too many/i.test(error.message)) throw new ErroApp('Muitas tentativas. Aguarde um minuto.');
+    throw new ErroApp(amigavel(error));
+  }
+  return data.session;
+}
+export async function definirSenha(senha) {
+  const { error } = await sb.auth.updateUser({ password: senha });
+  if (error) {
+    console.error('[auth]', error);
+    if (/same/i.test(error.message)) throw new ErroApp('Essa já é a sua senha atual. Escolha outra.');
+    if (/weak|short|characters|password/i.test(error.message)) throw new ErroApp('Senha fraca. Use pelo menos 8 caracteres, com letras e números.');
+    throw new ErroApp(amigavel(error));
+  }
 }
 export async function sair() {
   corretorCache = null;

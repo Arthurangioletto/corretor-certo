@@ -29,6 +29,14 @@ export async function render(root, ctx) {
       <div><button type="submit" class="btn btn-primary">${icon('check', { size: 18 })}Salvar dados</button></div>
     </form>
 
+    ${ctx.api.emDemo() ? '' : `<form class="card stack" data-senha novalidate>
+      <h2 class="card-title">Senha de acesso</h2>
+      <p class="text-sm muted">Crie uma senha para entrar sem esperar e-mail. Você continua podendo entrar pelo link do e-mail.</p>
+      <div class="field"><label class="field-label" for="co-senha">Nova senha</label><input id="co-senha" name="senha" type="password" class="input" autocomplete="new-password" minlength="8" required><p class="field-hint">Mínimo de 8 caracteres.</p><p class="field-error" hidden></p></div>
+      <div class="field"><label class="field-label" for="co-senha2">Repita a senha</label><input id="co-senha2" name="senha2" type="password" class="input" autocomplete="new-password" required></div>
+      <div><button type="submit" class="btn btn-primary">${icon('check', { size: 18 })}Salvar senha</button></div>
+    </form>`}
+
     <section class="card stack-sm" aria-labelledby="h-tema">
       <h2 class="card-title" id="h-tema">Tema</h2>
       <div class="segmented" role="group" aria-label="Tema">
@@ -48,6 +56,23 @@ export async function render(root, ctx) {
       <button type="button" class="list-item" data-sair><span class="list-lead">${icon('log-out')}</span><div class="list-body"><p class="list-title">Sair</p><p class="list-sub">${ctx.api.emDemo() ? 'Fechar a demonstração' : 'Encerrar a sessão neste aparelho'}</p></div></button>
     </div>
     ${ctx.api.emDemo() ? '<p class="text-xs muted">Você está no modo demonstração: nada é salvo de verdade.</p>' : ''}`;
+
+  const formSenha = root.querySelector('[data-senha]');
+  formSenha?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = formSenha.elements;
+    const campo = f.senha.closest('.field');
+    const erroEl = campo.querySelector('.field-error');
+    const falha = (m) => { campo.setAttribute('data-invalido', ''); erroEl.textContent = m; erroEl.hidden = false; f.senha.focus(); };
+    if (f.senha.value.length < 8) return falha('A senha precisa ter pelo menos 8 caracteres.');
+    if (f.senha.value !== f.senha2.value) return falha('As duas senhas não são iguais.');
+    campo.removeAttribute('data-invalido'); erroEl.hidden = true;
+    const b = formSenha.querySelector('[type=submit]');
+    b.disabled = true;
+    try { await ctx.api.definirSenha(f.senha.value); f.senha.value = ''; f.senha2.value = ''; toast('Senha salva. Já pode entrar com ela.'); }
+    catch (err) { falha(err.message || 'Não deu certo. Tente de novo.'); }
+    finally { b.disabled = false; }
+  });
 
   const form = root.querySelector('[data-form]');
   form.addEventListener('submit', async (e) => {
