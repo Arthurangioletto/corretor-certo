@@ -1,9 +1,9 @@
 // Hoje: resumo do dia, visitas de hoje e quem chamar agora (um toque abre o WhatsApp).
 import { icon } from '../lib/icons.js';
-import { esc, diaChave, diasEntre, fmtHora, fmtDataLonga, saudacao, primeiroNome, toqueTexto, STATUS_VISITA } from '../lib/util.js';
+import { esc, diaChave, diasEntre, fmtData, fmtHora, fmtDataLonga, saudacao, primeiroNome, toqueTexto, STATUS_VISITA } from '../lib/util.js';
 import { mensagemPara, linkPara, filtrarFila } from '../lib/mensagens.js';
 import { avatar, skeletons, vazio, erro, toast } from '../lib/ui.js';
-import { ligarWhatsApp, abrirVisita } from '../lib/formularios.js';
+import { ligarWhatsApp, abrirVisita, abrirPosVisita } from '../lib/formularios.js';
 
 const ATIVAS = new Set(['novo', 'qualificado', 'visita', 'proposta']);
 
@@ -83,7 +83,11 @@ export async function render(root, ctx) {
       <div><p class="hero-greet">${saudacao(agora)}${nome ? `, ${esc(nome)}` : ''}</p><p class="hero-sub">Carregando seu dia…</p></div>
       <div class="hero-stats">${'<span class="stat"><span class="stat-num">–</span><span class="stat-label">&nbsp;</span></span>'.repeat(3)}</div>
     </section>
-    <div data-aviso></div>
+    <section class="section" data-sec-atrasadas hidden aria-labelledby="h-atrasadas">
+      <div class="section-head"><h2 class="section-title" id="h-atrasadas">Visitas sem resultado</h2></div>
+      <p class="text-sm muted">Estas visitas já passaram. Marque se aconteceu ou se o cliente faltou.</p>
+      <div class="card-grid" data-atrasadas></div>
+    </section>
     <section class="section" aria-labelledby="h-visitas">
       <div class="section-head"><h2 class="section-title" id="h-visitas">Visitas de hoje</h2><a class="section-link" href="#/agenda">Ver agenda</a></div>
       <div class="card-grid" data-visitas>${skeletons(2, 'visita')}</div>
@@ -92,17 +96,27 @@ export async function render(root, ctx) {
       <div class="section-head"><h2 class="section-title" id="h-chamar">Chamar hoje</h2><a class="section-link" href="#/clientes">Ver todos</a></div>
       <div class="card-grid" data-chamar>${skeletons(3)}</div>
     </section>
+    <div data-aviso></div>
     <div data-atalho></div>`;
 
-  let clientes, visitas, lancs;
+  let clientes, visitas, atrasadas = [], lancs;
   try {
     const ini = new Date(`${diaChave(agora)}T00:00:00-03:00`), fim = new Date(`${diaChave(agora)}T23:59:59-03:00`);
-    [clientes, visitas, lancs] = await Promise.all([ctx.api.listarClientes(), ctx.api.listarVisitas({ de: ini, ate: fim }), ctx.api.listarLancamentos()]);
+    [clientes, visitas, lancs] = await Promise.all([ctx.api.listarClientes(), ctx.api.listarVisitas({ de: new Date(ini.getTime() - 14 * 864e5), ate: fim }), ctx.api.listarLancamentos()]);
   } catch (e) {
     if (!ctx.vivo()) return;
     throw e;
   }
   if (!ctx.vivo()) return;
+  // Visitas de 14 dias para trás que ninguém marcou como realizada/faltou ficam em destaque.
+  {
+    const ini = new Date(`${diaChave(agora)}T00:00:00-03:00`).getTime();
+    const todas = visitas;
+    visitas = todas.filter((v) => new Date(v.quando).getTime() >= ini);
+    atrasadas = todas.filter((v) => new Date(v.quando).getTime() < ini && ['marcada', 'confirmada'].includes(v.status))
+      .sort((a, b) => String(b.quando).localeCompare(String(a.quando)))
+      .map((v) => ({ ...v, _dia: fmtData(v.quando) }));
+  }
   const porId = Object.fromEntries(clientes.map((c) => [c.id, c]));
   const lancPorId = Object.fromEntries(lancs.map((l) => [l.id, l]));
 
@@ -133,6 +147,9 @@ export async function render(root, ctx) {
           <div class="notice-actions"><a class="btn btn-sm" href="#/reativacao?seg=sem_autorizacao">Pedir autorização</a></div>
         </div>
       </div>` : '';
+
+    root.querySelector('[data-sec-atrasadas]').hidden = !atrasadas.length;
+    root.querySelector('[data-atrasadas]').innerHTML = atrasadas.map((v) => cardVisita(v, { cliente: porId[v.cliente_id], lancamento: lancPorId[v.lancamento_id], corretor: ctx.corretor })).join('');
 
     const vEl = root.querySelector('[data-visitas]');
     vEl.innerHTML = visitas.length
@@ -165,16 +182,26 @@ export async function render(root, ctx) {
     if (!b) return;
     const card = b.closest('[data-visita]');
     const id = card.dataset.visita;
-    const v = visitas.find((x) => x.id === id);
+    const v = visitas.find((x) => x.id === id) || atrasadas.find((x) => x.id === id);
+    if (!v) return;
     const antes = v.status;
+    const eraAtrasada = atrasadas.includes(v);
     try {
       await ctx.api.mudarStatusVisita(id, b.dataset.status);
       v.status = b.dataset.status;
+      if (eraAtrasada) atrasadas = atrasadas.filter((x) => x.id !== id);
       ctx.api.registrarEvento(v.cliente_id, 'visita', b.dataset.status === 'realizada' ? 'Visita realizada' : 'Cliente faltou à visita').catch(() => {});
       desenhar();
       ctx.indicadores();
       toast(b.dataset.status === 'realizada' ? 'Visita realizada' : 'Marcado: faltou', 'sucesso', {
-        desfazer: async () => { await ctx.api.mudarStatusVisita(id, antes); v.status = antes; if (ctx.vivo()) desenhar(); },
+        desfazer: async () => { await ctx.api.mudarStatusVisita(id, antes); v.status = antes; if (eraAtrasada) atrasadas = [v, ...atrasadas]; if (ctx.vivo()) desenhar(); },
+      });
+      abrirPosVisita(ctx, {
+        cliente: porId[v.cliente_id], status: b.dataset.status,
+        aoMudar: async () => {
+          try { const c = await ctx.api.obterCliente(v.cliente_id); porId[v.cliente_id] = c; const i = clientes.findIndex((x) => x.id === c.id); if (i >= 0) clientes[i] = c; } catch { /* */ }
+          if (ctx.vivo()) ctx.rerender();
+        },
       });
     } catch (err) { erro(err); }
   });

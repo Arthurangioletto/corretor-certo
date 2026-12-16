@@ -2,6 +2,7 @@
 import { icon } from './icons.js';
 import { esc, phone, fmtTelefone, ETAPAS, ETAPA_NOME, paraInputDataHora, deInputDataHora, fmtMoeda } from './util.js';
 import { abrirSheet, toast, erro } from './ui.js';
+import { linkPara } from './mensagens.js';
 
 const ORIGENS = ['Indicação', 'Instagram', 'Facebook', 'Portal', 'Stand', 'Feirão', 'Robô WhatsApp', 'Planilha'];
 
@@ -180,3 +181,33 @@ export function ligarWhatsApp(root, ctx, { aoRegistrar, tipoPadrao = 'followup' 
 
 /** Rótulo de preço de lançamento. */
 export const precoLanc = (l) => (l?.preco_a_partir ? `a partir de ${fmtMoeda(l.preco_a_partir, { compacto: true })}` : '');
+
+
+/** Depois de marcar uma visita como realizada ou faltou: o que fazer em seguida (um toque). */
+export function abrirPosVisita(ctx, { cliente, status, aoMudar } = {}) {
+  if (!cliente || !['realizada', 'faltou'].includes(status)) return;
+  const nome = String(cliente.nome || 'cliente').split(' ')[0];
+  const corpoItem = (ic, titulo, sub) => `<span class="list-lead">${icon(ic)}</span><div class="list-body"><p class="list-title">${esc(titulo)}</p><p class="list-sub">${esc(sub)}</p></div><span class="list-trail">${icon('chevron-right', { size: 18 })}</span>`;
+  const botao = (acao, ic, titulo, sub) => `<button type="button" class="list-item" data-pos="${acao}">${corpoItem(ic, titulo, sub)}</button>`;
+  const itens = [];
+  if (status === 'realizada') {
+    if (cliente.etapa === 'visita') itens.push(botao('proposta', 'funil', 'Avançar para Proposta', `${nome} gostou e vai negociar`));
+    itens.push(botao('agendar', 'calendar-plus', 'Agendar outra visita', 'Ver de novo ou conhecer outro lançamento'));
+  } else {
+    itens.push(botao('agendar', 'calendar-plus', 'Reagendar a visita', `Escolher um novo dia com ${nome}`));
+    const wa = cliente.etapa === 'nao_contatar' ? null : linkPara(cliente, 'followup', { corretor: ctx.corretor });
+    if (wa) itens.push(`<a class="list-item" href="${esc(wa)}" target="_blank" rel="noopener" data-pos="msg">${corpoItem('whatsapp', 'Mandar mensagem', `Perguntar se ${nome} ainda tem interesse`)}</a>`);
+  }
+  const { dialog, fechar } = abrirSheet(`<div class="list">${itens.join('')}</div>`, {
+    titulo: status === 'realizada' ? `Como foi com ${nome}?` : `${nome} faltou`,
+    rodape: '<div class="sheet-foot"><button type="button" class="btn" data-fechar>Agora não</button></div>',
+  });
+  dialog.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-pos]');
+    if (!b) return;
+    const acao = b.dataset.pos;
+    fechar();
+    if (acao === 'proposta') await mudarEtapaComDesfazer(ctx, cliente, 'proposta', aoMudar);
+    if (acao === 'agendar') abrirVisita(ctx, { clienteId: cliente.id, aoSalvar: () => aoMudar?.() });
+  });
+}
