@@ -701,3 +701,38 @@ button.list-item { font: inherit; color: inherit; background: none; }
 /* Botão flutuante (FAB) não cobre o último cartão (nem o botão de WhatsApp dele). */
 .main:has(> .fab) { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 96px); }
 @media (min-width: 900px) { .main:has(> .fab) { padding-bottom: 112px; } }
+
+
+/* ---------- Refino visual (dez/2026) ---------- */
+/* Interruptor: o seletor de checkbox acima era mais forte e esmagava a largura. */
+.check input.switch { width: 48px; height: 28px; }
+
+/* Cartões limpos: só borda, sem sombra em todo lugar. */
+.card, .list, .kanban-card { box-shadow: none; }
+
+/* Metadados: o separador "·" fica no fim do item, nunca solto no começo da linha. */
+.cliente-meta { column-gap: 8px; }
+.cliente-meta > * + *:not(.chip)::before { content: none; }
+.cliente-meta > :not(:last-child):not(.chip)::after { content: "·"; margin-left: 8px; color: var(--c-text-3); }
+
+/* Funil: cartões não vazam da coluna; cor da etapa vira uma bolinha no cabeçalho. */
+.kanban-list { grid-template-columns: minmax(0, 1fr); }
+.kanban-card { min-width: 0; }
+.kanban-col { border-top: 0; }
+.kanban-head::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--e, var(--c-border-strong)); }
+.reat-card { border-top: 0; }
+
+/* Barra de navegação: rótulo e ícone maiores, item ativo mais claro. */
+.tab { font-size: 12px; }
+.tab svg { width: 24px; height: 24px; }
+.tab[aria-current=page] { color: var(--c-primary-strong); }
+.tab[aria-current=page]::before { background: var(--c-primary-soft); }
+
+/* Botão do WhatsApp nas listas: menor, para o nome do cliente mandar na linha. */
+.card-chamar > .btn-icon.btn-wa, .card-cliente > .btn-icon.btn-wa { width: 44px; height: 44px; }
+
+/* Hoje: bloco de destaque mais compacto e arte discreta (não disputa com o texto). */
+.hero { padding: var(--sp-4) var(--sp-5); }
+.hero::after { opacity: .06; }
+.hero-stats { margin-top: var(--sp-4); }
+.kanban-card .cliente-meta > *::after { content: none; }

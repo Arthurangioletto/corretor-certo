@@ -9,7 +9,7 @@
   /* Marca */
   --c-primary: #0F5F6E;         /* Petróleo */
   --c-primary-strong: #0A4853;  /* hover/pressionado */
-  --c-primary-soft: #E2EFF0;    /* fundo de destaque suave */
+  --c-primary-soft: #DCEEF1;    /* fundo de destaque suave */
   --c-on-primary: #FFFFFF;
   --c-primary-text: #0F5F6E;    /* links, ícones ativos */
   --c-accent: #D9622B;          /* Terracota — pontos, indicadores, detalhes */
@@ -19,17 +19,17 @@
   --c-wa-strong: #0E6F39;
   --c-on-wa: #FFFFFF;
 
-  /* Neutros (quentes, tom "Areia") */
-  --c-bg: #F4F1EB;
+  /* Neutros (frios e limpos) */
+  --c-bg: #F5F7F8;
   --c-surface: #FFFFFF;
-  --c-surface-2: #FAF8F4;       /* áreas rebaixadas, inputs */
-  --c-surface-3: #EFEBE3;       /* trilhos, skeleton */
-  --c-sunken: #EAE5DB;          /* fundo das colunas do funil */
-  --c-border: #E3DED4;
-  --c-border-strong: #CBC3B5;
-  --c-text: #17212B;            /* Grafite */
-  --c-text-2: #47525D;
-  --c-text-3: #5A636E;          /* AA sobre bg e surface */
+  --c-surface-2: #F8FAFB;       /* áreas rebaixadas, inputs */
+  --c-surface-3: #ECEFF1;       /* trilhos, skeleton */
+  --c-sunken: #ECEFF1;          /* fundo das colunas do funil */
+  --c-border: #E3E7EA;
+  --c-border-strong: #8A97A1;   /* ~3:1 sobre branco (campos e botões) */
+  --c-text: #0F1B24;            /* Grafite */
+  --c-text-2: #3E4C58;
+  --c-text-3: #55626E;          /* AA sobre bg e surface */
   --c-overlay: rgba(14, 22, 28, .48);
 
   /* Hero (bloco de destaque do Hoje) */
@@ -57,9 +57,9 @@
   /* Tipografia — Sora (títulos e números) + Manrope (texto) */
   --font-display: "Sora", "Segoe UI", Roboto, "Helvetica Neue", Arial, system-ui, sans-serif;
   --font-body: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --fs-xs: .75rem;    /* 12 */
-  --fs-sm: .8125rem;  /* 13 */
-  --fs-base: .9375rem;/* 15 */
+  --fs-xs: .8125rem;  /* 13 */
+  --fs-sm: .875rem;   /* 14 */
+  --fs-base: 1rem;    /* 16 */
   --fs-md: 1.0625rem; /* 17 */
   --fs-lg: 1.25rem;   /* 20 */
   --fs-xl: 1.5rem;    /* 24 */
@@ -78,7 +78,7 @@
   --r-xs: 6px; --r-sm: 10px; --r-md: 14px; --r-lg: 20px; --r-xl: 28px; --r-pill: 999px;
 
   /* Sombras suaves (tom petróleo, não preto) */
-  --sh-1: 0 1px 2px rgba(16, 42, 52, .06), 0 1px 1px rgba(16, 42, 52, .04);
+  --sh-1: none;
   --sh-2: 0 2px 6px rgba(16, 42, 52, .07), 0 8px 24px -12px rgba(16, 42, 52, .14);
   --sh-3: 0 12px 40px -8px rgba(16, 42, 52, .28);
   --ring: 0 0 0 3px rgba(15, 95, 110, .35);
@@ -108,7 +108,7 @@
     --c-accent: #F0875A; --c-accent-soft: #3A2419; --c-accent-text: #F4A27D;
     --c-wa: #107F41; --c-wa-strong: #0C6B36; --c-on-wa: #FFFFFF;
     --c-bg: #0E1518; --c-surface: #162024; --c-surface-2: #121B1F; --c-surface-3: #1F2B30; --c-sunken: #10181B;
-    --c-border: #26353B; --c-border-strong: #36494F;
+    --c-border: #26353B; --c-border-strong: #62767C;
     --c-text: #E9EFF0; --c-text-2: #B7C4C8; --c-text-3: #94A3A8;
     --c-overlay: rgba(0, 0, 0, .6);
     --c-hero-bg: #123E47; --c-hero-bg-2: #0F2F36; --c-hero-text: #FFFFFF; --c-hero-text-2: #BFD8DC;
@@ -138,7 +138,7 @@
   --c-accent: #F0875A; --c-accent-soft: #3A2419; --c-accent-text: #F4A27D;
   --c-wa: #107F41; --c-wa-strong: #0C6B36; --c-on-wa: #FFFFFF;
   --c-bg: #0E1518; --c-surface: #162024; --c-surface-2: #121B1F; --c-surface-3: #1F2B30; --c-sunken: #10181B;
-  --c-border: #26353B; --c-border-strong: #36494F;
+  --c-border: #26353B; --c-border-strong: #62767C;
   --c-text: #E9EFF0; --c-text-2: #B7C4C8; --c-text-3: #94A3A8;
   --c-overlay: rgba(0, 0, 0, .6);
   --c-hero-bg: #123E47; --c-hero-bg-2: #0F2F36; --c-hero-text: #FFFFFF; --c-hero-text-2: #BFD8DC;
