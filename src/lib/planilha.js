@@ -43,10 +43,26 @@ const CAMPOS = [
   ['faixa_valor', ['faixa', 'valor', 'preco', 'orcamento', 'budget', 'renda']],
   ['quartos', ['quarto', 'dorm']],
   ['origem', ['origem', 'fonte', 'canal', 'midia', 'campanha']],
+  ['interesse', ['produto', 'empreend', 'interesse', 'imovel', 'lancamento']],
   ['observacoes', ['observ', 'obs', 'nota', 'coment', 'situac', 'status']],
 ];
 
-export const ROTULOS = { nome: 'Nome', telefone: 'Telefone', regiao: 'Região', faixa_valor: 'Valor', quartos: 'Quartos', origem: 'Origem', observacoes: 'Observação' };
+export const ROTULOS = { nome: 'Nome', telefone: 'Telefone', regiao: 'Região', faixa_valor: 'Valor', quartos: 'Quartos', origem: 'Origem', observacoes: 'Observação', interesse: 'Interesse' };
+
+/** NOME EM CAIXA ALTA → Nome Em Caixa Alta (mantém de/da/do/dos/das/e em minúsculas). */
+export function nomeBonito(n) {
+  const t = String(n ?? '').trim();
+  if (!t || t !== t.toUpperCase() || t === t.toLowerCase()) return t;
+  const peq = new Set(['de', 'da', 'do', 'dos', 'das', 'e']);
+  return t.toLowerCase().split(/\s+/).map((w, i) => (i > 0 && peq.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1))).join(' ');
+}
+
+/** Produto genérico de formulário não diz nada sobre o interesse do cliente. */
+function interesseUtil(t) {
+  const v = String(t ?? '').replace(/\s+/g, ' ').trim();
+  if (!v || /^(conheca mais|sem empreendimento)/.test(norm(v))) return '';
+  return v;
+}
 
 /** Cabeçalho → { campo: índiceDaColuna }. */
 export function mapearColunas(cabecalho) {
@@ -96,14 +112,16 @@ export function linhasParaClientes(rows, { existentes = [] } = {}) {
     if (vistos.has(tel)) { duplicados++; continue; }
     vistos.add(tel);
     const q = parseInt(pega(r, 'quartos'), 10);
+    const interesse = interesseUtil(pega(r, 'interesse'));
+    const obs = [interesse && `Interesse: ${interesse}`, pega(r, 'observacoes')].filter(Boolean).join(' · ');
     clientes.push({
-      nome: pega(r, 'nome') || fmtTelefone(tel),
+      nome: nomeBonito(pega(r, 'nome')) || fmtTelefone(tel),
       telefone: tel,
       regiao: pega(r, 'regiao') || null,
       faixa_valor: pega(r, 'faixa_valor') || null,
       quartos: Number.isFinite(q) && q > 0 && q < 10 ? q : null,
       origem: pega(r, 'origem') || 'Planilha',
-      observacoes: pega(r, 'observacoes') || null,
+      observacoes: obs || null,
     });
   }
   return { clientes, duplicados, invalidos, mapa };

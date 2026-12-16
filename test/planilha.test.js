@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseTexto, mapearColunas, linhasParaClientes } from '../src/lib/planilha.js';
+import { parseTexto, mapearColunas, linhasParaClientes, nomeBonito } from '../src/lib/planilha.js';
 
 describe('planilha', () => {
   it('CSV com ; e valores com vírgula', () => {
@@ -37,5 +37,19 @@ describe('planilha', () => {
     const r = linhasParaClientes(parseTexto('Bia Lima,11987650000\nCadu,11987651111'));
     expect(r.clientes).toHaveLength(2);
     expect(r.clientes[0].nome).toBe('Bia Lima');
+  });
+
+  it('coluna de produto vira interesse e nome em caixa alta fica legivel', () => {
+    const r = linhasParaClientes([
+      ['NOME', '', 'TELEFONE', 'PRODUTO'],
+      ['GIOVANA NUNES DA SILVA', '', '(11)96222-8770', 'VIVAZ OUTLET'],
+      ['ANA BEATRIZ', '', '(11)97628-6945', 'CONHEÇA MAIS SOBRE A VIVAZ.'],
+      ['LU ALVES', '', '(11)97852-7453', 'SEM EMPREENDIMENTO VIVAZ HOUSE SP'],
+    ]);
+    expect(r.clientes[0].nome).toBe('Giovana Nunes da Silva');
+    expect(r.clientes[0].observacoes).toBe('Interesse: VIVAZ OUTLET');
+    expect(r.clientes[1].observacoes).toBeNull();
+    expect(r.clientes[2].observacoes).toBeNull();
+    expect(nomeBonito('joão Pereira')).toBe('joão Pereira');
   });
 });
