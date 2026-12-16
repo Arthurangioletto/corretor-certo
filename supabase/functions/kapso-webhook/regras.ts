@@ -165,7 +165,7 @@ export function simNao(v: unknown): boolean | undefined {
   if (typeof v === 'boolean') return v;
   if (typeof v === 'number') return v === 1 ? true : v === 0 ? false : undefined;
   if (typeof v !== 'string') return undefined;
-  const t = v.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const t = v.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   if (['sim', 's', 'true', 'yes', '1', 'tem', 'possui', 'vai usar', 'usar'].includes(t)) return true;
   if (['nao', 'n', 'false', 'no', '0', 'nao tem', 'nao possui', 'nao vai usar'].includes(t)) return false;
   return undefined;
@@ -302,4 +302,27 @@ export function iguaisTempoConstante(a: string, b: string): boolean {
 export function erroColunaInexistente(e: { code?: string | null; message?: string | null } | null | undefined): boolean {
   if (!e) return false;
   return e.code === '42703' || e.code === 'PGRST204' || /column .* does not exist|Could not find the .* column/i.test(e.message ?? '');
+}
+
+/**
+ * Resumo cumulativo do robô: o novo texto nunca apaga o que já estava salvo.
+ * - se o novo já contém o antigo (o robô reenviou o resumo completo), vale o novo;
+ * - se o antigo já contém o novo, nada muda;
+ * - senão, o novo é acrescentado depois do antigo.
+ * Passando do limite, as frases mais antigas saem primeiro.
+ */
+export function mesclarResumo(antigo: string | null | undefined, novo: string | null | undefined, max = 2000): string | null {
+  const a = String(antigo ?? '').trim();
+  const n = String(novo ?? '').trim();
+  if (!n) return a || null;
+  if (!a) return n.slice(-max);
+  const norm = (t: string) => t.toLowerCase().replace(/\s+/g, ' ');
+  let r: string;
+  if (norm(n).includes(norm(a))) r = n;
+  else if (norm(a).includes(norm(n))) r = a;
+  else r = `${a} ${n}`;
+  if (r.length <= max) return r;
+  const cortado = r.slice(r.length - max);
+  const ponto = cortado.search(/[.!?]\s/);
+  return (ponto >= 0 && ponto < max / 2 ? cortado.slice(ponto + 2) : cortado).trim();
 }

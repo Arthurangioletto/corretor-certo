@@ -21,6 +21,7 @@ import {
   erroColunaInexistente,
   iguaisTempoConstante,
   LIMITE_CORPO,
+  mesclarResumo,
   ORIGEM_CLIENTE,
   ORIGEM_CONSENTIMENTO,
   type Payload,
@@ -37,6 +38,12 @@ type Cliente = {
   autorizou: boolean | null;
   robo_pausado: boolean | null;
   kapso_conversa_id: string | null;
+  resumo_robo?: string | null;
+  objetivo?: string | null;
+  regiao?: string | null;
+  faixa_valor?: string | null;
+  quartos?: number | null;
+  fgts?: boolean | null;
 };
 type Erro = { code?: string | null; message?: string | null } | null;
 
@@ -111,7 +118,7 @@ async function buscarCorretor(pni: string): Promise<{ corretor: Corretor | null;
 
 async function buscarCliente(corretorId: string, telefone: string): Promise<{ cliente: Cliente | null; erro: Erro }> {
   const { data, error } = await admin().from('clientes')
-    .select('id, nome, etapa, autorizou, robo_pausado, kapso_conversa_id')
+    .select('id, nome, etapa, autorizou, robo_pausado, kapso_conversa_id, resumo_robo, objetivo, regiao, faixa_valor, quartos, fgts')
     .eq('corretor_id', corretorId)
     .in('telefone', variantesTelefone(telefone))
     .order('criado_em', { ascending: true })
@@ -164,6 +171,13 @@ async function acaoStatus(c: Corretor, p: Extract<Payload, { acao: 'status' }>) 
     nome: cliente?.nome ?? null,
     autorizou: cliente?.autorizou === true,
     cliente_novo: !cliente,
+    // O que já foi contado: o robô não deve perguntar de novo.
+    ja_sabemos: cliente
+      ? Object.fromEntries(Object.entries({
+        objetivo: cliente.objetivo, regiao: cliente.regiao, faixa_valor: cliente.faixa_valor,
+        quartos: cliente.quartos, fgts: cliente.fgts, resumo: cliente.resumo_robo,
+      }).filter(([, val]) => val !== null && val !== undefined && val !== ''))
+      : {},
     ...(responder ? {} : { motivo: c.robo_ativo !== true ? 'robo_desligado' : cliente?.etapa === 'nao_contatar' ? 'nao_contatar' : 'corretor_assumiu' }),
   });
 }
@@ -223,7 +237,10 @@ async function acaoSalvarCliente(c: Corretor, p: Extract<Payload, { acao: 'salva
   }
 
   const v: Record<string, unknown> = { ...p.campos, atualizado_em: agora };
-  if (p.campos.resumo_robo) v.resumo_robo_em = agora;
+  if (p.campos.resumo_robo) {
+    v.resumo_robo = mesclarResumo(cliente?.resumo_robo, p.campos.resumo_robo);
+    v.resumo_robo_em = agora;
+  }
 
   const novaEtapa = proximaEtapa(cliente?.etapa ?? null, p.etapa);
   if (novaEtapa) v.etapa = novaEtapa;

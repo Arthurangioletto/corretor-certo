@@ -11,6 +11,7 @@ import {
   quartos,
   iguaisTempoConstante,
   erroColunaInexistente,
+  mesclarResumo,
 } from '../supabase/functions/kapso-webhook/regras.ts';
 
 const AGORA = new Date('2026-12-15T12:00:00Z');
@@ -222,5 +223,29 @@ describe('segurança', () => {
     expect(erroColunaInexistente({ code: 'PGRST204', message: "Could not find the 'resumo_robo_em' column" })).toBe(true);
     expect(erroColunaInexistente({ code: '23505', message: 'duplicate' })).toBe(false);
     expect(erroColunaInexistente(null)).toBe(false);
+  });
+});
+
+describe('mesclarResumo', () => {
+  it('acrescenta o que é novo sem apagar o antigo', () => {
+    expect(mesclarResumo('Quer 2 dorm.', 'Autônomo.')).toBe('Quer 2 dorm. Autônomo.');
+  });
+  it('usa o novo quando ele já contém o antigo', () => {
+    expect(mesclarResumo('Quer 2 dorm.', 'Quer 2 dorm. Autônomo.')).toBe('Quer 2 dorm. Autônomo.');
+  });
+  it('não duplica quando o antigo já tem o novo', () => {
+    expect(mesclarResumo('Quer 2 dorm. Autônomo.', 'autônomo.')).toBe('Quer 2 dorm. Autônomo.');
+  });
+  it('ignora novo vazio e aceita antigo vazio', () => {
+    expect(mesclarResumo('Quer 2 dorm.', '  ')).toBe('Quer 2 dorm.');
+    expect(mesclarResumo(null, 'Novo.')).toBe('Novo.');
+    expect(mesclarResumo(null, '')).toBeNull();
+  });
+  it('respeita o limite tirando as frases mais antigas', () => {
+    const antigo = 'A'.repeat(30) + '. ' + 'B'.repeat(30) + '.';
+    const r = mesclarResumo(antigo, 'C'.repeat(30) + '.', 70);
+    expect(r.length).toBeLessThanOrEqual(70);
+    expect(r.endsWith('C'.repeat(30) + '.')).toBe(true);
+    expect(r.startsWith('AAA')).toBe(false);
   });
 });
