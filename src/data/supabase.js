@@ -63,6 +63,20 @@ export async function entrarComSenha(email, senha) {
   }
   return data.session;
 }
+export async function criarConta(email, senha) {
+  const { data, error } = await sb.auth.signUp({ email, password: senha });
+  if (error) {
+    console.error('[auth]', error);
+    if (/rate|seconds|too many/i.test(error.message)) throw new ErroApp('Aguarde um minuto antes de tentar de novo.');
+    if (/weak|short|characters|password/i.test(error.message)) throw new ErroApp('Senha fraca. Use pelo menos 8 caracteres, com letras e números.');
+    if (/invalid/i.test(error.message)) throw new ErroApp('Confira o e-mail digitado.');
+    throw new ErroApp(amigavel(error));
+  }
+  if (data.session) return { entrou: true };
+  // e-mail já cadastrado: o Supabase devolve um usuário sem identidades e não muda nada
+  if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) return { existente: true };
+  return { confirmar: true };
+}
 export async function definirSenha(senha) {
   const { error } = await sb.auth.updateUser({ password: senha });
   if (error) {

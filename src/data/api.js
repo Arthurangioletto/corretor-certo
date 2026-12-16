@@ -46,6 +46,7 @@ export const aoMudarSessao = chama('aoMudarSessao');
 export async function entrarEnviarCodigo(email) { return (await impl()).enviarCodigo(String(email).trim().toLowerCase()); }
 export async function entrarConfirmarCodigo(email, codigo) { return (await impl()).confirmarCodigo(String(email).trim().toLowerCase(), String(codigo).replace(/\D/g, '')); }
 export async function entrarComSenha(email, senha) { return (await impl()).entrarComSenha(String(email).trim().toLowerCase(), String(senha)); }
+export async function entrarCriarConta(email, senha) { return (await impl()).criarConta(String(email).trim().toLowerCase(), String(senha)); }
 export async function definirSenha(senha) { return (await impl()).definirSenha(String(senha)); }
 export async function sair() {
   const m = await impl();

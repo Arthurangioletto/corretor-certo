@@ -50,9 +50,11 @@ export async function render(root, { aoEntrar }) {
         </div>
         <button type="submit" class="btn btn-primary btn-lg btn-block">${icon('send', { size: 18 })}Receber link de acesso</button>
         <button type="button" class="btn btn-ghost btn-block" data-senha>Entrar com senha</button>
+        <button type="button" class="btn btn-ghost btn-block" data-criar>Primeiro acesso: criar minha senha</button>
       </form>`;
     const f = passo.querySelector('form');
     f.querySelector('[data-senha]').addEventListener('click', () => { email = f.elements.email.value.trim() || email; telaSenha(); });
+    f.querySelector('[data-criar]').addEventListener('click', () => { email = f.elements.email.value.trim() || email; telaCriar(); });
     f.addEventListener('submit', async (e) => {
       e.preventDefault();
       const v = f.elements.email.value.trim();
@@ -114,9 +116,11 @@ export async function render(root, { aoEntrar }) {
           ${msgErro ? `<p class="field-error" id="lg-erro" role="alert">${esc(msgErro)}</p>` : ''}
         </div>
         <button type="submit" class="btn btn-primary btn-lg btn-block">${icon('check', { size: 18 })}Entrar</button>
+        <button type="button" class="btn btn-ghost btn-block" data-criar>Primeiro acesso: criar minha senha</button>
         <button type="button" class="btn btn-ghost btn-block" data-link>${icon('back', { size: 16 })}Receber link por e-mail</button>
       </form>`;
     const f = passo.querySelector('form');
+    f.querySelector('[data-criar]').addEventListener('click', () => { email = f.elements.email.value.trim() || email; telaCriar(); });
     f.querySelector('[data-link]').addEventListener('click', () => { email = f.elements.email.value.trim() || email; limpar(); telaEmail(); });
     f.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -129,6 +133,59 @@ export async function render(root, { aoEntrar }) {
       b.disabled = true; b.textContent = 'Entrando…';
       try { await api.entrarComSenha(v, senha); limpar(); aoEntrar(); } catch (err) { telaSenha(err.message || 'E-mail ou senha incorretos.'); }
     });
+  };
+
+  const telaCriar = (msgErro = '', campo = 'senha') => {
+    passo.innerHTML = `
+      <form class="stack" novalidate data-f-criar>
+        <div><h2 class="login-h2">Primeiro acesso</h2><p class="text-sm muted">Digite seu e-mail e crie sua senha. Depois é só entrar com ela.</p></div>
+        <div class="field"${msgErro && campo === 'email' ? ' data-invalido' : ''}>
+          <label class="field-label" for="cr-email">E-mail</label>
+          <input id="cr-email" name="email" type="email" class="input" autocomplete="username" inputmode="email" required placeholder="voce@email.com" value="${esc(email || '')}">
+          ${msgErro && campo === 'email' ? `<p class="field-error" role="alert">${esc(msgErro)}</p>` : ''}
+        </div>
+        <div class="field"${msgErro && campo === 'senha' ? ' data-invalido' : ''}>
+          <label class="field-label" for="cr-senha">Crie uma senha</label>
+          <input id="cr-senha" name="senha" type="password" class="input" autocomplete="new-password" minlength="8" required>
+          <p class="field-hint">Mínimo de 8 caracteres.</p>
+          ${msgErro && campo === 'senha' ? `<p class="field-error" role="alert">${esc(msgErro)}</p>` : ''}
+        </div>
+        <div class="field">
+          <label class="field-label" for="cr-senha2">Repita a senha</label>
+          <input id="cr-senha2" name="senha2" type="password" class="input" autocomplete="new-password" required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg btn-block">${icon('check', { size: 18 })}Criar minha senha</button>
+        <button type="button" class="btn btn-ghost btn-block" data-voltar>${icon('back', { size: 16 })}Já tenho senha</button>
+      </form>`;
+    const f = passo.querySelector('form');
+    f.querySelector('[data-voltar]').addEventListener('click', () => { email = f.elements.email.value.trim() || email; telaSenha(); });
+    f.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const v = f.elements.email.value.trim();
+      const senha = f.elements.senha.value;
+      email = v;
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { telaCriar('Digite um e-mail válido.', 'email'); return; }
+      if (senha.length < 8) { telaCriar('A senha precisa ter pelo menos 8 caracteres.'); return; }
+      if (senha !== f.elements.senha2.value) { telaCriar('As duas senhas não são iguais.'); return; }
+      const b = f.querySelector('[type=submit]');
+      b.disabled = true; b.textContent = 'Criando…';
+      try {
+        const r = await api.entrarCriarConta(v, senha);
+        if (r?.entrou) { limpar(); aoEntrar(); return; }
+        if (r?.existente) { telaCriar('Esse e-mail já tem cadastro. Toque em "Já tenho senha". Se nunca criou uma, peça o link de acesso e crie a senha em Conta.', 'email'); return; }
+        telaConfirmar();
+      } catch (err) { telaCriar(err.message || 'Não deu certo. Tente de novo.'); }
+    });
+  };
+
+  const telaConfirmar = () => {
+    passo.innerHTML = `
+      <div class="stack">
+        <div><h2 class="login-h2">Confirme seu e-mail</h2><p class="text-sm muted">Enviamos um link para <strong>${esc(email)}</strong>. Toque nele <strong>uma vez só</strong> e você já entra. Confira o spam se demorar.</p></div>
+        <p class="text-sm muted">Nas próximas vezes, entre com e-mail e senha.</p>
+        <button type="button" class="btn btn-block" data-ir-senha>Entrar com senha</button>
+      </div>`;
+    passo.querySelector('[data-ir-senha]').addEventListener('click', () => telaSenha());
   };
 
   root.querySelector('[data-demo]').addEventListener('click', () => {
