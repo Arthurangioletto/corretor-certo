@@ -39,6 +39,7 @@ export async function enviarCodigo(email) {
   const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
   if (error) {
     console.error('[auth]', error);
+    if (/email rate limit|over_email/i.test(error.message + (error.code || ''))) throw new ErroApp('O limite de e-mails do sistema foi atingido. Tente de novo daqui a cerca de 1 hora, ou entre com senha.');
     if (/rate|seconds|too many/i.test(error.message)) throw new ErroApp('Aguarde um minuto antes de pedir outro código.');
     if (/invalid/i.test(error.message)) throw new ErroApp('Confira o e-mail digitado.');
     throw new ErroApp(amigavel(error));
@@ -67,6 +68,7 @@ export async function criarConta(email, senha) {
   const { data, error } = await sb.auth.signUp({ email, password: senha });
   if (error) {
     console.error('[auth]', error);
+    if (/email rate limit|over_email/i.test(error.message + (error.code || ''))) throw new ErroApp('O limite de e-mails do sistema foi atingido. Tente de novo daqui a cerca de 1 hora.');
     if (/rate|seconds|too many/i.test(error.message)) throw new ErroApp('Aguarde um minuto antes de tentar de novo.');
     if (/weak|short|characters|password/i.test(error.message)) throw new ErroApp('Senha fraca. Use pelo menos 8 caracteres, com letras e números.');
     if (/invalid/i.test(error.message)) throw new ErroApp('Confira o e-mail digitado.');
