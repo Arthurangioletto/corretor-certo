@@ -51,7 +51,7 @@ export const ROTULOS = { nome: 'Nome', telefone: 'Telefone', regiao: 'Região', 
 
 /** NOME EM CAIXA ALTA → Nome Em Caixa Alta (mantém de/da/do/dos/das/e em minúsculas). */
 export function nomeBonito(n) {
-  const t = String(n ?? '').trim();
+  const t = String(n ?? '').trim().replace(/^[^A-Za-zÀ-ú]+/, '');
   if (!t || t !== t.toUpperCase() || t === t.toLowerCase()) return t;
   const peq = new Set(['de', 'da', 'do', 'dos', 'das', 'e']);
   return t.toLowerCase().split(/\s+/).map((w, i) => (i > 0 && peq.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1))).join(' ');

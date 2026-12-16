@@ -51,5 +51,8 @@ describe('planilha', () => {
     expect(r.clientes[1].observacoes).toBeNull();
     expect(r.clientes[2].observacoes).toBeNull();
     expect(nomeBonito('joão Pereira')).toBe('joão Pereira');
+    expect(nomeBonito('?victor Oliveira')).toBe('victor Oliveira');
+    const q = linhasParaClientes([['NOME', 'TELEFONE'], ['?', '(11)91298-4607']]);
+    expect(q.clientes[0].nome).toBe('(11) 91298-4607');
   });
 });
