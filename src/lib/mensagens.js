@@ -2,6 +2,7 @@
 //  - cliente com autorizou=false SÓ recebe o pedido de autorização (nada de oferta);
 //  - etapa nao_contatar nunca recebe nada e nunca entra em fila.
 import { primeiroNome, fmtMoeda, fmtHora, fmtDia, phone, waLink } from './util.js';
+import { nomeBonito } from './planilha.js';
 
 export const MODELOS = {
   autorizacao:
@@ -29,8 +30,9 @@ export const MODELOS = {
 export function fill(tpl, vars = {}) {
   return String(tpl)
     .replace(/\{(\w+)\}/g, (_, k) => (vars[k] == null ? '' : String(vars[k])))
-    .replace(/\s+([?.!,:])/g, '$1')
-    .replace(/\s{2,}/g, ' ')
+    .replace(/[ \t]+([?.!,:])/g, '$1')
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/[ \t]+\n/g, '\n')
     .trim();
 }
 
@@ -105,4 +107,35 @@ export function linkPara(cliente, tipo, ctx = {}, textoEditado) {
   // Sem autorização, o texto é sempre o pedido de permissão: edição livre não pode virar oferta.
   const txt = cliente.autorizou ? (textoEditado ?? mensagemPara(cliente, tipo, ctx)) : mensagemPara(cliente, 'autorizacao', ctx);
   return txt == null ? null : waLink(cliente.telefone, txt);
+}
+
+// ---------- Mensagem em lote ----------
+export const MODELO_LOTE = 'Oi, {nome}! Aqui é {corretor}, corretor de imóveis. Tenho novidades que podem combinar com você{interesse}. Quer que eu te mande os detalhes? Se preferir não receber mais, é só me avisar.';
+export const VARIAVEIS_LOTE = [['{nome}', 'Nome do cliente'], ['{corretor}', 'Seu nome'], ['{interesse}', 'Empreendimento de interesse']];
+
+/** "Interesse: VIVAZ MOOCA · Importado..." → " no Vivaz Mooca" (vazio se a ficha não tem interesse). */
+export function interesseDe(cliente) {
+  const m = /Interesse:\s*([^·]+)/i.exec(String(cliente?.observacoes || ''));
+  const nome = m ? nomeBonito(m[1].trim()) : '';
+  return nome ? ` no ${nome}` : '';
+}
+
+/**
+ * Texto final de UM cliente numa mensagem em lote. Mesma regra LGPD de todo o app:
+ * quem não autorizou recebe SÓ o pedido de autorização (o texto escrito pelo corretor não vale);
+ * quem pediu para não ser contatado não recebe nada (devolve null).
+ */
+export function mensagemLote(cliente, texto, { corretor } = {}) {
+  if (!cliente || cliente.etapa === 'nao_contatar') return null;
+  if (!cliente.autorizou) return mensagemPara(cliente, 'autorizacao', { corretor });
+  const base = String(texto ?? '').trim();
+  if (!base) return null;
+  return fill(base, { ...baseVars(cliente, corretor), interesse: interesseDe(cliente) });
+}
+
+/** Quantos recebem a mensagem escrita e quantos só o pedido de autorização. */
+export function resumoLote(clientes, ids) {
+  let oferta = 0, pedido = 0;
+  for (const c of clientes) { if (!ids.has(c.id) || !podeContatar(c)) continue; if (c.autorizou) oferta++; else pedido++; }
+  return { oferta, pedido, total: oferta + pedido };
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { mensagemPara, fill, filtrarFila, podeContatar, linkPara } from '../src/lib/mensagens.js';
+import { mensagemPara, fill, filtrarFila, podeContatar, linkPara, mensagemLote, resumoLote } from '../src/lib/mensagens.js';
 
 const corretor = { nome: 'Arthur Lima', creci: '123456-F' };
 const lanc = { nome: 'Vista Ibirapuera', bairro: 'Moema', preco_a_partir: 690000 };
@@ -70,5 +70,48 @@ describe('linkPara com texto editado (revisão)', () => {
   });
   it('não contatar nunca gera link, nem com texto editado', () => {
     expect(linkPara({ ...base, autorizou: true, etapa: 'nao_contatar' }, 'reativacao', {}, 'oi')).toBeNull();
+  });
+});
+
+describe('mensagem em lote', () => {
+  const corretor = { nome: 'Paiva Cavalcante', creci: '153902' };
+  const base = (o = {}) => ({ id: 'c', nome: 'Maria Souza', telefone: '11999990000', etapa: 'frio', autorizou: true, observacoes: 'Interesse: VIVAZ MOOCA · Importado em 16/12', ...o });
+
+  it('autorizado recebe o texto do corretor, com nome, corretor e interesse', () => {
+    const m = mensagemLote(base(), 'Oi, {nome}! Aqui é {corretor}. Novidade{interesse}.', { corretor });
+    expect(m).toBe('Oi, Maria! Aqui é Paiva. Novidade no Vivaz Mooca.');
+  });
+  it('sem interesse anotado, a variável some sem deixar espaço', () => {
+    expect(mensagemLote(base({ observacoes: null }), 'Novidade{interesse}.', { corretor })).toBe('Novidade.');
+  });
+  it('quem não autorizou recebe SÓ o pedido de autorização, nunca o texto escrito', () => {
+    const m = mensagemLote(base({ autorizou: false }), 'Compre agora o apartamento!', { corretor });
+    expect(m).not.toMatch(/Compre agora/);
+    expect(m).toMatch(/Posso te mandar/);
+  });
+  it('não contatar nunca recebe nada', () => {
+    expect(mensagemLote(base({ etapa: 'nao_contatar' }), 'Oi', { corretor })).toBeNull();
+  });
+  it('texto vazio não gera mensagem para autorizado', () => {
+    expect(mensagemLote(base(), '   ', { corretor })).toBeNull();
+  });
+  it('resumo separa quem recebe a oferta de quem recebe o pedido', () => {
+    const l = [base({ id: 'a' }), base({ id: 'b', autorizou: false }), base({ id: 'c', etapa: 'nao_contatar' }), base({ id: 'd', telefone: '' })];
+    expect(resumoLote(l, new Set(['a', 'b', 'c', 'd']))).toEqual({ oferta: 1, pedido: 1, total: 2 });
+  });
+});
+
+describe('nome vazio ou sem letras', () => {
+  it('telefone ou e-mail no lugar do nome vira saudação neutra', () => {
+    const c = { id: 'x', nome: '(11) 98765-4321', telefone: '11987654321', etapa: 'frio', autorizou: true };
+    expect(mensagemLote(c, 'Oi, {nome}!', { corretor })).toBe('Oi, tudo bem!');
+    expect(mensagemLote({ ...c, nome: 'Marta@hotmail.com' }, 'Oi, {nome}!', { corretor })).toBe('Oi, tudo bem!');
+  });
+});
+
+describe('quebras de linha no lote', () => {
+  it('mantém parágrafos escritos pelo corretor', () => {
+    const c = { id: 'x', nome: 'Ana Lima', telefone: '11987654321', etapa: 'frio', autorizou: true };
+    expect(mensagemLote(c, 'Oi {nome}!\n\nNovidade.', { corretor })).toBe('Oi Ana!\n\nNovidade.');
   });
 });

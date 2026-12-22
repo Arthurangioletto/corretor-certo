@@ -177,6 +177,8 @@ export function proximoFollowup(tentativas, base = new Date()) {
 // ---------- Pessoas ----------
 export function primeiroNome(nome) {
   const p = String(nome ?? '').trim().split(/\s+/)[0] || '';
+  // telefone ou e-mail no lugar do nome não vira "Oi, (11)!"
+  if (!/\p{L}/u.test(p) || p.includes('@')) return '';
   return p ? p.charAt(0).toUpperCase() + p.slice(1).toLowerCase() : '';
 }
 export function iniciais(nome) {

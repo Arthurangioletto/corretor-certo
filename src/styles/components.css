@@ -740,3 +740,27 @@ button.list-item { font: inherit; color: inherit; background: none; }
 /* Visita: nome completo (a etiqueta de status desce para a linha de baixo se faltar espaço). */
 .card-visita .row-between { flex-wrap: wrap; justify-content: flex-start; gap: 4px 8px; }
 .card-visita .visita-nome.ellipsis { white-space: normal; overflow: visible; text-overflow: clip; }
+
+/* mensagem em lote */
+.lote-lista { display: flex; flex-direction: column; max-height: 360px; overflow: auto; border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface); }
+.lote-linha { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2) var(--sp-3); min-height: var(--tap); border-bottom: 1px solid var(--c-border); cursor: pointer; }
+.lote-linha:last-child { border-bottom: 0; }
+.lote-linha input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--c-primary); flex: none; }
+.lote-info { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.lote-nome { font-weight: var(--fw-semi); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lote-sub { font-size: var(--fs-xs); color: var(--c-text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lote-mais { padding: var(--sp-3); }
+.lote-vars { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.lote-var { min-height: 36px; padding: 0 var(--sp-3); border-radius: var(--r-pill); border: 1px solid var(--c-border-strong); background: var(--c-surface); color: var(--c-text); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
+.lote-var:hover { background: var(--c-primary-soft); }
+.lote-bolha { background: var(--c-success-soft); color: var(--c-text); border-radius: var(--r-md) var(--r-md) var(--r-xs) var(--r-md); padding: var(--sp-3) var(--sp-4); white-space: pre-wrap; font-size: var(--fs-sm); line-height: var(--lh); }
+.lote-bolha-quem { font-size: var(--fs-xs); color: var(--c-text-3); margin: var(--sp-3) 0 var(--sp-1); }
+.lote-colar summary, .lote-dicas summary { cursor: pointer; min-height: var(--tap); display: flex; align-items: center; gap: var(--sp-2); font-weight: var(--fw-semi); color: var(--c-primary-text); }
+.lote-colar[open] summary { margin-bottom: var(--sp-2); }
+.lote-dicas-lista { margin: 0 0 var(--sp-2); padding-left: var(--sp-5); display: flex; flex-direction: column; gap: var(--sp-2); font-size: var(--fs-sm); color: var(--c-text-2); }
+.lote-rodape { position: sticky; bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + var(--sp-3)); z-index: 5; padding-top: var(--sp-2); }
+.atalho-destaque { background: var(--c-primary) !important; border-color: transparent !important; color: var(--c-on-primary); }
+.atalho-destaque .atalho-icone { background: rgba(255, 255, 255, .18); color: var(--c-on-primary); }
+.atalho-destaque .atalho-titulo, .atalho-destaque .card-sub, .atalho-destaque > svg:last-child { color: var(--c-on-primary); }
+.atalho-destaque .card-sub { opacity: .92; }
+.atalho-destaque:hover { background: var(--c-primary-strong) !important; }

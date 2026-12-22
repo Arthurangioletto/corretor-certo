@@ -11,7 +11,7 @@ import { precoLanc } from '../lib/formularios.js';
 // ---------- limite diário (localStorage por data) ----------
 const chaveDia = () => `cc-reat-${diaChave()}`;
 export function enviadasHoje() { try { return Number(localStorage.getItem(chaveDia())) || 0; } catch { return 0; } }
-function somarEnviada(n = 1) { try { localStorage.setItem(chaveDia(), String(Math.max(0, enviadasHoje() + n))); } catch { /* */ } }
+export function somarEnviada(n = 1) { try { localStorage.setItem(chaveDia(), String(Math.max(0, enviadasHoje() + n))); } catch { /* */ } }
 export function limiteDia() { try { return Number(localStorage.getItem('cc-reat-limite')) || LIMITE_REATIVACAO_PADRAO; } catch { return LIMITE_REATIVACAO_PADRAO; } }
 function salvarLimite(n) { try { localStorage.setItem('cc-reat-limite', String(n)); } catch { /* */ } }
 

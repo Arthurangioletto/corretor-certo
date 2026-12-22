@@ -50,6 +50,7 @@ export async function render(root, ctx) {
   });
   root.innerHTML = `
     <div class="search">${icon('search', { size: 18 })}<input class="input" type="search" placeholder="Buscar nome, telefone ou região" aria-label="Buscar cliente" data-busca value="${esc(busca)}"></div>
+    <a class="btn btn-soft btn-block" href="#/lote">${icon('send', { size: 18 })}Mensagem em lote para vários clientes</a>
     <div class="tabs" role="tablist" aria-label="Filtrar por etapa" data-filtros></div>
     <div data-lista>${skeletons(6)}</div>
     <button type="button" class="fab" data-novo aria-label="Novo cliente">${icon('user-plus', { size: 22 })}</button>`;

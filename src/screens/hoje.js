@@ -83,6 +83,11 @@ export async function render(root, ctx) {
       <div><p class="hero-greet">${saudacao(agora)}${nome ? `, ${esc(nome)}` : ''}</p><p class="hero-sub">Carregando seu dia…</p></div>
       <div class="hero-stats">${'<span class="stat"><span class="stat-num">–</span><span class="stat-label">&nbsp;</span></span>'.repeat(3)}</div>
     </section>
+    <a class="card atalho atalho-destaque" href="#/lote">
+      <span class="atalho-icone">${icon('send')}</span>
+      <span class="grow"><strong class="atalho-titulo">Mensagem em lote</strong><span class="card-sub">Escreva uma vez e mande para vários clientes, com um toque cada</span></span>
+      ${icon('chevron-right', { size: 18 })}
+    </a>
     <section class="section" data-sec-atrasadas hidden aria-labelledby="h-atrasadas">
       <div class="section-head"><h2 class="section-title" id="h-atrasadas">Visitas sem resultado</h2></div>
       <p class="text-sm muted">Estas visitas já passaram. Marque se aconteceu ou se o cliente faltou.</p>

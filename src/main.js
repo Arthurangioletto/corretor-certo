@@ -13,6 +13,7 @@ import * as telaAgenda from './screens/agenda.js';
 import * as telaClientes from './screens/clientes.js';
 import * as telaFicha from './screens/ficha.js';
 import * as telaReativacao from './screens/reativacao.js';
+import * as telaLote from './screens/lote.js';
 import * as telaLancamentos from './screens/lancamentos.js';
 import * as telaMais from './screens/mais.js';
 import * as telaConta from './screens/conta.js';
@@ -62,6 +63,7 @@ const ROTAS = {
   clientes: { tela: telaClientes, tab: 'clientes' },
   cliente: { tela: telaFicha, tab: 'clientes' },
   reativacao: { tela: telaReativacao, tab: 'reativacao', mais: true },
+  lote: { tela: telaLote, tab: 'lote', mais: true },
   lancamentos: { tela: telaLancamentos, tab: 'lancamentos', mais: true },
   mais: { tela: telaMais, tab: 'mais', mais: true },
   conta: { tela: telaConta, tab: 'conta', mais: true },
@@ -95,6 +97,7 @@ function montarShell() {
       ${tab('agenda', 'agenda', 'Agenda')}
       ${tab('clientes', 'clientes', 'Clientes')}
       ${tab('mais', 'more', 'Mais', 'tab-mobile')}
+      ${tab('lote', 'send', 'Mensagem em lote', 'tab-desktop')}
       ${tab('reativacao', 'reativacao', 'Reativação', 'tab-desktop')}
       ${tab('lancamentos', 'lancamentos', 'Lançamentos', 'tab-desktop')}
       <div class="tabbar-foot">${tab('conta', 'conta', 'Conta')}</div>
