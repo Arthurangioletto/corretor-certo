@@ -5,3 +5,5 @@ dist/
 design/shots/*-completo.png
 *.log
 dist-demo/
+*.orig
+*.rej

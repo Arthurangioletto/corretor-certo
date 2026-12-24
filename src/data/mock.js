@@ -137,7 +137,8 @@ export async function excluirCliente(id) {
   return true;
 }
 
-export async function listarVisitas({ de, ate } = {}) {
+export async function listarVisitas({ de, ate, clienteId } = {}) {
+  if (clienteId) { await espera(); return clone(visitas.filter((v) => v.cliente_id === clienteId)); }
   await espera();
   const a = de ? new Date(de).getTime() : -Infinity, b = ate ? new Date(ate).getTime() : Infinity;
   return clone(visitas.filter((v) => { const t = new Date(v.quando).getTime(); return t >= a && t <= b; }).sort((x, y) => x.quando.localeCompare(y.quando)));

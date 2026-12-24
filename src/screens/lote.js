@@ -46,8 +46,11 @@ export async function render(root, ctx) {
   const el = root.querySelector('[data-tela]');
 
   // fora do lote: quem já recebeu hoje, quem já comprou e quem recebeu pedido de autorização há pouco
-  const jaHoje = (c) => !!c.ultimo_contato && diaChave(c.ultimo_contato) === diaChave();
-  const elegiveis = () => filtrarFila(clientes).filter((c) => podeContatar(c) && c.etapa !== 'vendido' && !jaHoje(c) && !(!c.autorizou && pediuHaPouco(c.id)));
+  const elegiveis = () => {
+    const hoje = diaChave();
+    const jaHoje = (c) => !!c.ultimo_contato && diaChave(c.ultimo_contato) === hoje;
+    return filtrarFila(clientes).filter((c) => podeContatar(c) && c.etapa !== 'vendido' && !jaHoje(c) && !(!c.autorizou && pediuHaPouco(c.id)));
+  };
   const passa = (c) => {
     switch (filtro) {
       case 'autorizaram': return !!c.autorizou;

@@ -27,7 +27,7 @@ export async function render(root, ctx) {
     [c, eventos, visitas, lancs] = await Promise.all([
       ctx.api.obterCliente(id),
       ctx.api.listarEventos(id).catch(() => []),
-      ctx.api.listarVisitas({}).then((vs) => vs.filter((v) => v.cliente_id === id)).catch(() => []),
+      ctx.api.listarVisitas({ clienteId: id }).catch(() => []),
       ctx.api.listarLancamentos({ todos: true }).catch(() => []),
     ]);
   } catch (e) {
@@ -42,7 +42,7 @@ export async function render(root, ctx) {
   const recarregar = async () => {
     try {
       [c, eventos] = await Promise.all([ctx.api.obterCliente(id), ctx.api.listarEventos(id).catch(() => eventos)]);
-      visitas = (await ctx.api.listarVisitas({})).filter((v) => v.cliente_id === id);
+      visitas = await ctx.api.listarVisitas({ clienteId: id });
     } catch (e) { erro(e); }
     if (ctx.vivo()) desenhar();
   };

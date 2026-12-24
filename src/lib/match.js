@@ -1,5 +1,5 @@
 // Lançamento × clientes: quem combina com o imóvel novo.
-import { norm, parseValor } from './util.js';
+import { norm, parseValor, memo } from './util.js';
 
 // Bairros de SP por zona (para cliente que escreveu "zona sul" etc.).
 export const ZONAS = {
@@ -44,6 +44,8 @@ export function quartosDaTipologia(t) {
  * Clientes que combinam com o lançamento, autorizados primeiro.
  * Devolve [{ cliente, pontos, motivos: string[] }].
  */
+const regiaoMemo = memo((r, b) => regiaoCombina(r, b), 20000);
+const valorMemo = memo((v) => parseValor(v));
 export function combinar(lancamento, clientes) {
   if (!lancamento) return [];
   const preco = parseValor(lancamento.preco_a_partir);
@@ -53,10 +55,10 @@ export function combinar(lancamento, clientes) {
     if (!c || FORA.has(c.etapa)) continue;
     const motivos = [];
     let pontos = 0;
-    const reg = regiaoCombina(c.regiao, lancamento.bairro);
+    const reg = regiaoMemo(c.regiao || '', lancamento.bairro || '');
     if (reg === false) continue;
     if (reg) { pontos += 3; motivos.push('Região'); }
-    const teto = parseValor(c.faixa_valor);
+    const teto = c.faixa_valor ? valorMemo(String(c.faixa_valor)) : null;
     if (teto && preco) {
       if (preco > teto * 1.1) continue; // até 10% acima do teto ainda vale mostrar
       pontos += 2; motivos.push('Valor');

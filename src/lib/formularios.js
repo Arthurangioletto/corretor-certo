@@ -186,11 +186,14 @@ export function abrirAutorizacao(ctx, cliente, aoSalvar) {
  * "Um toque": liga os links [data-wa-cliente] dentro de `root` para registrar o contato ao abrir o WhatsApp.
  * O <a> abre o wa.me (target=_blank); aqui só registramos e mostramos "Registrado · Desfazer".
  */
+const emVoo = new Set(); // toque repetido no mesmo cliente em poucos segundos é um contato só
 export function ligarWhatsApp(root, ctx, { aoRegistrar, tipoPadrao = 'followup' } = {}) {
   root.addEventListener('click', async (e) => {
     const a = e.target.closest('a[data-wa-cliente]');
     if (!a) return;
     const id = a.dataset.waCliente;
+    if (emVoo.has(id)) { e.preventDefault(); return; }
+    emVoo.add(id); setTimeout(() => emVoo.delete(id), 5000);
     const tipo = a.dataset.waTipo || tipoPadrao;
     const pedido = tipo === 'autorizacao';
     const conta = pedido || a.hasAttribute('data-wa-limite'); // quem ainda não autorizou, frio, perdido e vendido entram no limite do dia

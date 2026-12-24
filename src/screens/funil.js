@@ -39,6 +39,7 @@ export async function render(root, ctx) {
   let clientes = await ctx.api.listarClientes();
   if (!ctx.vivo()) return;
   let busca = '';
+  const limites = {}; // cartões desenhados por etapa
 
   const desenhar = () => {
     const q = norm(busca), qd = busca.replace(/\D/g, '');
@@ -55,7 +56,7 @@ export async function render(root, ctx) {
     k.innerHTML = `<div class="kanban">${COLUNAS.map((e) => `
       <section class="kanban-col" data-etapa="${e.id}" id="col-${e.id}" aria-label="${esc(e.nome)}">
         <header class="kanban-head"><h3 class="kanban-title">${esc(e.nome)}</h3><span class="kanban-count">${por[e.id].length}</span></header>
-        <div class="kanban-list">${por[e.id].length ? por[e.id].map(cardKanban).join('') : `<p class="kanban-empty">${q ? 'Nada com esse filtro' : VAZIO[e.id]}</p>`}</div>
+        <div class="kanban-list">${por[e.id].length ? por[e.id].slice(0, limites[e.id] || 40).map(cardKanban).join('') + (por[e.id].length > (limites[e.id] || 40) ? `<button type="button" class="btn btn-ghost btn-block" data-mais-col="${e.id}">Mostrar mais (${por[e.id].length - (limites[e.id] || 40)})</button>` : '') : `<p class="kanban-empty">${q ? 'Nada com esse filtro' : VAZIO[e.id]}</p>`}</div>
       </section>`).join('')}</div>`;
     const temNao = clientes.filter((c) => c.etapa === 'nao_contatar').length;
     if (temNao) k.insertAdjacentHTML('beforeend', `<p class="text-xs muted funil-nota">${temNao} cliente${temNao > 1 ? 's' : ''} em "Não contatar" fica${temNao > 1 ? 'm' : ''} fora do funil. <a href="#/clientes?etapa=nao_contatar">Ver</a></p>`);
@@ -89,6 +90,8 @@ export async function render(root, ctx) {
   root.addEventListener('click', (e) => {
     const t = e.target;
     if (t.closest('[data-novo]')) { abrirCliente(ctx, { aoSalvar: (c) => { clientes.unshift(c); desenhar(); } }); return; }
+    const mc = t.closest('[data-mais-col]');
+    if (mc) { const k = mc.dataset.maisCol; limites[k] = (limites[k] || 40) + 40; const sx = root.querySelector('.kanban')?.scrollLeft; desenhar(); root.querySelector('.kanban').scrollLeft = sx || 0; marcar(); return; }
     const ir = t.closest('[data-ir]');
     if (ir) {
       const col = root.querySelector(`#col-${ir.dataset.ir}`);
@@ -101,7 +104,7 @@ export async function render(root, ctx) {
     const c = clientes.find((x) => x.id === card.dataset.cliente);
     if (!c) return;
     const av = t.closest('[data-avancar]');
-    if (av) { mudarEtapaComDesfazer(ctx, c, av.dataset.avancar, () => atualizar(c.id)); return; }
+    if (av) { if (av.disabled) return; av.disabled = true; setTimeout(() => { av.disabled = false; }, 4000); mudarEtapaComDesfazer(ctx, c, av.dataset.avancar, () => atualizar(c.id)); return; }
     if (t.closest('[data-etapas]')) abrirEtapas(ctx, c, () => atualizar(c.id));
   });
 }

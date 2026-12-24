@@ -29,7 +29,8 @@ export function restaPausa() { const ms = (Number(ler(CHAVE_PAUSA)) || 0) - Date
 
 /** Pedido de autorização: um por cliente a cada 7 dias neste aparelho. */
 const CHAVE_PEDIDOS = 'cc-pedidos-autorizacao';
-const pedidos = () => { try { return JSON.parse(ler(CHAVE_PEDIDOS)) || {}; } catch { return {}; } };
+let pedTxt = null, pedObj = {};
+const pedidos = () => { const t = ler(CHAVE_PEDIDOS); if (t !== pedTxt) { pedTxt = t; try { pedObj = JSON.parse(t) || {}; } catch { pedObj = {}; } } return pedObj; };
 export function pediuHaPouco(id, agora = Date.now()) { return agora - (pedidos()[id] || 0) < 7 * 864e5; }
 export function marcarPedido(id, valor = Date.now()) {
   const p = Object.fromEntries(Object.entries(pedidos()).filter(([, t]) => Date.now() - t < 7 * 864e5));

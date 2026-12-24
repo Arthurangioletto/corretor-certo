@@ -37,6 +37,25 @@ export function norm(v) {
   return String(v ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 }
 
+// Criar um formatador de data é caro: com milhares de clientes travava a tela. Um por formato basta.
+const DTF = new Map();
+function dtf(l, o) {
+  const k = l + JSON.stringify(o);
+  let f = DTF.get(k);
+  if (!f) DTF.set(k, f = new Intl.DateTimeFormat(l, o));
+  return f;
+}
+/** Guarda o resultado de uma função pura de textos (mesma região e mesmo valor se repetem em centenas de clientes). */
+export function memo(fn, max = 5000) {
+  const m = new Map();
+  return (...a) => {
+    const k = a.join('\u0001');
+    if (m.has(k)) return m.get(k);
+    if (m.size >= max) m.clear();
+    const v = fn(...a); m.set(k, v); return v;
+  };
+}
+
 /** Telefone BR → '55DDDNUMERO' (12 ou 13 dígitos) ou null. */
 export function phone(texto) {
   let d = String(texto ?? '').replace(/\D/g, '');
@@ -123,7 +142,7 @@ const valida = (d) => d != null && d !== '' && !Number.isNaN(toDate(d).getTime()
 /** 'YYYY-MM-DD' no fuso de SP. */
 export function diaChave(d = new Date()) {
   if (!valida(d)) return '';
-  return new Intl.DateTimeFormat('en-CA', { timeZone: FUSO, year: 'numeric', month: '2-digit', day: '2-digit' }).format(toDate(d));
+  return dtf('en-CA', { timeZone: FUSO, year: 'numeric', month: '2-digit', day: '2-digit' }).format(toDate(d));
 }
 /** Diferença em dias de calendário (SP) entre b e a: diasEntre(hoje, amanhã) = 1. */
 export function diasEntre(a, b) {
@@ -132,7 +151,7 @@ export function diasEntre(a, b) {
 }
 export function fmtData(d, opts = { day: '2-digit', month: '2-digit' }) {
   if (!valida(d)) return '';
-  return new Intl.DateTimeFormat('pt-BR', { timeZone: FUSO, ...opts }).format(toDate(d));
+  return dtf('pt-BR', { timeZone: FUSO, ...opts }).format(toDate(d));
 }
 export function fmtDataLonga(d = new Date()) {
   const s = fmtData(d, { weekday: 'long', day: 'numeric', month: 'long' }).replace('-feira', '');
@@ -140,7 +159,7 @@ export function fmtDataLonga(d = new Date()) {
 }
 export function fmtHora(d) {
   if (!valida(d)) return '';
-  return new Intl.DateTimeFormat('pt-BR', { timeZone: FUSO, hour: '2-digit', minute: '2-digit', hour12: false }).format(toDate(d));
+  return dtf('pt-BR', { timeZone: FUSO, hour: '2-digit', minute: '2-digit', hour12: false }).format(toDate(d));
 }
 /** "Hoje", "Amanhã", "Ontem" ou "qua., 17/12". */
 export function fmtDia(d, agora = new Date()) {
@@ -208,7 +227,7 @@ export function toqueTexto(tentativas, { curto = false } = {}) {
 
 /** Saudação pela hora em SP. */
 export function saudacao(d = new Date()) {
-  const h = Number(new Intl.DateTimeFormat('en-US', { timeZone: FUSO, hour: 'numeric', hour12: false }).format(toDate(d))) % 24;
+  const h = Number(dtf('en-US', { timeZone: FUSO, hour: 'numeric', hour12: false }).format(toDate(d))) % 24;
   return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
 }
 

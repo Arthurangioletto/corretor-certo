@@ -206,7 +206,7 @@ export async function render(root, ctx) {
       </div>` : '';
 
     root.querySelector('[data-sec-atrasadas]').hidden = !atrasadas.length;
-    root.querySelector('[data-atrasadas]').innerHTML = atrasadas.map((v) => cardVisita(v, { cliente: porId[v.cliente_id], lancamento: lancPorId[v.lancamento_id], corretor: ctx.corretor })).join('');
+    root.querySelector('[data-atrasadas]').innerHTML = atrasadas.slice(0, 5).map((v) => cardVisita(v, { cliente: porId[v.cliente_id], lancamento: lancPorId[v.lancamento_id], corretor: ctx.corretor })).join('') + (atrasadas.length > 5 ? `<a class="btn btn-soft btn-block" href="#/agenda?ver=passadas">Ver as outras ${atrasadas.length - 5} na Agenda</a>` : '');
 
     const vEl = root.querySelector('[data-visitas]');
     vEl.innerHTML = visitas.length

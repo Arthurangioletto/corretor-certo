@@ -130,17 +130,19 @@ export async function salvarCorretor(dados) {
 
 // ---------- Clientes ----------
 /** O Supabase devolve no máximo 1.000 linhas por consulta: busca em páginas até o fim. */
-async function todas(consulta, pagina = 1000) {
+async function todas(consulta) {
   const tudo = [];
-  for (let i = 0; ; i += pagina) {
-    const parte = ok(await consulta().range(i, i + pagina - 1));
+  for (;;) {
+    const r = await consulta().range(tudo.length, tudo.length + 999);
+    const parte = ok(r);
     tudo.push(...parte);
-    if (parte.length < pagina) break;
+    // o total vem do servidor: vale mesmo se o teto do projeto for menor que 1.000
+    if (!parte.length || (r.count != null ? tudo.length >= r.count : parte.length < 1000)) break;
   }
   return [...new Map(tudo.map((x) => [x.id, x])).values()]; // linha que mudou de página no meio não aparece duas vezes
 }
 export async function listarClientes() {
-  return todas(() => sb.from('clientes').select('*').order('atualizado_em', { ascending: false, nullsFirst: false }).order('id'));
+  return todas(() => sb.from('clientes').select('*', { count: 'exact' }).order('atualizado_em', { ascending: false, nullsFirst: false }).order('id'));
 }
 export async function clientesDesde(ts) {
   let q = sb.from('clientes').select('*').order('criado_em', { ascending: false }).limit(ts ? 200 : 1);
@@ -180,9 +182,10 @@ export async function excluirCliente(id) {
 }
 
 // ---------- Visitas ----------
-export async function listarVisitas({ de, ate } = {}) {
+export async function listarVisitas({ de, ate, clienteId } = {}) {
   return todas(() => {
-    let q = sb.from('visitas').select('*').order('quando', { ascending: true }).order('id');
+    let q = sb.from('visitas').select('*', { count: 'exact' }).order('quando', { ascending: true }).order('id');
+    if (clienteId) q = q.eq('cliente_id', clienteId);
     if (de) q = q.gte('quando', new Date(de).toISOString());
     if (ate) q = q.lte('quando', new Date(ate).toISOString());
     return q;
