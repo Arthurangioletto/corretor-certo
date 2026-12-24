@@ -944,3 +944,7 @@ button.list-item { font: inherit; color: inherit; background: none; }
 [data-dados]:empty { display: none; }
 
 .chip-demo { text-decoration: none; align-self: center; font-size: 12px; }
+
+.lanc-card { grid-template-columns: minmax(0, 1fr); }
+.lanc-card .chip { max-width: 100%; height: auto; min-height: 24px; white-space: normal; line-height: 1.4; padding-block: 3px; overflow-wrap: anywhere; flex: 0 1 auto; }
+.ficha-agora p, .cliente-nome, .kv dd { overflow-wrap: anywhere; }

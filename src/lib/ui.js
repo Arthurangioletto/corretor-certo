@@ -58,15 +58,21 @@ export function abrirSheet(corpo, { titulo = '', onSubmit, enviar = 'Salvar', ca
   document.body.append(d);
   const fechar = () => { if (d.open) d.close(); };
   d.addEventListener('close', () => { if (wrap && d.contains(wrap)) document.body.append(wrap); d.remove(); aoFechar?.(); });
+  let salvando = false; // enquanto grava, a janela não fecha (senão grava duas vezes ou some o que foi digitado)
+  d.addEventListener('cancel', (e) => { if (salvando) e.preventDefault(); });
   let mexeu = false; // toque fora não apaga o que já foi digitado
   d.addEventListener('input', () => { mexeu = true; });
   d.addEventListener('click', (e) => {
+    if (salvando) return;
     if ((e.target === d && !mexeu) || e.target.closest('[data-fechar]')) fechar();
   });
   const form = d.querySelector('form');
   if (form) {
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (salvando) return;
+      form.querySelectorAll('.field-error').forEach((p) => { p.hidden = true; p.textContent = ''; });
+      form.querySelectorAll('[data-invalido]').forEach((f) => f.removeAttribute('data-invalido'));
       // validação simples: required
       let invalido = null;
       form.querySelectorAll('[required]').forEach((el) => {
@@ -84,12 +90,14 @@ export function abrirSheet(corpo, { titulo = '', onSubmit, enviar = 'Salvar', ca
       if (invalido) { invalido.focus(); return; }
       const btn = form.querySelector('[type=submit]');
       btn && (btn.disabled = true);
+      salvando = true;
       try {
         const dados = Object.fromEntries(new FormData(form));
         form.querySelectorAll('input[type=checkbox][name]').forEach((c) => { dados[c.name] = c.checked; });
         const r = await onSubmit(dados, { form, fechar });
+        salvando = false;
         if (r !== false) fechar();
-      } catch (err) { erro(err); } finally { btn && (btn.disabled = false); }
+      } catch (err) { erro(err); } finally { salvando = false; btn && (btn.disabled = false); }
     });
   }
   d.showModal();

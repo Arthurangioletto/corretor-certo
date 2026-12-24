@@ -78,13 +78,14 @@ const ROTAS = {
   ajuda: { tela: telaAjuda, tab: 'ajuda', mais: true },
 };
 
+const decodificar = (t) => { try { return decodeURIComponent(t); } catch { return t; } };
 function lerHash() {
   const h = location.hash.replace(/^#\/?/, '');
   const [caminho, qs = ''] = h.split('?');
   const partes = caminho.split('/').filter(Boolean);
   const query = Object.fromEntries(new URLSearchParams(qs));
   if (!partes.length) return { nome: 'hoje', params: {}, query };
-  if (partes[0] === 'clientes' && partes[1]) return { nome: 'cliente', params: { id: decodeURIComponent(partes[1]) }, query };
+  if (partes[0] === 'clientes' && partes[1]) return { nome: 'cliente', params: { id: decodificar(partes[1]) }, query };
   return { nome: partes[0], params: {}, query };
 }
 
@@ -198,8 +199,8 @@ async function rotear() {
     try { corretor = await api.meuCorretor(); } catch (e) { erro(e); }
   }
   if (!shell) montarShell();
-  if (!ROTAS[nome] && !/[=&]/.test(nome)) { toast('Essa página não existe. Abrimos a tela Hoje.'); location.replace('#/hoje'); return; }
-  const rota = ROTAS[nome] ? nome : 'hoje';
+  if (!Object.hasOwn(ROTAS, nome) && !/[=&]/.test(nome)) { toast('Essa página não existe. Abrimos a tela Hoje.'); location.replace('#/hoje'); return; }
+  const rota = Object.hasOwn(ROTAS, nome) ? nome : 'hoje';
   marcarTab(rota);
   // <main> novo a cada tela: os ouvintes da tela anterior não se acumulam
   const novoMain = document.createElement('main');

@@ -1,7 +1,7 @@
 // Interface única de dados. As telas só falam com este arquivo.
 // Implementação: mock (demo, em memória) ou supabase (real). Ambas carregadas sob demanda.
 import { parsePct } from '../lib/negocio.js';
-import { proximoFollowup, fmtData, phone, parseValor } from '../lib/util.js';
+import { proximoFollowup, fmtData, phone, parseValor, fmtTelefone } from '../lib/util.js';
 
 const CHAVE_DEMO = 'cc-demo';
 
@@ -64,8 +64,10 @@ export async function salvarCorretor(dados) {
 }
 
 // ---------- Clientes ----------
-export const listarClientes = chama('listarClientes');
-export const obterCliente = chama('obterCliente');
+// o robô cadastra quem ainda não disse o nome: as telas sempre recebem um texto (o telefone)
+const comNome = (c) => c && ({ ...c, nome: String(c.nome ?? '').trim() || fmtTelefone(c.telefone) || 'Sem nome' });
+export async function listarClientes() { return (await (await impl()).listarClientes()).map(comNome); }
+export async function obterCliente(id) { return comNome(await (await impl()).obterCliente(id)); }
 
 export async function salvarCliente(dados) {
   const m = await impl();

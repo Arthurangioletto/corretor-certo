@@ -86,6 +86,7 @@ export const brl = (v) => fmtMoeda(v);
  */
 export function lerReais(texto, { baixoEmMil = false } = {}) {
   const t = String(texto ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/r\$/g, ' ').trim();
+  if (/^-/.test(t)) return null;
   const m = t.match(/(\d[\d.,]*)\s*(milhoes|milhao|mi|mm|mil|k)?\b/);
   if (!m) return null;
   let raw = m[1].replace(/[.,]+$/, '');

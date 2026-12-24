@@ -4,6 +4,7 @@ import { esc, diasEntre, fmtData, fmtMoeda, waLink, primeiroNome } from '../lib/
 import { combinar } from '../lib/match.js';
 import { skeletons, vazio, abrirSheet, toast, erro, confirmar, linkExt } from '../lib/ui.js';
 import { precoLanc } from '../lib/formularios.js';
+import { lerReais } from '../lib/negocio.js';
 
 export function chipTabela(validade, agora = new Date()) {
   if (!validade) return '<span class="chip chip-outline">Sem validade da tabela</span>';
@@ -120,7 +121,7 @@ function editar(ctx, l, aoSalvar) {
     ${f('la-tip', 'Tipologias', inp('la-tip', 'tipologias', 'placeholder="2 e 3 dorms · 68 a 94 m²"'), 'Usado para achar clientes pelo nº de quartos.')}
     ${f('la-det', 'Detalhes', `<textarea id="la-det" name="detalhes" class="textarea" rows="3">${esc(v.detalhes || '')}</textarea>`)}
     ${f('la-tab', 'Link da tabela', inp('la-tab', 'link_tabela', 'type="url" inputmode="url" placeholder="https://"'))}
-    ${f('la-val', 'Tabela válida até', `<input id="la-val" name="tabela_validade" type="date" class="input" value="${esc(v.tabela_validade || '')}">`)}
+    ${f('la-val', 'Tabela válida até', `<input id="la-val" name="tabela_validade" type="date" max="2099-12-31" class="input" value="${esc(v.tabela_validade || '')}">`)}
     ${f('la-book', 'Link do book', inp('la-book', 'link_book', 'type="url" inputmode="url" placeholder="https://"'))}
     ${f('la-arq', 'Link dos arquivos (Drive)', inp('la-arq', 'link_arquivos', 'type="url" inputmode="url" placeholder="https://"'))}
     <div class="grid-2">
@@ -131,7 +132,19 @@ function editar(ctx, l, aoSalvar) {
     titulo: l ? 'Editar lançamento' : 'Novo lançamento',
     enviar: 'Salvar',
     onSubmit: async (d) => {
-      for (const k of ['link_tabela', 'link_book', 'link_arquivos']) if (d[k] && !/^https?:\/\//i.test(d[k])) d[k] = `https://${d[k]}`;
+      for (const k of ['link_tabela', 'link_book', 'link_arquivos']) {
+        d[k] = String(d[k] || '').trim();
+        if (!d[k]) continue;
+        if (!/^https?:\/\//i.test(d[k])) d[k] = `https://${d[k]}`;
+        let abre = false;
+        try { abre = !/\s/.test(d[k]) && new URL(d[k]).hostname.includes('.'); } catch { /* link inválido */ }
+        if (!abre) { toast('Confira o link: ele não abre. Cole o endereço completo.', 'alerta'); return false; }
+      }
+      if (String(d.preco_a_partir || '').trim()) {
+        const p = lerReais(d.preco_a_partir, { baixoEmMil: true });
+        if (!p || p < 10000) { toast('Não entendi o preço. Exemplo: 690 mil', 'alerta'); return false; }
+        d.preco_a_partir = p;
+      }
       await ctx.api.salvarLancamento({ ...d, id: v.id, tabela_validade: d.tabela_validade || null });
       toast('Lançamento salvo', 'sucesso');
       aoSalvar?.();

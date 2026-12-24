@@ -99,7 +99,7 @@ export async function render(root, ctx) {
     const waField = form.elements.whatsapp.closest('.field');
     if (d.whatsapp && !phone(d.whatsapp)) { waField.setAttribute('data-invalido', ''); waField.querySelector('.field-error').hidden = false; form.elements.whatsapp.focus(); return; }
     waField.removeAttribute('data-invalido'); waField.querySelector('.field-error').hidden = true;
-    if (!d.nome.trim()) { form.elements.nome.focus(); return; }
+    if (!d.nome.trim()) { toast('Escreva seu nome: ele aparece nas mensagens.', 'alerta'); form.elements.nome.focus(); return; }
     const b = form.querySelector('[type=submit]');
     b.disabled = true;
     try { const novo = await ctx.api.salvarCorretor(d); ctx.setCorretor(novo); toast('Dados salvos', 'sucesso'); } catch (err) { erro(err); } finally { b.disabled = false; }

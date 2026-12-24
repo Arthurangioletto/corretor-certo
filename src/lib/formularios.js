@@ -29,10 +29,10 @@ export async function abrirCliente(ctx, { cliente = null, aoSalvar } = {}) {
   const c = cliente || {};
   const novo = !c.id;
   const corpo = `
-    ${campo('cl-nome', 'Nome', `<input id="cl-nome" name="nome" class="input" autocomplete="off" required value="${esc(c.nome || '')}">`)}
+    ${campo('cl-nome', 'Nome', `<input id="cl-nome" name="nome" class="input" maxlength="120" autocomplete="off" required value="${esc(c.nome || '')}">`)}
     ${campo('cl-tel', 'WhatsApp', `<input id="cl-tel" name="telefone" class="input" inputmode="tel" autocomplete="off" required placeholder="(11) 98765-4321" value="${esc(c.telefone ? fmtTelefone(c.telefone) : '')}">`)}
     <div class="grid-2">
-      ${campo('cl-reg', 'Região ou bairro', `<input id="cl-reg" name="regiao" class="input" placeholder="Vila Mariana" value="${esc(c.regiao || '')}">`)}
+      ${campo('cl-reg', 'Região ou bairro', `<input id="cl-reg" name="regiao" class="input" maxlength="120" placeholder="Vila Mariana" value="${esc(c.regiao || '')}">`)}
       ${campo('cl-faixa', 'Até quanto', `<input id="cl-faixa" name="faixa_valor" class="input" placeholder="até 650 mil" value="${esc(c.faixa_valor || '')}">`)}
       ${campo('cl-q', 'Quartos', `<select id="cl-q" name="quartos" class="select">${opt('', '—', !c.quartos)}${[1, 2, 3, 4].map((n) => opt(n, n === 4 ? '4 ou mais' : String(n), Number(c.quartos) === n)).join('')}</select>`)}
       ${campo('cl-obj', 'Objetivo', `<select id="cl-obj" name="objetivo" class="select">${opt('', '—', !c.objetivo)}${['Morar', 'Investir'].map((o) => opt(o, o, c.objetivo === o)).join('')}</select>`)}
@@ -43,7 +43,7 @@ export async function abrirCliente(ctx, { cliente = null, aoSalvar } = {}) {
       ${campo('cl-origem', 'Origem', `<input id="cl-origem" name="origem" class="input" list="cl-origens" value="${esc(c.origem || '')}" placeholder="Indicação"><datalist id="cl-origens">${ORIGENS.map((o) => `<option value="${esc(o)}">`).join('')}</datalist>`)}
     </div>
     ${lancs.length ? campo('cl-lanc', 'Lançamento de interesse', `<select id="cl-lanc" name="lancamento_id" class="select">${opt('', 'Nenhum', !c.lancamento_id)}${lancs.map((l) => opt(l.id, `${l.nome} · ${l.bairro || ''}`, c.lancamento_id === l.id)).join('')}</select>`) : ''}
-    ${campo('cl-obs', 'Observações', `<textarea id="cl-obs" name="observacoes" class="textarea" rows="3">${esc(c.observacoes || '')}</textarea>`)}
+    ${campo('cl-obs', 'Observações', `<textarea id="cl-obs" name="observacoes" class="textarea" maxlength="4000" rows="3">${esc(c.observacoes || '')}</textarea>`)}
     ${novo ? `
     <div class="consent-box">
       <label class="check"><input type="checkbox" name="autorizou" data-autorizou> Cliente autorizou receber mensagens (LGPD)</label>
@@ -59,9 +59,9 @@ export async function abrirCliente(ctx, { cliente = null, aoSalvar } = {}) {
     onSubmit: async (d, { form: f }) => {
       if (!phone(d.telefone)) return erroCampo(f, 'telefone', 'Número incompleto. Use DDD + número.');
       if (d.autorizou && !String(d.consentimento_origem || '').trim()) return erroCampo(f, 'consentimento_origem', 'Diga como o cliente autorizou.');
-      if (novo) {
-        const tel = phone(d.telefone);
-        const ja = (await ctx.api.listarClientes()).find((x) => phone(x.telefone) === tel);
+      const tel = phone(d.telefone);
+      if (novo || tel !== phone(c.telefone)) {
+        const ja = (await ctx.api.listarClientes()).find((x) => x.id !== c.id && phone(x.telefone) === tel);
         if (ja) return erroCampo(f, 'telefone', ja.etapa === 'nao_contatar' ? `${ja.nome} pediu para não ser contatado.` : `${ja.nome} já está cadastrado com este número.`);
       }
       const dados = { ...d, id: c.id, quartos: d.quartos || null };
@@ -88,7 +88,7 @@ export async function abrirVisita(ctx, { clienteId = null, visita = null, aoSalv
   const corpo = `
     ${campo('vi-cli', 'Cliente', `<select id="vi-cli" name="cliente_id" class="select" required>${opt('', 'Escolha o cliente', !cid)}${clientes.map((c) => opt(c.id, c.nome, c.id === cid)).join('')}</select>`)}
     ${campo('vi-lanc', 'Lançamento', `<select id="vi-lanc" name="lancamento_id" class="select">${opt('', 'Nenhum', !(v.lancamento_id || clienteSel?.lancamento_id))}${lancs.map((l) => opt(l.id, `${l.nome} · ${l.bairro || ''}`, (v.lancamento_id || clienteSel?.lancamento_id) === l.id)).join('')}</select>`)}
-    ${campo('vi-quando', 'Data e hora', `<input id="vi-quando" name="quando" type="datetime-local" class="input" required value="${esc(quando)}" step="900">`)}
+    ${campo('vi-quando', 'Data e hora', `<input id="vi-quando" name="quando" type="datetime-local" class="input" max="2099-12-31T23:59" required value="${esc(quando)}" step="900">`)}
     ${campo('vi-local', 'Local', `<input id="vi-local" name="local" class="input" placeholder="Endereço do decorado ou stand" value="${esc(v.local || '')}">`, 'Usado no botão Rota e na mensagem de lembrete.')}
     ${campo('vi-obs', 'Observação', `<input id="vi-obs" name="observacao" class="input" value="${esc(v.observacao || '')}">`)}`;
   const { form } = abrirSheet(corpo, {
@@ -97,7 +97,7 @@ export async function abrirVisita(ctx, { clienteId = null, visita = null, aoSalv
     onSubmit: async (d) => {
       const q = deInputDataHora(d.quando);
       if (!q) return erroCampo(form, 'quando', 'Escolha data e hora.');
-      if (!v.id && q < new Date()) return erroCampo(form, 'quando', 'Essa data já passou. Escolha outra.');
+      if (q < new Date() && (!v.id || q.toISOString() !== new Date(v.quando).toISOString())) return erroCampo(form, 'quando', 'Essa data já passou. Escolha outra.');
       const salvo = await ctx.api.salvarVisita({ ...d, id: v.id, quando: q.toISOString(), lancamento_id: d.lancamento_id || null, ...(v.id && q > new Date() && ['faltou', 'realizada', 'cancelada'].includes(v.status) && q.toISOString() !== new Date(v.quando).toISOString() ? { status: 'marcada' } : {}) }); // remarcou: volta a ficar aberta
       // cliente avança para "visita" se estava antes no funil
       const c = clientes.find((x) => x.id === d.cliente_id);

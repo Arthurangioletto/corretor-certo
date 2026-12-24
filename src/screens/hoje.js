@@ -263,7 +263,7 @@ export async function render(root, ctx) {
     const opcoes = [['Amanhã de manhã', 1], ['Em 3 dias', 3], ['Em 1 semana', 7]];
     const corpo = `<div class="etapas-lista" role="list">${opcoes.map(([t, d]) => `<button type="button" class="etapa-opcao" data-dias="${d}"><span class="etapa-bola"></span><span class="grow">${t}</span></button>`).join('')}</div>
       <div class="field"><label class="field-label" for="adiar-data">Ou escolha o dia</label>
-        <div class="row"><input id="adiar-data" type="date" class="input grow" min="${diaChave(new Date(Date.now() + 864e5))}"><button type="button" class="btn btn-primary" data-data-ok>Adiar</button></div></div>`;
+        <div class="row"><input id="adiar-data" type="date" class="input grow" max="2099-12-31" min="${diaChave(new Date(Date.now() + 864e5))}"><button type="button" class="btn btn-primary" data-data-ok>Adiar</button></div></div>`;
     const { dialog, fechar } = abrirSheet(corpo, { titulo: `Adiar · ${c.nome}` });
     dialog.addEventListener('click', async (e) => {
       const o = e.target.closest('[data-dias]');
