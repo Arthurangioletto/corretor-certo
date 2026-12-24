@@ -26,11 +26,13 @@ export async function render(root, ctx) {
     </div></section>
     <section class="section"><h2 class="section-title">Aplicativo</h2><div class="list">
       ${item('#/conta', 'conta', 'Conta', 'Seus dados, avisos e segurança')}
+      <span data-convites hidden>${item('#/convites', 'user-plus', 'Convites', 'Liberar acesso para corretores')}</span>
       ${item('#/ajuda', 'info', 'Ajuda', 'Dúvidas e contato')}
       ${item('/sobre.html', 'home', 'Sobre o Corretor Certo', 'Quem somos, missão e valores')}
       <button type="button" class="list-item" data-tema><span class="list-lead">${icon(ctx.tema.efetivo() === 'dark' ? 'moon' : 'sun')}</span><div class="list-body"><p class="list-title">Tema</p><p class="list-sub" data-tema-nome>${nomeTema}</p></div><span class="list-trail">Trocar</span></button>
       <button type="button" class="list-item" data-sair><span class="list-lead">${icon('log-out')}</span><div class="list-body"><p class="list-title">Sair</p><p class="list-sub">${ctx.api.emDemo() ? 'Fechar a demonstração' : 'Encerrar a sessão neste aparelho'}</p></div></button>
     </div></section>`;
+  ctx.api.souAdmin().then((sim) => { if (sim && ctx.vivo()) root.querySelector('[data-convites]').hidden = false; }).catch(() => {});
   root.addEventListener('click', async (e) => {
     if (e.target.closest('[data-tema]')) {
       const ordem = ['sistema', 'light', 'dark'];

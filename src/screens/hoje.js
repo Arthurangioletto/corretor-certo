@@ -178,6 +178,8 @@ export async function render(root, ctx) {
   const porId = Object.fromEntries(clientes.map((c) => [c.id, c]));
   const lancPorId = Object.fromEntries(lancs.map((l) => [l.id, l]));
 
+  let semSenha = false;
+  ctx.api.precisaSenha().then((sim) => { if (sim && ctx.vivo()) { semSenha = true; desenhar(); } }).catch(() => {});
   const desenhar = () => {
     const fila = filaHoje(clientes, agora);
     const abertas = visitas.filter((v) => ['marcada', 'confirmada'].includes(v.status));
@@ -193,8 +195,8 @@ export async function render(root, ctx) {
         <a class="stat" href="#/funil"><span class="stat-num${leads ? ' is-accent' : ''}">${leads}</span><span class="stat-label">Leads novos</span></a>
       </div>`;
 
-    root.querySelector('[data-dados]').innerHTML = ctx.corretor && !ctx.corretor.creci && !ctx.api.emDemo() ? `
-      <a class="card atalho" href="#/conta"><span class="atalho-icone">${icon('user')}</span><span class="grow"><strong class="atalho-titulo">Confira seu nome e CRECI</strong><span class="card-sub">Suas mensagens saem como "${esc(nome || 'seu corretor')}". Ajuste antes do primeiro envio.</span></span>${icon('chevron-right', { size: 18 })}</a>` : '';
+    root.querySelector('[data-dados]').innerHTML = (semSenha ? `<a class="card atalho" href="#/conta"><span class="atalho-icone">${icon('shield-check')}</span><span class="grow"><strong class="atalho-titulo">Crie sua senha</strong><span class="card-sub">Assim você entra sem esperar e-mail. Leva um minuto, em Conta.</span></span>${icon('chevron-right', { size: 18 })}</a>` : '') + (ctx.corretor && !ctx.corretor.creci && !ctx.api.emDemo() ? `
+      <a class="card atalho" href="#/conta"><span class="atalho-icone">${icon('user')}</span><span class="grow"><strong class="atalho-titulo">Confira seu nome e CRECI</strong><span class="card-sub">Suas mensagens saem como "${esc(nome || 'seu corretor')}". Ajuste antes do primeiro envio.</span></span>${icon('chevron-right', { size: 18 })}</a>` : '');
 
     root.querySelector('[data-aviso]').innerHTML = semAut.length ? `
       <div class="notice notice-alerta">${icon('shield-check')}

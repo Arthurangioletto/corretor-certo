@@ -24,6 +24,7 @@ import * as telaMais from './screens/mais.js';
 import * as telaConta from './screens/conta.js';
 import * as telaLogin from './screens/login.js';
 import * as telaAjuda from './screens/ajuda.js';
+import * as telaConvites from './screens/convites.js';
 import * as telaConversas from './screens/conversas.js';
 import { sincronizarLimite } from './lib/limite.js';
 
@@ -73,6 +74,7 @@ const ROTAS = {
   reativacao: { tela: telaReativacao, tab: 'reativacao', mais: true },
   lote: { tela: telaLote, tab: 'lote', mais: true },
   captura: { tela: telaCaptura, tab: 'captura', mais: true },
+  convites: { tela: telaConvites, tab: 'convites', mais: true },
   conversas: { tela: telaConversas, tab: 'conversas', mais: true },
   painel: { tela: telaPainel, tab: 'painel', mais: true },
   simulador: { tela: telaSimulador, tab: 'simulador', mais: true },

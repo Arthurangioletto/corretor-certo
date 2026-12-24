@@ -44,6 +44,8 @@ const GRUPOS = [
       'Ele responde quem escreve para o número ligado a ele e deixa um resumo na ficha; não começa conversa com ninguém. Para responder você mesmo, toque em "Assumir conversa"; para voltar, em "Devolver ao robô". Ainda não dá para ligar o robô pelo app: escreva para o suporte.'],
   ]],
   ['Conta e dados', [
+    ['Como consigo acesso?',
+      'O Corretor Certo funciona por convite. Escreva para o suporte com seu nome e e-mail. Quando o acesso for liberado, toque em "Primeiro acesso" na tela de entrada, digite o mesmo e-mail e abra o link que vai chegar.'],
     ['Esqueci a senha. Como entro?',
       'Na tela de entrada, digite seu e-mail e toque em "Receber link de acesso". Abra o e-mail (olhe também o spam) e toque no link. Depois crie outra senha em Conta, no quadro "Senha de acesso".'],
     ['Troquei de celular. Perco meus clientes?',

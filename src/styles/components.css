@@ -986,3 +986,9 @@ button.list-item { font: inherit; color: inherit; background: none; }
 .fin-etapas > .chip { flex: 0 1 auto; max-width: 100%; text-align: left; }
 .visita-info > .row-between, .main > .row-between { flex-wrap: wrap; }
 [data-saida]:empty { display: none; }
+
+[hidden] { display: none !important; }
+[data-convites]:not([hidden]) { display: contents; }
+a[data-convites]:not([hidden]) { display: inline-flex; }
+[data-dados] { display: grid; gap: var(--sp-3); }
+[data-dados]:empty { display: none; }

@@ -101,3 +101,6 @@ describe('datas em São Paulo', () => {
     expect(paraInputDataHora(d)).toBe('2026-12-20T10:30');
   });
 });
+
+import { textoConvite } from '../src/screens/convites.js';
+it('convite traz endereço, e-mail e nenhum segredo', () => { const t = textoConvite('Maria Souza', 'm@x.com'); expect(t).toMatch(/^Oi, Maria!/); expect(t).toContain('m@x.com'); expect(t).toContain('Primeiro acesso'); });

@@ -95,7 +95,6 @@ export function aoMudarSessao() { return () => {}; }
 export async function enviarCodigo() { await espera(); }
 export async function confirmarCodigo() { await espera(); logado = true; return sessao(); }
 export async function entrarComSenha() { await espera(); logado = true; return sessao(); }
-export async function criarConta() { await espera(); logado = true; return { entrou: true }; }
 export async function definirSenha() { await espera(); }
 export async function sair() { logado = false; }
 
@@ -205,3 +204,7 @@ export async function lerConversas(cursor) {
   ] };
 }
 export async function enviadasServidor() { return []; }
+export async function precisaSenha() { return false; }
+export async function souAdmin() { return false; }
+export async function listarConvites() { return []; }
+export async function convidar() { await espera(); }

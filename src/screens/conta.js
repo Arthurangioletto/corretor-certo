@@ -30,6 +30,8 @@ export async function render(root, ctx) {
       <div><button type="submit" class="btn btn-primary">${icon('check', { size: 18 })}Salvar dados</button></div>
     </form>
 
+    <a class="btn btn-soft" href="#/convites" data-convites hidden>${icon('user-plus', { size: 18 })}Convidar corretores</a>
+
     ${ctx.api.emDemo() ? '' : `<form class="card stack" data-senha novalidate>
       <h2 class="card-title">Senha de acesso</h2>
       <p class="text-sm muted">Crie uma senha para entrar sem esperar e-mail. Você continua podendo entrar pelo link do e-mail.</p>
@@ -74,6 +76,7 @@ export async function render(root, ctx) {
     </div>
     ${ctx.api.emDemo() ? '<p class="text-xs muted">Você está no modo demonstração: nada é salvo de verdade.</p>' : ''}`;
 
+  ctx.api.souAdmin().then((sim) => { if (sim && ctx.vivo()) root.querySelector('[data-convites]').hidden = false; }).catch(() => {});
   const formSenha = root.querySelector('[data-senha]');
   formSenha?.addEventListener('submit', async (e) => {
     e.preventDefault();

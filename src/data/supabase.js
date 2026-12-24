@@ -44,6 +44,8 @@ export async function enviarCodigo(email) {
   const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
   if (error) {
     console.error('[auth]', error);
+    // o banco só cria acesso para e-mail convidado (gatilho cc_so_convidado)
+    if (/cc_sem_convite|saving new user/i.test(error.message)) throw new ErroApp('Este e-mail ainda não tem convite. Confira se digitou certo ou peça acesso na Ajuda.');
     if (/email rate limit|over_email/i.test(error.message + (error.code || ''))) throw new ErroApp('O limite de e-mails do sistema foi atingido. Tente de novo daqui a cerca de 1 hora, ou entre com senha.');
     if (/rate|seconds|too many/i.test(error.message)) throw new ErroApp('Aguarde um minuto antes de pedir outro código.');
     if (/invalid/i.test(error.message)) throw new ErroApp('Confira o e-mail digitado.');
@@ -69,23 +71,8 @@ export async function entrarComSenha(email, senha) {
   }
   return data.session;
 }
-export async function criarConta(email, senha) {
-  const { data, error } = await sb.auth.signUp({ email, password: senha });
-  if (error) {
-    console.error('[auth]', error);
-    if (/email rate limit|over_email/i.test(error.message + (error.code || ''))) throw new ErroApp('O limite de e-mails do sistema foi atingido. Tente de novo daqui a cerca de 1 hora.');
-    if (/rate|seconds|too many/i.test(error.message)) throw new ErroApp('Aguarde um minuto antes de tentar de novo.');
-    if (/weak|short|characters|password/i.test(error.message)) throw new ErroApp('Senha fraca. Use pelo menos 8 caracteres, com letras e números.');
-    if (/invalid/i.test(error.message)) throw new ErroApp('Confira o e-mail digitado.');
-    throw new ErroApp(amigavel(error));
-  }
-  if (data.session) return { entrou: true };
-  // e-mail já cadastrado: o Supabase devolve um usuário sem identidades e não muda nada
-  if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) return { existente: true };
-  return { confirmar: true };
-}
 export async function definirSenha(senha) {
-  const { error } = await sb.auth.updateUser({ password: senha });
+  const { error } = await sb.auth.updateUser({ password: senha, data: { tem_senha: true } });
   if (error) {
     console.error('[auth]', error);
     if (/same/i.test(error.message)) throw new ErroApp('Essa já é a sua senha atual. Escolha outra.');
@@ -98,6 +85,21 @@ export async function sair() {
   const { error } = await sb.auth.signOut().catch((e) => ({ error: e }));
   // sem internet o Supabase não apaga o acesso do aparelho: apaga aqui, para "Sair" sempre sair
   if (error) for (const k of Object.keys(localStorage)) if (/^sb-.*auth-token/.test(k)) localStorage.removeItem(k);
+}
+
+/** Entrou pelo convite e ainda não criou senha? (contas de antes dos convites não são cobradas) */
+export async function precisaSenha() {
+  const u = (await sessao())?.user;
+  return !!u && !u.user_metadata?.tem_senha && String(u.created_at || '') >= '2026-12-24T23:00:00';
+}
+
+// ---------- Convites (só o dono do app; quem confere é o banco) ----------
+export async function souAdmin() { return ok(await sb.rpc('cc_sou_admin')) === true; }
+export async function listarConvites() { return ok(await sb.rpc('cc_convites')) || []; }
+export async function convidar(email, nome) {
+  const { error } = await sb.rpc('cc_convidar', { p_email: email, p_nome: nome });
+  if (error?.code === '23505') throw new ErroApp('Este e-mail já está liberado.');
+  ok({ data: null, error });
 }
 
 // ---------- Corretor ----------
