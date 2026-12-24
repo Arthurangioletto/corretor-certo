@@ -6,6 +6,7 @@ import { FIN_ETAPAS, negocioDe, comissaoDe, parsePct, lerReais } from '../lib/ne
 import { avatar, erro, toast, confirmar, skeletons, abrirSheet } from '../lib/ui.js';
 import { abrirCliente, abrirVisita, abrirEtapas, abrirAutorizacao, ligarWhatsApp, mudarEtapaComDesfazer } from '../lib/formularios.js';
 import { tipoMensagem } from './clientes.js';
+import { enviadasHoje, limiteDia, somarEnviada } from './reativacao.js';
 import { docDe, resumoDocumentos, mensagemDocumentos, podeCobrarDocumentos, PERFIS } from '../lib/documentos.js';
 
 const ICONE_EVENTO = { robo: 'bot', whatsapp: 'whatsapp', visita: 'calendar', etapa: 'funil', consentimento: 'shield-check', nota: 'file-text' };
@@ -253,6 +254,8 @@ export async function render(root, ctx) {
       const a = e.target.closest('[data-lanc-wa]');
       if (!a) return;
       const l = lancs.find((x) => x.id === a.dataset.lancWa);
+      if (enviadasHoje() >= limiteDia()) { e.preventDefault(); toast(`Limite de ${limiteDia()} mensagens de hoje atingido. Continue amanhã para proteger seu número.`, 'alerta'); return; }
+      somarEnviada(1); // conta no mesmo limite diário de lote e reativação
       fechar();
       try { await ctx.api.registrarContato(c.id, { tipo: 'imovel', detalhe: `Ficha do ${l?.nome || 'lançamento'} enviada no WhatsApp` }); toast('Registrado', 'sucesso'); recarregar(); } catch (err) { erro(err); }
     });

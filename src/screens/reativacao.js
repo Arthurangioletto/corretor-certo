@@ -1,7 +1,7 @@
 // Reativação: fila cartão a cartão (com consentimento), imóvel novo × clientes, importar planilha.
 import { icon } from '../lib/icons.js';
 import { esc, norm, diaChave, diasEntre, fmtRelativo, fmtTelefone, ETAPA_NOME } from '../lib/util.js';
-import { LIMITE_REATIVACAO_PADRAO } from '../config.js';
+import { LIMITE_REATIVACAO_PADRAO, LIMITE_REATIVACAO_MAX } from '../config.js';
 import { mensagemPara, filtrarFila, podeContatar, linkPara } from '../lib/mensagens.js';
 import { combinar } from '../lib/match.js';
 import { parseTexto, lerArquivo, linhasParaClientes, ROTULOS } from '../lib/planilha.js';
@@ -12,7 +12,7 @@ import { precoLanc } from '../lib/formularios.js';
 const chaveDia = () => `cc-reat-${diaChave()}`;
 export function enviadasHoje() { try { return Number(localStorage.getItem(chaveDia())) || 0; } catch { return 0; } }
 export function somarEnviada(n = 1) { try { localStorage.setItem(chaveDia(), String(Math.max(0, enviadasHoje() + n))); } catch { /* */ } }
-export function limiteDia() { try { return Number(localStorage.getItem('cc-reat-limite')) || LIMITE_REATIVACAO_PADRAO; } catch { return LIMITE_REATIVACAO_PADRAO; } }
+export function limiteDia() { try { return Math.min(LIMITE_REATIVACAO_MAX, Number(localStorage.getItem('cc-reat-limite')) || LIMITE_REATIVACAO_PADRAO); } catch { return LIMITE_REATIVACAO_PADRAO; } }
 function salvarLimite(n) { try { localStorage.setItem('cc-reat-limite', String(n)); } catch { /* */ } }
 
 const SEGMENTOS = [
@@ -247,9 +247,9 @@ export async function render(root, ctx) {
       filaImovel = combinar(l, clientes); seg = 'imovel'; aba = 'fila'; idx = 0; desenhar(); return;
     }
     if (t.closest('[data-limite]')) {
-      abrirSheet(`<div class="field"><label class="field-label" for="re-lim">Mensagens de reativação por dia</label><input id="re-lim" name="limite" type="number" inputmode="numeric" min="5" max="200" class="input" value="${limiteDia()}" required><p class="field-hint">Mandar muitas de uma vez pode bloquear seu WhatsApp. ${LIMITE_REATIVACAO_PADRAO} é um bom começo.</p></div>`, {
+      abrirSheet(`<div class="field"><label class="field-label" for="re-lim">Mensagens de reativação por dia</label><input id="re-lim" name="limite" type="number" inputmode="numeric" min="5" max="${LIMITE_REATIVACAO_MAX}" class="input" value="${limiteDia()}" required><p class="field-hint">Mandar muitas de uma vez pode bloquear seu WhatsApp. ${LIMITE_REATIVACAO_PADRAO} é um bom começo e o máximo é ${LIMITE_REATIVACAO_MAX}, para proteger seu número.</p></div>`, {
         titulo: 'Limite por dia',
-        onSubmit: (d) => { salvarLimite(Math.min(200, Math.max(5, Number(d.limite) || LIMITE_REATIVACAO_PADRAO))); desenharFila(); },
+        onSubmit: (d) => { salvarLimite(Math.min(LIMITE_REATIVACAO_MAX, Math.max(5, Number(d.limite) || LIMITE_REATIVACAO_PADRAO))); desenharFila(); },
       });
       return;
     }

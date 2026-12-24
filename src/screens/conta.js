@@ -2,6 +2,7 @@
 import { icon } from '../lib/icons.js';
 import { esc, fmtTelefone, phone } from '../lib/util.js';
 import { toast, erro } from '../lib/ui.js';
+import { LIMITE_REATIVACAO_MAX } from '../config.js';
 
 const AVISOS = [
   ['qualificado', 'Lead qualificado pelo robô'],
@@ -42,6 +43,16 @@ export async function render(root, ctx) {
       <p class="text-sm muted">Com o app aberto (mesmo em segundo plano), o celular avisa quando chega um lead novo. Responder em até 5 minutos faz diferença.</p>
       <div data-notif></div>
     </section>` : ''}
+
+    <section class="card stack-sm" aria-labelledby="h-protecao">
+      <h2 class="card-title" id="h-protecao">${icon('shield-check', { size: 18 })}Proteção do seu WhatsApp</h2>
+      <ul class="text-sm muted lote-dicas-lista">
+        <li>O app nunca envia nada sozinho: você toca em enviar, uma conversa por vez.</li>
+        <li>Há um limite diário (até ${LIMITE_REATIVACAO_MAX}) e uma pausa entre os envios em lote.</li>
+        <li>Só recebe oferta quem autorizou. Quem pediu para parar nunca entra em fila.</li>
+        <li>Toda mensagem em massa leva o aviso para parar de receber.</li>
+      </ul>
+    </section>
 
     <section class="card stack-sm" aria-labelledby="h-tema">
       <h2 class="card-title" id="h-tema">Tema</h2>

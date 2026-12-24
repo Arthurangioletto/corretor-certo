@@ -6,3 +6,4 @@ export const FUNCOES_URL = `${SUPABASE_URL}/functions/v1`;
 
 export const FUSO = 'America/Sao_Paulo';
 export const LIMITE_REATIVACAO_PADRAO = 20; // mensagens de reativação por dia (padrão)
+export const LIMITE_REATIVACAO_MAX = 40;    // teto de proteção: acima disso o WhatsApp pode restringir o número

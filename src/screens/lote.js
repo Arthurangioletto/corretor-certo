@@ -107,6 +107,8 @@ export async function render(root, ctx) {
         <ul class="lote-dicas-lista">
           <li>No começo, mande poucas por dia (10 a 20). O limite é seu, em Reativação → Mudar limite.</li>
           <li>O app deixa uma pausa entre os envios. Não tente acelerar.</li>
+          <li>Mude o texto de um dia para o outro. Mensagem idêntica para muita gente é sinal de spam.</li>
+          <li>O app inclui o aviso "é só me avisar" para quem não quiser mais receber.</li>
           <li>Mande para quem já teve contato com você. Lista fria dá denúncia.</li>
           <li>Pare se o WhatsApp avisar que a conta está restrita, se vários clientes bloquearem ou perguntarem "quem é você?", ou se as mensagens deixarem de ser entregues.</li>
           <li>Quem responder "parar" ou "não quero" vira "não contatar" na ficha. Nunca mande de novo.</li>

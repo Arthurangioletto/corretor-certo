@@ -130,8 +130,13 @@ export function mensagemLote(cliente, texto, { corretor } = {}) {
   if (!cliente.autorizou) return mensagemPara(cliente, 'autorizacao', { corretor });
   const base = String(texto ?? '').trim();
   if (!base) return null;
-  return fill(base, { ...baseVars(cliente, corretor), interesse: interesseDe(cliente) });
+  const msg = fill(base, { ...baseVars(cliente, corretor), interesse: interesseDe(cliente) });
+  return temAvisoDeSaida(msg) ? msg : `${msg}\n\n${AVISO_SAIDA}`;
 }
+
+// Toda mensagem em massa precisa deixar claro como parar de receber (protege o número e cumpre a LGPD).
+export const AVISO_SAIDA = 'Se preferir não receber mais mensagens, é só me avisar.';
+export const temAvisoDeSaida = (t) => /n[ãa]o\s+(?:quiser|quero|desej\w+)|prefer\w+\s+n[ãa]o|parar\s+de\s+(?:receber|mandar|enviar)|descadastr|responda\s+["“]?(?:sair|parar)/i.test(String(t ?? ''));
 
 /** Quantos recebem a mensagem escrita e quantos só o pedido de autorização. */
 export function resumoLote(clientes, ids) {

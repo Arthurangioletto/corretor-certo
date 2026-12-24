@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { mensagemPara, fill, filtrarFila, podeContatar, linkPara, mensagemLote, resumoLote } from '../src/lib/mensagens.js';
+import { AVISO_SAIDA, temAvisoDeSaida, mensagemPara, fill, filtrarFila, podeContatar, linkPara, mensagemLote, resumoLote } from '../src/lib/mensagens.js';
 
 const corretor = { nome: 'Arthur Lima', creci: '123456-F' };
 const lanc = { nome: 'Vista Ibirapuera', bairro: 'Moema', preco_a_partir: 690000 };
@@ -79,10 +79,10 @@ describe('mensagem em lote', () => {
 
   it('autorizado recebe o texto do corretor, com nome, corretor e interesse', () => {
     const m = mensagemLote(base(), 'Oi, {nome}! Aqui é {corretor}. Novidade{interesse}.', { corretor });
-    expect(m).toBe('Oi, Maria! Aqui é Paiva. Novidade no Vivaz Mooca.');
+    expect(m).toBe(`Oi, Maria! Aqui é Paiva. Novidade no Vivaz Mooca.\n\n${AVISO_SAIDA}`);
   });
   it('sem interesse anotado, a variável some sem deixar espaço', () => {
-    expect(mensagemLote(base({ observacoes: null }), 'Novidade{interesse}.', { corretor })).toBe('Novidade.');
+    expect(mensagemLote(base({ observacoes: null }), 'Novidade{interesse}.', { corretor })).toBe(`Novidade.\n\n${AVISO_SAIDA}`);
   });
   it('quem não autorizou recebe SÓ o pedido de autorização, nunca o texto escrito', () => {
     const m = mensagemLote(base({ autorizou: false }), 'Compre agora o apartamento!', { corretor });
@@ -104,15 +104,15 @@ describe('mensagem em lote', () => {
 describe('nome vazio ou sem letras', () => {
   it('telefone ou e-mail no lugar do nome vira saudação neutra', () => {
     const c = { id: 'x', nome: '(11) 98765-4321', telefone: '11987654321', etapa: 'frio', autorizou: true };
-    expect(mensagemLote(c, 'Oi, {nome}!', { corretor })).toBe('Oi, tudo bem!');
-    expect(mensagemLote({ ...c, nome: 'Marta@hotmail.com' }, 'Oi, {nome}!', { corretor })).toBe('Oi, tudo bem!');
+    expect(mensagemLote(c, 'Oi, {nome}!', { corretor })).toBe(`Oi, tudo bem!\n\n${AVISO_SAIDA}`);
+    expect(mensagemLote({ ...c, nome: 'Marta@hotmail.com' }, 'Oi, {nome}!', { corretor })).toBe(`Oi, tudo bem!\n\n${AVISO_SAIDA}`);
   });
 });
 
 describe('quebras de linha no lote', () => {
   it('mantém parágrafos escritos pelo corretor', () => {
     const c = { id: 'x', nome: 'Ana Lima', telefone: '11987654321', etapa: 'frio', autorizou: true };
-    expect(mensagemLote(c, 'Oi {nome}!\n\nNovidade.', { corretor })).toBe('Oi Ana!\n\nNovidade.');
+    expect(mensagemLote(c, 'Oi {nome}!\n\nNovidade.', { corretor })).toBe(`Oi Ana!\n\nNovidade.\n\n${AVISO_SAIDA}`);
   });
 });
 
@@ -144,5 +144,25 @@ describe('ficha do lançamento', () => {
   it('não inventa campo ausente', () => {
     const m = mensagemFicha(cli, { nome: 'X', bairro: '' }, { corretor, agora });
     expect(m).not.toMatch(/undefined|null|Entrega|Plantas|A partir/);
+  });
+});
+
+describe('proteção do número: aviso para parar de receber', () => {
+  const c = { id: 'x', nome: 'Ana Lima', telefone: '11987654321', etapa: 'frio', autorizou: true };
+  it('acrescenta o aviso quando o texto não tem', () => {
+    expect(mensagemLote(c, 'Novidade no Mooca.', { corretor })).toContain(AVISO_SAIDA);
+  });
+  it('não repete quando o corretor já escreveu um aviso', () => {
+    const m = mensagemLote(c, 'Novidade! Se não quiser mais receber, me avise.', { corretor });
+    expect(m.match(/receber/g).length).toBe(1);
+  });
+  it('"me avise" solto (convite para visita) não conta como aviso de saída', () => {
+    expect(temAvisoDeSaida('Me avise se quiser visitar o decorado.')).toBe(false);
+    expect(temAvisoDeSaida('Se preferir não receber, é só responder.')).toBe(true);
+    expect(temAvisoDeSaida(AVISO_SAIDA)).toBe(true);
+  });
+  it('quem não autorizou e quem pediu para parar continuam sem receber oferta', () => {
+    expect(mensagemLote({ ...c, etapa: 'nao_contatar' }, 'Oi', { corretor })).toBeNull();
+    expect(mensagemLote({ ...c, autorizou: false }, 'Compre!', { corretor })).not.toMatch(/Compre/);
   });
 });
