@@ -16,7 +16,7 @@ export async function render(root, ctx) {
   ctx.appbar({ titulo: 'Meu mês', sub: 'Comissão, meta e financiamentos' });
   root.innerHTML = skeletons(3);
   let ym = ymDe();
-  const [clientes, lancs] = await Promise.all([ctx.api.listarClientes(), ctx.api.listarLancamentos().catch(() => [])]);
+  const [clientes, lancs] = await Promise.all([ctx.api.listarClientes(), ctx.api.listarLancamentos({ todos: true }).catch(() => [])]);
   let visitas = [];
   if (!ctx.vivo()) return;
 
@@ -66,11 +66,11 @@ export async function render(root, ctx) {
 
       <section class="section" aria-labelledby="h-negocios">
         <div class="section-head"><h3 class="section-title" id="h-negocios">Negócios do mês</h3></div>
-        ${r.itens.length ? `<div class="card-grid">${r.itens.map(({ c, n, comissao, vendido }) => `
+        ${r.itens.length ? `<div class="card-grid">${r.itens.map(({ c, n, comissao, vendido, vencida }) => `
           <a class="card card-cliente" href="#/clientes/${esc(c.id)}">
             ${avatar(c.nome)}
             <div class="grow"><span class="cliente-nome">${esc(c.nome)}</span>
-              <div class="cliente-meta"><span class="chip ${vendido ? 'chip-sucesso' : ''}">${esc(vendido ? 'Vendido' : (FIN_NOME[n.fin] || 'Sem etapa de financiamento'))}</span></div></div>
+              <div class="cliente-meta"><span class="chip ${vendido ? 'chip-sucesso' : ''}">${esc(vendido ? 'Vendido' : (FIN_NOME[n.fin] || 'Sem etapa de financiamento'))}</span>${vencida ? '<span class="chip chip-alerta">Previsão vencida</span>' : ''}</div></div>
             <span class="num painel-valor">${esc(fmtMoeda(comissao))}</span>
           </a>`).join('')}</div>`
           : `<div class="card card-vazio-mini">${icon('wallet', { size: 20 })}<span class="grow">Nenhum negócio previsto para este mês.</span><a class="btn btn-soft btn-sm" href="#/funil">Abrir funil</a></div>`}

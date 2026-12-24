@@ -66,7 +66,7 @@ describe('linkPara com texto editado (revisão)', () => {
   });
   it('com autorização usa o texto editado, codificado na URL', () => {
     const url = linkPara({ ...base, autorizou: true }, 'reativacao', { corretor }, 'Oi & tchau #1 ?');
-    expect(url).toBe('https://wa.me/5511987654321?text=' + encodeURIComponent(`Oi & tchau #1 ?\n\n${AVISO_SAIDA}`));
+    expect(url).toBe('https://wa.me/5511987654321?text=' + encodeURIComponent(`Oi & tchau #1?\n\n${AVISO_SAIDA}`));
   });
   it('não contatar nunca gera link, nem com texto editado', () => {
     expect(linkPara({ ...base, autorizou: true, etapa: 'nao_contatar' }, 'reativacao', {}, 'oi')).toBeNull();
@@ -168,3 +168,12 @@ describe('proteção do número: aviso para parar de receber', () => {
 });
 
 it('"se não quiser perder a condição" não é aviso de saída', () => { expect(temAvisoDeSaida('Se não quiser perder a condição, responda hoje.')).toBe(false); expect(temAvisoDeSaida('Se não quiser mais receber, me avise.')).toBe(true); });
+
+import { prometeCredito, linkPara as lp, mensagemPara as mp } from '../src/lib/mensagens.js';
+describe('brechas fechadas pelo teste de proteção', () => {
+  const c = { id: 'x', nome: 'Dr. Paulo Reis', telefone: '11987654321', etapa: 'frio', autorizou: true };
+  it('promessa de crédito é detectada; análise não', () => { expect(prometeCredito('Seu crédito está aprovado e garantido pela Caixa')).toBe(true); expect(prometeCredito('Crédito sujeito à análise da Caixa')).toBe(false); });
+  it('variáveis com espaço, maiúscula ou acento', () => { expect(fill('Oi { Nome }, {região}{xyz}', { nome: 'Ana', regiao: 'Mooca' })).toBe('Oi Ana, Mooca'); });
+  it('texto vazio não gera link; texto editado troca variáveis', () => { expect(lp(c, 'reativacao', {}, '  ')).toBeNull(); expect(decodeURIComponent(lp(c, 'reativacao', {}, 'Oi, {nome}!'))).toContain('Oi, Paulo!'); });
+  it('proposta e falta têm texto próprio', () => { expect(mp({ ...c, etapa: 'proposta' }, 'followup')).toMatch(/proposta/); expect(mp(c, 'faltou')).toMatch(/outro dia/); });
+});

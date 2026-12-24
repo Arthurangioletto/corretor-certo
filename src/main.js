@@ -286,6 +286,8 @@ function iniciarLogado() {
   if (lerHash().nome === 'hoje') rotear();
 }
 
+// Links do WhatsApp só abrem pelo toque normal: clique do meio e "abrir em nova guia" pulariam limite, pausa e registro.
+for (const ev of ['auxclick', 'contextmenu']) document.addEventListener(ev, (e) => { if (e.target.closest?.('a[href*="wa.me"]')) e.preventDefault(); }, true);
 window.addEventListener('hashchange', rotear);
 window.addEventListener('scroll', () => { shell?.appbar.classList.toggle('is-scrolled', window.scrollY > 4); }, { passive: true });
 setInterval(() => { if (shell) atualizarIndicadores(); }, 5 * 60e3);

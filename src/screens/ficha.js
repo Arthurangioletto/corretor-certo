@@ -28,7 +28,7 @@ export async function render(root, ctx) {
       ctx.api.obterCliente(id),
       ctx.api.listarEventos(id).catch(() => []),
       ctx.api.listarVisitas({}).then((vs) => vs.filter((v) => v.cliente_id === id)).catch(() => []),
-      ctx.api.listarLancamentos().catch(() => []),
+      ctx.api.listarLancamentos({ todos: true }).catch(() => []),
     ]);
   } catch (e) {
     if (!ctx.vivo()) return;
@@ -94,7 +94,7 @@ export async function render(root, ctx) {
       <div class="ficha-acoes">
         ${wa ? `<a class="btn btn-wa" href="${esc(wa)}" target="_blank" rel="noopener" data-wa-cliente="${esc(c.id)}" data-wa-tipo="${tipo}" ${ativa ? '' : 'data-wa-limite'}>${icon('whatsapp')}${tipo === 'autorizacao' ? 'Pedir autorização' : 'WhatsApp'}</a>` : ''}
         ${tel ? `<a class="btn" href="tel:+${tel}">${icon('phone', { size: 18 })}Ligar</a>` : ''}
-        ${c.autorizou && lancs.length ? `<button type="button" class="btn" data-lancamento>${icon('lancamentos', { size: 18 })}Lançamento</button>` : ''}
+        ${c.autorizou && lancs.some((l) => l.ativo !== false) ? `<button type="button" class="btn" data-lancamento>${icon('lancamentos', { size: 18 })}Lançamento</button>` : ''}
         <button type="button" class="btn" data-agendar>${icon('calendar-plus', { size: 18 })}Agendar</button>
       </div>
       ${!c.autorizou ? `<div class="notice notice-alerta">${icon('shield-check')}<div class="notice-body"><p class="notice-title">Falta a autorização</p><p class="notice-text">Só dá para mandar o pedido de permissão, sem oferta.</p><div class="notice-actions"><button type="button" class="btn btn-sm" data-autorizar>Já autorizou? Registrar</button></div></div></div>` : ''}`}
@@ -232,7 +232,7 @@ export async function render(root, ctx) {
     });
   };
   const escolherLancamento = () => {
-    const ordem = [...lancs].sort((a, b) => (b.id === c.lancamento_id) - (a.id === c.lancamento_id));
+    const ordem = lancs.filter((l) => l.ativo !== false).sort((a, b) => (b.id === c.lancamento_id) - (a.id === c.lancamento_id));
     const hojeStr = new Date();
     const itens = ordem.map((l) => {
       const msg = mensagemFicha(c, l, { corretor: ctx.corretor });

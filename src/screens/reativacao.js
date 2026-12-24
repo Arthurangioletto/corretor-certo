@@ -2,9 +2,9 @@
 import { icon } from '../lib/icons.js';
 import { esc, norm, diaChave, diasEntre, fmtRelativo, fmtTelefone, ETAPA_NOME } from '../lib/util.js';
 import { LIMITE_REATIVACAO_PADRAO, LIMITE_REATIVACAO_MAX } from '../config.js';
-import { mensagemPara, filtrarFila, podeContatar, linkPara } from '../lib/mensagens.js';
+import { mensagemPara, filtrarFila, podeContatar, linkPara, prometeCredito, AVISO_CREDITO } from '../lib/mensagens.js';
 import { combinar } from '../lib/match.js';
-import { enviadasHoje, somarEnviada, limiteDia } from '../lib/limite.js';
+import { enviadasHoje, somarEnviada, limiteDia, devolverEnviada, iniciarPausa, restaPausa, pediuHaPouco, marcarPedido } from '../lib/limite.js';
 import { parseTexto, lerArquivo, linhasParaClientes, ROTULOS } from '../lib/planilha.js';
 import { avatar, skeletons, vazio, toast, erro, abrirSheet, confirmar } from '../lib/ui.js';
 import { precoLanc } from '../lib/formularios.js';
@@ -22,7 +22,7 @@ const SEGMENTOS = [
 
 /** Clientes elegíveis para um segmento (nao_contatar nunca entra). */
 export function segmento(clientes, seg, { regiao = '', agora = new Date() } = {}) {
-  const base = filtrarFila(clientes).filter((c) => podeContatar(c) && c.etapa !== 'vendido' && !(c.ultimo_contato && diasEntre(c.ultimo_contato, agora) === 0));
+  const base = filtrarFila(clientes).filter((c) => podeContatar(c) && c.etapa !== 'vendido' && !(c.ultimo_contato && diasEntre(c.ultimo_contato, agora) === 0) && !(!c.autorizou && pediuHaPouco(c.id)));
   let l;
   switch (seg) {
     case 'frio': l = base.filter((c) => c.etapa === 'frio'); break;
@@ -44,6 +44,7 @@ export async function render(root, ctx) {
   const pulados = new Set();
   const editadas = new Map();
   let idx = 0;
+  let relogio = null;
 
   const sub = () => `Hoje: ${enviadasHoje()} de ${limiteDia()} mensagens`;
   ctx.appbar({ titulo: 'Reativação', sub: sub() });
@@ -117,6 +118,7 @@ export async function render(root, ctx) {
           ${c.autorizou ? '' : '<p class="field-hint" id="re-msg-dica">Sem autorização, a mensagem é fixa: só o pedido de permissão.</p>'}
         </div>
         ${cheio ? `<div class="notice notice-alerta">${icon('alerta')}<div class="notice-body"><p class="notice-title">Limite do dia atingido</p><p class="notice-text">Continue amanhã para proteger seu número.</p></div></div>`
+          : restaPausa() ? `<button type="button" class="btn btn-lg btn-block" disabled data-espera>${icon('clock', { size: 18 })}Próximo libera em <span data-seg>${Math.ceil(restaPausa() / 1000)}</span> s</button><p class="text-xs muted">Uma pausa entre os envios protege seu número.</p>`
           : href ? `<a class="btn btn-wa btn-lg btn-block" href="${esc(href)}" target="_blank" rel="noopener" data-enviar>${icon('whatsapp')}Enviar no WhatsApp</a>` : ''}
         <div class="btn-group">
           <button type="button" class="btn" data-pular>${icon('chevron-right', { size: 18 })}Pular</button>
@@ -128,6 +130,13 @@ export async function render(root, ctx) {
         texto: seg === 'regiao' && !regiao ? 'Mostramos quem procura imóvel nessa região.' : 'Ninguém para chamar neste segmento agora. Tente outro ou importe uma planilha.',
         acao: seg === 'regiao' && !regiao ? '' : `<button type="button" class="btn" data-aba="importar">${icon('upload', { size: 18 })}Importar planilha</button>`,
       })}`;
+    clearInterval(relogio);
+    if (el.querySelector('[data-espera]')) relogio = setInterval(() => {
+      const alvo = el.querySelector('[data-seg]');
+      if (!ctx.vivo() || !alvo) { clearInterval(relogio); return; }
+      if (!restaPausa()) { clearInterval(relogio); desenharFila(); return; }
+      alvo.textContent = String(Math.ceil(restaPausa() / 1000));
+    }, 500);
   }
 
   // ---------- IMÓVEL NOVO ----------
@@ -255,15 +264,17 @@ export async function render(root, ctx) {
     const card = t.closest('[data-cliente]');
     if (card && t.closest('[data-enviar]')) {
       const c = clientes.find((x) => x.id === card.dataset.cliente);
-      if (enviadasHoje() >= limiteDia()) { e.preventDefault(); return; }
+      if (enviadasHoje() >= limiteDia() || restaPausa()) { e.preventDefault(); desenharFila(); return; }
+      if (c.autorizou && prometeCredito(editadas.get(c.id))) { e.preventDefault(); toast(AVISO_CREDITO, 'alerta', { duracao: 7000 }); return; }
       const tipo = !c.autorizou ? 'autorizacao' : seg === 'imovel' ? 'imovel' : 'reativacao';
-      somarEnviada();
+      somarEnviada(); iniciarPausa(ctx.api.emDemo());
+      if (!c.autorizou) marcarPedido(c.id);
       try {
         const antes = await ctx.api.registrarContato(c.id, { tipo });
         c.ultimo_contato = new Date().toISOString();
         editadas.delete(c.id);
         toast('Registrado · próximo', 'sucesso', {
-          desfazer: async () => { await ctx.api.desfazerContato(c.id, antes); c.ultimo_contato = antes.ultimo_contato; somarEnviada(-1); if (ctx.vivo() && aba === 'fila') desenharFila(); },
+          desfazer: async () => { await ctx.api.desfazerContato(c.id, antes); c.ultimo_contato = antes.ultimo_contato; devolverEnviada(); if (!c.autorizou) marcarPedido(c.id, 0); if (ctx.vivo() && aba === 'fila') desenharFila(); },
         });
       } catch (err) { erro(err); }
       if (ctx.vivo()) setTimeout(desenharFila, 250);

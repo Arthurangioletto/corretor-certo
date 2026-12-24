@@ -2,7 +2,7 @@
 import { icon } from './icons.js';
 import { esc, phone, fmtTelefone, ETAPAS, ETAPA_NOME, paraInputDataHora, deInputDataHora, fmtMoeda } from './util.js';
 import { abrirSheet, toast, erro, confirmar } from './ui.js';
-import { enviadasHoje, limiteDia, somarEnviada } from './limite.js';
+import { enviadasHoje, limiteDia, somarEnviada, devolverEnviada, pediuHaPouco, marcarPedido } from './limite.js';
 import { linkPara } from './mensagens.js';
 
 const ORIGENS = ['Indicação', 'Instagram', 'Facebook', 'Portal', 'Stand', 'Feirão', 'Robô WhatsApp', 'Planilha'];
@@ -98,7 +98,7 @@ export async function abrirVisita(ctx, { clienteId = null, visita = null, aoSalv
       const q = deInputDataHora(d.quando);
       if (!q) return erroCampo(form, 'quando', 'Escolha data e hora.');
       if (!v.id && q < new Date()) return erroCampo(form, 'quando', 'Essa data já passou. Escolha outra.');
-      const salvo = await ctx.api.salvarVisita({ ...d, id: v.id, quando: q.toISOString(), lancamento_id: d.lancamento_id || null });
+      const salvo = await ctx.api.salvarVisita({ ...d, id: v.id, quando: q.toISOString(), lancamento_id: d.lancamento_id || null, ...(v.id && q > new Date() && ['faltou', 'realizada', 'cancelada'].includes(v.status) && q.toISOString() !== new Date(v.quando).toISOString() ? { status: 'marcada' } : {}) }); // remarcou: volta a ficar aberta
       // cliente avança para "visita" se estava antes no funil
       const c = clientes.find((x) => x.id === d.cliente_id);
       if (!v.id && c && ['novo', 'qualificado', 'frio', 'perdido'].includes(c.etapa)) await ctx.api.mudarEtapa(c.id, 'visita', 'Visita').catch(() => {});
@@ -141,13 +141,17 @@ export function abrirEtapas(ctx, cliente, aoMudar) {
 
 export async function mudarEtapaComDesfazer(ctx, cliente, etapa, aoMudar) {
   if (etapa === 'nao_contatar' && !(await confirmar(`${cliente.nome} sai de todas as filas e não terá mais botão de WhatsApp.`, { titulo: 'Não contatar mais?', ok: 'Não contatar' }))) return;
+  if (cliente.etapa === 'nao_contatar' && etapa !== 'nao_contatar' && !(await confirmar(`${cliente.nome} pediu para não receber mensagens. Só reabra se foi engano ou se o cliente voltou a falar com você. Ainda será preciso registrar uma nova autorização.`, { titulo: 'Reabrir este contato?', ok: 'Reabrir' }))) return;
   const antes = cliente.etapa;
   try {
     if (etapa === 'nao_contatar') await ctx.api.naoContatar(cliente.id);
     else await ctx.api.mudarEtapa(cliente.id, etapa, ETAPA_NOME[etapa]);
     aoMudar?.(etapa);
     toast(`${cliente.nome.split(' ')[0]} → ${ETAPA_NOME[etapa]}`, 'sucesso', etapa === 'nao_contatar' ? {} : {
-      desfazer: async () => { await ctx.api.mudarEtapa(cliente.id, antes, ETAPA_NOME[antes]); aoMudar?.(antes); },
+      desfazer: async () => {
+        if ((await ctx.api.obterCliente(cliente.id)).etapa === 'nao_contatar') return; // pediu para parar depois: não reabre
+        await ctx.api.mudarEtapa(cliente.id, antes, ETAPA_NOME[antes]); aoMudar?.(antes);
+      },
     });
   } catch (e) { erro(e); }
 }
@@ -180,17 +184,20 @@ export function ligarWhatsApp(root, ctx, { aoRegistrar, tipoPadrao = 'followup' 
     if (!a) return;
     const id = a.dataset.waCliente;
     const tipo = a.dataset.waTipo || tipoPadrao;
-    const conta = a.hasAttribute('data-wa-limite'); // frio/perdido/vendido: iniciativa do corretor, entra no limite do dia
+    const pedido = tipo === 'autorizacao';
+    const conta = pedido || a.hasAttribute('data-wa-limite'); // quem ainda não autorizou, frio, perdido e vendido entram no limite do dia
+    if (pedido && pediuHaPouco(id)) { e.preventDefault(); toast('Você já pediu autorização a este cliente nos últimos 7 dias. Espere a resposta dele.', 'alerta'); return; }
     if (conta) {
       if (enviadasHoje() >= limiteDia()) { e.preventDefault(); toast(`Limite de ${limiteDia()} mensagens de hoje atingido. Continue amanhã para proteger seu número.`, 'alerta'); return; }
       somarEnviada(1);
     }
+    if (pedido) marcarPedido(id);
     try {
       const antes = await ctx.api.registrarContato(id, { tipo });
       aoRegistrar?.(id, tipo);
       const avisar = () => toast('Contato registrado. Não enviou?', 'sucesso', {
         duracao: 10000,
-        desfazer: async () => { await ctx.api.desfazerContato(id, antes); if (conta) somarEnviada(-1); aoRegistrar?.(id, 'desfeito'); },
+        desfazer: async () => { await ctx.api.desfazerContato(id, antes); if (conta) devolverEnviada(); if (pedido) marcarPedido(id, 0); aoRegistrar?.(id, 'desfeito'); },
       });
       // se o WhatsApp abriu por cima, o "Desfazer" espera o corretor voltar
       setTimeout(() => { if (document.hidden) document.addEventListener('visibilitychange', avisar, { once: true }); else avisar(); }, 800);
@@ -214,14 +221,15 @@ export function abrirPosVisita(ctx, { cliente, status, aoMudar, desfazer } = {})
     itens.push(botao('agendar', 'calendar-plus', 'Agendar outra visita', 'Ver de novo ou conhecer outro lançamento'));
   } else {
     itens.push(botao('agendar', 'calendar-plus', 'Reagendar a visita', `Escolher um novo dia com ${nome}`));
-    const wa = cliente.etapa === 'nao_contatar' ? null : linkPara(cliente, 'followup', { corretor: ctx.corretor });
-    if (wa) itens.push(`<a class="list-item" href="${esc(wa)}" target="_blank" rel="noopener" data-pos="msg">${corpoItem('whatsapp', 'Mandar mensagem', `Perguntar se ${nome} ainda tem interesse`)}</a>`);
+    const wa = cliente.etapa === 'nao_contatar' ? null : linkPara(cliente, 'faltou', { corretor: ctx.corretor });
+    if (wa) itens.push(`<a class="list-item" href="${esc(wa)}" target="_blank" rel="noopener" data-pos="msg" data-wa-cliente="${esc(cliente.id)}" data-wa-tipo="${cliente.autorizou ? 'visita' : 'autorizacao'}">${corpoItem('whatsapp', 'Mandar mensagem', cliente.autorizou ? `Oferecer outro dia para ${nome}` : 'Pedir autorização primeiro')}</a>`);
   }
   if (desfazer) itens.push(botao('desfazer', 'refresh', 'Marquei errado', 'Voltar a visita como estava'));
   const { dialog, fechar } = abrirSheet(`<div class="list">${itens.join('')}</div>`, {
     titulo: status === 'realizada' ? `Como foi com ${nome}?` : `${nome} faltou`,
     rodape: '<div class="sheet-foot"><button type="button" class="btn" data-fechar>Agora não</button></div>',
   });
+  ligarWhatsApp(dialog, ctx, { aoRegistrar: () => aoMudar?.() });
   dialog.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-pos]');
     if (!b) return;

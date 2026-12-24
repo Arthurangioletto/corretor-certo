@@ -1,4 +1,4 @@
-// Agenda: visitas por dia (próximos 30 dias ou últimos 30), agendar, confirmar na véspera, mudar status.
+// Agenda: visitas por dia (próximos 180 dias ou últimos 30), agendar, confirmar na véspera, mudar status.
 import { icon } from '../lib/icons.js';
 import { esc, diaChave, fmtDia, fmtData, STATUS_VISITA, diasEntre } from '../lib/util.js';
 import { skeletons, vazio, abrirSheet, erro, toast } from '../lib/ui.js';
@@ -8,7 +8,7 @@ import { cardVisita } from './hoje.js';
 const DIA = 864e5;
 
 export async function render(root, ctx) {
-  ctx.appbar({ titulo: 'Agenda', sub: 'Visitas dos próximos 30 dias' });
+  ctx.appbar({ titulo: 'Agenda', sub: 'Próximas visitas' });
   let modo = ctx.query.ver === 'passadas' ? 'passadas' : 'proximas';
   root.innerHTML = `
     <div class="row-between agenda-topo">
@@ -24,13 +24,13 @@ export async function render(root, ctx) {
   const carregar = async () => {
     const agora = Date.now();
     const inicioHoje = new Date(`${diaChave()}T00:00:00-03:00`).getTime();
-    const filtro = modo === 'proximas' ? { de: new Date(inicioHoje), ate: new Date(agora + 30 * DIA) } : { de: new Date(agora - 30 * DIA), ate: new Date(agora) };
+    const filtro = modo === 'proximas' ? { de: new Date(inicioHoje), ate: new Date(agora + 180 * DIA) } : { de: new Date(agora - 30 * DIA), ate: new Date(agora) };
     [visitas, clientes, lancs] = await Promise.all([ctx.api.listarVisitas(filtro), ctx.api.listarClientes(), ctx.api.listarLancamentos()]);
     if (modo === 'passadas') visitas.reverse();
   };
   const desenhar = () => {
     const el = root.querySelector('[data-lista]');
-    ctx.appbar({ titulo: 'Agenda', sub: modo === 'proximas' ? 'Visitas dos próximos 30 dias' : 'Visitas dos últimos 30 dias' });
+    ctx.appbar({ titulo: 'Agenda', sub: modo === 'proximas' ? 'Próximas visitas' : 'Visitas dos últimos 30 dias' });
     if (!visitas.length) {
       el.innerHTML = modo === 'proximas'
         ? vazio({ icone: 'agenda', titulo: 'Nenhuma visita marcada', texto: 'Quando você ou o robô marcar uma visita, ela aparece aqui.', acao: `<button type="button" class="btn btn-primary" data-agendar>${icon('calendar-plus', { size: 18 })}Agendar visita</button>` })

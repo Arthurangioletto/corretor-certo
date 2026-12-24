@@ -24,3 +24,11 @@ Tudo que facilitar o uso no WhatsApp e no app deve ser buscado e incluído, desd
 2. Conta no limite diário se for mensagem de iniciativa do corretor para vários clientes.
 3. Respeita `autorizou` e `nao_contatar` (testes em `test/mensagens.test.js`).
 4. Texto com opt-out e sem promessa de crédito.
+
+## Travas fechadas em 24/12/2026 (testes de ataque)
+- Limite, pausa e devoluções ficam em `src/lib/limite.js`, juntos para todas as telas. "Desfazer" devolve no máximo 3 mensagens por dia e não encurta a pausa.
+- Pedido de autorização conta no limite e só pode ser repetido ao mesmo cliente depois de 7 dias.
+- Clique do meio e menu de contexto em links wa.me são bloqueados (pulavam limite e registro).
+- Quem pediu para parar: nenhum "Desfazer" reabre; reabrir pede confirmação e nova autorização. O pedido feito ao robô marca `nao_contatar` no servidor.
+- Texto com promessa de crédito é recusado no lote e na reativação.
+- Limitação conhecida: o contador é por aparelho. Dois celulares ou relógio adiantado passam do limite; a solução é contar no servidor.

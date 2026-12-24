@@ -26,7 +26,7 @@ const GRUPOS = [
   ]],
   ['Mensagens e WhatsApp', [
     ['Por que existe um limite de mensagens por dia?',
-      `Muitas mensagens seguidas podem fazer o WhatsApp restringir seu número. O limite começa em ${LIMITE_REATIVACAO_PADRAO} e vai até ${LIMITE_REATIVACAO_MAX} por dia, somando lote, reativação, lançamentos e chamadas a clientes frios, perdidos ou vendidos; mude em Reativação, "Mudar limite". Ele reduz o risco, mas não garante que o WhatsApp não bloqueie.`,
+      `Muitas mensagens seguidas podem fazer o WhatsApp restringir seu número. O limite começa em ${LIMITE_REATIVACAO_PADRAO} e vai até ${LIMITE_REATIVACAO_MAX} por dia, somando lote, reativação, lançamentos, pedidos de autorização e chamadas a clientes frios, perdidos ou vendidos; mude em Reativação, "Mudar limite". Ele reduz o risco, mas não garante que o WhatsApp não bloqueie.`,
       ['#/reativacao', 'Abrir Reativação']],
     ['Por que o cliente aparece "Sem autorização"?',
       'Porque você ainda não registrou que ele aceita receber mensagens. Até lá, o app só prepara o pedido de permissão, sem oferta. Quando ele aceitar, abra a ficha e toque em "Já autorizou? Registrar".',

@@ -155,10 +155,10 @@ export async function render(root, ctx) {
     <div data-mes></div>
     <div data-atalho></div>`;
 
-  let clientes, visitas, atrasadas = [], lancs;
+  let clientes, visitas, atrasadas = [], lancs, comVisita = new Set();
   try {
     const ini = new Date(`${diaChave(agora)}T00:00:00-03:00`), fim = new Date(`${diaChave(agora)}T23:59:59-03:00`);
-    [clientes, visitas, lancs] = await Promise.all([ctx.api.listarClientes(), ctx.api.listarVisitas({ de: new Date(ini.getTime() - 14 * 864e5), ate: fim }), ctx.api.listarLancamentos()]);
+    [clientes, visitas, lancs] = await Promise.all([ctx.api.listarClientes(), ctx.api.listarVisitas({ de: new Date(ini.getTime() - 14 * 864e5), ate: new Date(fim.getTime() + 90 * 864e5) }), ctx.api.listarLancamentos({ todos: true })]);
   } catch (e) {
     if (!ctx.vivo()) return;
     throw e;
@@ -168,7 +168,9 @@ export async function render(root, ctx) {
   {
     const ini = new Date(`${diaChave(agora)}T00:00:00-03:00`).getTime();
     const todas = visitas;
-    visitas = todas.filter((v) => new Date(v.quando).getTime() >= ini);
+    const fimHoje = ini + 864e5;
+    comVisita = new Set(todas.filter((v) => new Date(v.quando).getTime() >= fimHoje && ['marcada', 'confirmada'].includes(v.status)).map((v) => v.cliente_id));
+    visitas = todas.filter((v) => new Date(v.quando).getTime() >= ini && new Date(v.quando).getTime() < fimHoje);
     atrasadas = todas.filter((v) => new Date(v.quando).getTime() < ini && ['marcada', 'confirmada'].includes(v.status))
       .sort((a, b) => String(b.quando).localeCompare(String(a.quando)))
       .map((v) => ({ ...v, _dia: fmtData(v.quando) }));
@@ -225,7 +227,7 @@ export async function render(root, ctx) {
     const jaja = abertas.some((v) => { const t = new Date(v.quando) - Date.now(); return t > -36e5 && t < 72e5; });
     if (jaja) root.querySelector('[data-sec-primeiro]').before(secV); else root.querySelector('[data-sec-atrasadas]').after(secV);
 
-    const na = precisaAtencao(clientes, agora, new Set(fila.map((c) => c.id)));
+    const na = precisaAtencao(clientes, agora, new Set([...fila.map((c) => c.id), ...comVisita])); // visita marcada já é próximo passo
     root.querySelector('[data-sec-atencao]').hidden = !na.length;
     root.querySelector('[data-atencao]').innerHTML = na.slice(0, 6).map(({ c, motivo }) => `
       <a class="card card-cliente" href="#/clientes/${esc(c.id)}">

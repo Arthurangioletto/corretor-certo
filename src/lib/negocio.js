@@ -15,7 +15,7 @@ export const FIN_NOME = Object.fromEntries(FIN_ETAPAS.map((e) => [e.id, e.nome])
 
 /** "4% sobre o VGV" → 4 · "3,5%" → 3.5 · "" → null */
 export function parsePct(texto) {
-  const m = String(texto ?? '').match(/(\d{1,2}(?:[.,]\d{1,2})?)\s*%/);
+  const m = String(texto ?? '').match(/(?<![\d.,])(\d{1,2}(?:[.,]\d{1,4})?)\s*(?:%|$)/);
   if (!m) return null;
   const n = parseFloat(m[1].replace(',', '.'));
   return n > 0 && n <= 30 ? n : null;
@@ -56,16 +56,18 @@ export function resumoMes(clientes, lancamentos = [], ym = ymDe(), agora = new D
   const atual = ymDe(agora);
   const itens = [];
   for (const c of clientes) {
-    if (['nao_contatar', 'perdido'].includes(c.etapa)) continue;
+    if (['nao_contatar', 'perdido', 'frio'].includes(c.etapa)) continue;
     const n = negocioDe(c);
     const comissao = comissaoDe(c, lancPorId[c.lancamento_id]);
     if (!comissao) continue;
     const vendido = c.etapa === 'vendido';
     // vendido sem previsão conta no mês em que foi marcado (não reaparece todo mês)
-    const mesDele = n.previsao || (vendido ? ymDe(n.vendido_em || c.atualizado_em || agora) : ['assinatura', 'repasse'].includes(n.fin) ? atual : '');
+    // previsão que já passou e não assinou: continua no mês atual, marcada como vencida
+    const vencida = !vendido && !!n.previsao && n.previsao < atual;
+    const mesDele = vencida ? atual : n.previsao || (vendido ? ymDe(n.vendido_em || c.atualizado_em || agora) : ['assinatura', 'repasse'].includes(n.fin) ? atual : '');
     if (mesDele !== ym) continue;
     const peso = vendido ? 1 : (FIN_ETAPAS.find((e) => e.id === n.fin)?.peso ?? 0.2);
-    itens.push({ c, n, comissao, peso, vendido });
+    itens.push({ c, n, comissao, peso, vendido, vencida });
   }
   const soma = (f) => itens.filter(f).reduce((s, i) => s + i.comissao, 0);
   return {
@@ -94,9 +96,11 @@ export function lerReais(texto, { baixoEmMil = false } = {}) {
   else n = parseFloat(raw);
   if (!Number.isFinite(n) || n <= 0) return null;
   if (/[a-z0-9]$/.test(t.slice(0, m.index)) || /\d/.test(t.slice(m.index + m[0].length))) return null; // "1 200 000", "1e5": ambíguo, melhor perguntar de novo
+  if (/\be\s+(?:meio|meia)\b/.test(t)) return null; // "1 milhão e meio": melhor pedir o número
   const un = m[2];
   if (un === 'mil' || un === 'k') n *= 1000;
   else if (un) n *= 1e6;
   else if (baixoEmMil && n < 1000) n *= 1000;
+  if (baixoEmMil && n < 1500) return null; // "1.200" em valor de imóvel ou meta: não dá para adivinhar
   return n > 1e10 ? null : Math.round(n);
 }

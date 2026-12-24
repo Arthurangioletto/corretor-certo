@@ -1,5 +1,6 @@
 // Interface única de dados. As telas só falam com este arquivo.
 // Implementação: mock (demo, em memória) ou supabase (real). Ambas carregadas sob demanda.
+import { parsePct } from '../lib/negocio.js';
 import { proximoFollowup, fmtData, phone, parseValor } from '../lib/util.js';
 
 const CHAVE_DEMO = 'cc-demo';
@@ -91,10 +92,17 @@ export async function salvarCliente(dados) {
   return c;
 }
 
-/** Guarda o dia da venda uma vez só: senão a comissão muda de mês a cada edição. */
+/** Guarda o dia e a comissão da venda uma vez só: editar a ficha ou arquivar o lançamento não muda venda fechada. */
 async function carimbarVenda(m, id, negocio) {
-  const n = { ...((await m.obterCliente(id)).negocio || {}), ...(negocio || {}) };
-  return n.vendido_em ? n : { ...n, vendido_em: new Date().toISOString() };
+  const c = await m.obterCliente(id);
+  const n = { ...(c.negocio || {}), ...(negocio || {}) };
+  if (n.vendido_em) return n;
+  if (!n.comissao_pct && c.lancamento_id) {
+    const l = (await m.listarLancamentos({ todos: true }).catch(() => [])).find((x) => x.id === c.lancamento_id);
+    const pct = parsePct(l?.comissao);
+    if (pct) n.comissao_pct = pct;
+  }
+  return { ...n, vendido_em: new Date().toISOString() };
 }
 
 export async function mudarEtapa(id, etapa, nomeEtapa) {
@@ -102,6 +110,10 @@ export async function mudarEtapa(id, etapa, nomeEtapa) {
   const campos = { etapa };
   if (etapa === 'nao_contatar') { campos.autorizou = false; campos.proximo_followup = null; }
   if (etapa === 'vendido') campos.negocio = await carimbarVenda(m, id);
+  if (['novo', 'qualificado', 'visita', 'proposta'].includes(etapa)) {
+    const antes = await m.obterCliente(id);
+    if (['frio', 'perdido'].includes(antes.etapa)) { campos.tentativas = 0; campos.proximo_followup = new Date().toISOString(); } // retomou: sequência do começo
+  }
   const c = await m.atualizarCliente(id, campos);
   await m.inserirEvento({ cliente_id: id, tipo: 'etapa', detalhe: `Etapa: ${nomeEtapa || etapa}` }).catch(() => {});
   return c;

@@ -2,16 +2,20 @@
 // O envio sai do WhatsApp do próprio corretor (assistido) e usa as mesmas travas da Reativação:
 // limite por dia, quem não autorizou recebe só o pedido de permissão, quem pediu para parar fica de fora.
 import { icon } from '../lib/icons.js';
-import { esc, norm, phone, fmtTelefone, waLink } from '../lib/util.js';
-import { filtrarFila, podeContatar, MODELO_LOTE, VARIAVEIS_LOTE, mensagemLote, resumoLote, interesseDe } from '../lib/mensagens.js';
+import { esc, norm, phone, fmtTelefone, waLink, diaChave } from '../lib/util.js';
+import { filtrarFila, podeContatar, MODELO_LOTE, VARIAVEIS_LOTE, mensagemLote, resumoLote, interesseDe, prometeCredito, AVISO_CREDITO } from '../lib/mensagens.js';
 import { parseTexto, linhasParaClientes } from '../lib/planilha.js';
 import { avatar, skeletons, toast, erro, confirmar } from '../lib/ui.js';
-import { enviadasHoje, limiteDia, somarEnviada } from '../lib/limite.js';
+import { enviadasHoje, limiteDia, somarEnviada, devolverEnviada, iniciarPausa, restaPausa, pediuHaPouco, marcarPedido } from '../lib/limite.js';
 
 const CHAVE_TEXTO = 'cc-lote-texto';
 const lerTexto = () => { try { return localStorage.getItem(CHAVE_TEXTO) || MODELO_LOTE; } catch { return MODELO_LOTE; } };
 const gravarTexto = (t) => { try { localStorage.setItem(CHAVE_TEXTO, t); } catch { /* sem storage */ } };
 const MAX_LINHAS = 150;
+// o que falta enviar continua marcado ao voltar (hoje ou amanhã)
+const CHAVE_FILA = 'cc-lote-fila';
+const lerFila = () => { try { return JSON.parse(localStorage.getItem(CHAVE_FILA)) || []; } catch { return []; } };
+const gravarFila = (ids) => { try { ids.length ? localStorage.setItem(CHAVE_FILA, JSON.stringify(ids)) : localStorage.removeItem(CHAVE_FILA); } catch { /* sem storage */ } };
 
 const FILTROS = [
   ['todos', 'Todos'],
@@ -31,7 +35,7 @@ export async function render(root, ctx) {
   let fila = [];
   const enviados = new Set();
   const pulados = new Set();
-  let liberaEm = 0;   // próximo envio só libera depois da pausa (protege o número)
+  const conferidos = new Set(); // clientes relidos do servidor antes do envio
   let timer = null;
 
   ctx.appbar({ titulo: 'Mensagem em lote', sub: 'Uma mensagem para vários clientes' });
@@ -40,7 +44,9 @@ export async function render(root, ctx) {
   if (!ctx.vivo()) return;
   const el = root.querySelector('[data-tela]');
 
-  const elegiveis = () => filtrarFila(clientes).filter(podeContatar);
+  // fora do lote: quem já recebeu hoje, quem já comprou e quem recebeu pedido de autorização há pouco
+  const jaHoje = (c) => !!c.ultimo_contato && diaChave(c.ultimo_contato) === diaChave();
+  const elegiveis = () => filtrarFila(clientes).filter((c) => podeContatar(c) && c.etapa !== 'vendido' && !jaHoje(c) && !(!c.autorizou && pediuHaPouco(c.id)));
   const passa = (c) => {
     switch (filtro) {
       case 'autorizaram': return !!c.autorizou;
@@ -56,8 +62,6 @@ export async function render(root, ctx) {
     return elegiveis().filter(passa).filter((c) => !q || norm(`${c.nome} ${c.regiao || ''} ${c.observacoes || ''}`).includes(q) || (qd.length >= 3 && String(c.telefone || '').includes(qd)));
   };
   const restoHoje = () => Math.max(0, limiteDia() - enviadasHoje());
-  // pausa irregular entre envios (20 a 45 s); na demonstração, só 3 s
-  const pausa = () => (ctx.api.emDemo() ? 3000 : (20 + Math.floor(Math.random() * 26)) * 1000);
   const horarioRuim = () => { const d = new Date(); const h = Number(new Intl.DateTimeFormat('pt-BR', { hour: 'numeric', hourCycle: 'h23', timeZone: 'America/Sao_Paulo' }).format(d)); const dia = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'America/Sao_Paulo' }).format(d); return dia === 'Sat' || dia === 'Sun' || h < 9 || h >= 18; };
 
   // ---------- MONTAR ----------
@@ -186,7 +190,7 @@ export async function render(root, ctx) {
     const c = clientes.find((x) => x.id === pend[0]);
     const pct = fila.length ? Math.round(((enviados.size + pulados.size) / fila.length) * 100) : 0;
     const env = enviadasHoje(), lim = limiteDia(), cheio = env >= lim;
-    const esperando = !cheio && liberaEm > Date.now();
+    const esperando = !cheio && restaPausa() > 0;
     clearInterval(timer);
 
     if (!c) {
@@ -215,22 +219,31 @@ export async function render(root, ctx) {
           </div>
         </div>
         <div class="lote-bolha">${esc(final || '')}</div>
-        ${cheio ? `<div class="notice notice-alerta">${icon('alerta')}<div class="notice-body"><p class="notice-title">Limite do dia atingido</p><p class="notice-text">Continue amanhã para proteger seu número. Os que faltam ficam na sua lista.</p></div></div>`
+        ${cheio ? `<div class="notice notice-alerta">${icon('alerta')}<div class="notice-body"><p class="notice-title">Limite do dia atingido</p><p class="notice-text">Continue amanhã para proteger seu número. Os que faltam continuam marcados quando você voltar.</p></div></div>`
           : esperando ? `<button type="button" class="btn btn-lg btn-block" disabled data-espera>${icon('clock', { size: 18 })}Próximo libera em <span data-seg></span> s</button><p class="text-xs muted">Uma pausa entre os envios protege seu número.</p>`
           : href ? `<a class="btn btn-wa btn-lg btn-block" href="${esc(href)}" target="_blank" rel="noopener" data-enviar>${icon('whatsapp')}Enviar no WhatsApp</a>` : ''}
         <div class="btn-group">
-          <button type="button" class="btn" data-copiar>${icon('copy', { size: 18 })}Copiar mensagem</button>
           <button type="button" class="btn" data-pular>${icon('chevron-right', { size: 18 })}Pular</button>
         </div>
       </article>`;
     if (esperando) contagem();
+    // o cliente pode ter pedido para parar em outro aparelho ou no robô: confere antes de liberar
+    if (!conferidos.has(c.id)) {
+      conferidos.add(c.id);
+      ctx.api.obterCliente(c.id).then((novo) => {
+        const mudou = novo.etapa !== c.etapa || novo.autorizou !== c.autorizou;
+        Object.assign(c, novo);
+        if (!podeContatar(c)) pulados.add(c.id);
+        if (mudou && ctx.vivo() && fase === 'enviar') desenharEnvio();
+      }).catch(() => {});
+    }
   }
 
   function contagem() {
     const btn = el.querySelector('[data-espera]');
     if (!btn) return;
     const tick = () => {
-      const seg = Math.ceil((liberaEm - Date.now()) / 1000);
+      const seg = Math.ceil(restaPausa() / 1000);
       if (!ctx.vivo() || fase !== 'enviar') { clearInterval(timer); return; }
       if (seg <= 0) { clearInterval(timer); desenharEnvio(); return; }
       const alvo = btn.querySelector('[data-seg]');
@@ -302,13 +315,15 @@ export async function render(root, ctx) {
       const r = resumoLote(clientes, sel);
       if (!ids.length) return;
       if (r.oferta > 0 && !texto.trim()) { toast('Escreva a mensagem primeiro', 'alerta'); el.querySelector('[data-msg]').focus(); return; }
+      if (r.oferta > 0 && prometeCredito(texto)) { toast(AVISO_CREDITO, 'alerta', { duracao: 7000 }); el.querySelector('[data-msg]').focus(); return; }
       const rest = restoHoje();
       if (ids.length > rest) {
         const ok = await confirmar(`Você escolheu ${ids.length}, mas pelo seu limite de hoje dá para enviar mais ${rest}. Pode começar e continuar amanhã com o resto. Mandar muitas mensagens de uma vez pode bloquear seu WhatsApp.`, { titulo: 'Passa do limite de hoje', ok: 'Começar mesmo assim' });
         if (!ok) return;
       }
       gravarTexto(texto);
-      fila = ids.map((c) => c.id); enviados.clear(); pulados.clear();
+      fila = ids.map((c) => c.id); enviados.clear(); pulados.clear(); conferidos.clear();
+      gravarFila(fila);
       desenharEnvio();
       return;
     }
@@ -316,18 +331,19 @@ export async function render(root, ctx) {
     const card = t.closest('[data-cliente]');
     if (card && t.closest('[data-enviar]')) {
       const c = clientes.find((x) => x.id === card.dataset.cliente);
-      if (!c || enviados.has(c.id) || enviadasHoje() >= limiteDia()) { e.preventDefault(); return; }
+      if (!c || enviados.has(c.id) || enviadasHoje() >= limiteDia() || restaPausa() > 0 || !podeContatar(c)) { e.preventDefault(); desenharEnvio(); return; }
       somarEnviada();
       enviados.add(c.id);
-      const liberaAntes = liberaEm;
-      liberaEm = Date.now() + pausa();
+      iniciarPausa(ctx.api.emDemo());
+      if (!c.autorizou) marcarPedido(c.id);
+      gravarFila(fila.filter((id) => !enviados.has(id) && !pulados.has(id)));
       try {
         const antes = await ctx.api.registrarContato(c.id, c.autorizou ? { tipo: 'lote', detalhe: 'Mensagem em lote no WhatsApp' } : { tipo: 'autorizacao' });
         c.ultimo_contato = new Date().toISOString();
         toast('Registrado · próximo', 'sucesso', {
           desfazer: async () => {
             await ctx.api.desfazerContato(c.id, antes);
-            c.ultimo_contato = antes.ultimo_contato; enviados.delete(c.id); somarEnviada(-1); liberaEm = liberaAntes;
+            c.ultimo_contato = antes.ultimo_contato; enviados.delete(c.id); devolverEnviada(); if (!c.autorizou) marcarPedido(c.id, 0);
             if (ctx.vivo() && fase === 'enviar') desenharEnvio();
           },
         });
@@ -335,17 +351,11 @@ export async function render(root, ctx) {
       if (ctx.vivo() && fase === 'enviar') setTimeout(desenharEnvio, 250);
       return;
     }
-    if (card && t.closest('[data-pular]')) { pulados.add(card.dataset.cliente); desenharEnvio(); return; }
-    if (card && t.closest('[data-copiar]')) {
-      const c = clientes.find((x) => x.id === card.dataset.cliente);
-      if (enviadasHoje() >= limiteDia() || Date.now() < liberaEm) { toast('Espere a pausa antes de copiar. Isso protege seu número.', 'alerta'); return; }
-      const m = mensagemLote(c, texto, { corretor: ctx.corretor }) || '';
-      try { await navigator.clipboard.writeText(m); toast('Mensagem copiada', 'sucesso'); } catch { toast('Não consegui copiar. Segure o texto e copie.', 'alerta'); }
-      return;
-    }
+    if (card && t.closest('[data-pular]')) { pulados.add(card.dataset.cliente); gravarFila(fila.filter((id) => !enviados.has(id) && !pulados.has(id))); desenharEnvio(); return; }
     if (t.closest('[data-parar]')) { clearInterval(timer); enviados.forEach((id) => sel.delete(id)); desenharMontar(); return; }
-    if (t.closest('[data-novo]')) { sel.clear(); fila = []; enviados.clear(); pulados.clear(); desenharMontar(); }
+    if (t.closest('[data-novo]')) { gravarFila([]); sel.clear(); fila = []; enviados.clear(); pulados.clear(); desenharMontar(); }
   });
 
+  { const ok = new Set(elegiveis().map((c) => c.id)); lerFila().forEach((id) => { if (ok.has(id)) sel.add(id); }); }
   desenharMontar();
 }

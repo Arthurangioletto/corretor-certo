@@ -47,6 +47,7 @@ export function phone(texto) {
   d = d.replace(/^0+/, '');
   // 0 + operadora + DDD + número (ex.: 0 15 11 98765-4321)
   if (comZero && (d.length === 12 || d.length === 13)) d = d.slice(2);
+  if (d.length === 10 && /[6-9]/.test(d[2])) d = `${d.slice(0, 2)}9${d.slice(2)}`; // celular antigo, sem o 9: é a mesma pessoa
   if (d.length !== 10 && d.length !== 11) return null;
   if (d[0] === '0' || d[1] === '0') return null; // DDD inválido
   if (d.length === 11 && d[2] !== '9') return null; // celular com 9 dígitos começa com 9
@@ -178,7 +179,9 @@ export function proximoFollowup(tentativas, base = new Date()) {
 
 // ---------- Pessoas ----------
 export function primeiroNome(nome) {
-  const p = String(nome ?? '').trim().split(/\s+/)[0] || '';
+  const partes = String(nome ?? '').trim().split(/\s+/);
+  while (partes.length > 1 && /^(?:dr|dra|sr|sra|dona|seu)\.?$/i.test(partes[0])) partes.shift(); // "Dr. Paulo" → Paulo
+  const p = partes[0] || '';
   // telefone ou e-mail no lugar do nome não vira "Oi, (11)!"
   if (!/\p{L}/u.test(p) || p.includes('@')) return '';
   return p ? p.charAt(0).toUpperCase() + p.slice(1).toLowerCase() : '';

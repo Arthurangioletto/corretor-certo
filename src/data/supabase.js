@@ -185,8 +185,9 @@ export async function inserirEvento(d) {
 }
 
 // ---------- Lançamentos ----------
-export async function listarLancamentos() {
-  return ok(await sb.from('lancamentos').select(COLS_LANC).neq('ativo', false).order('criado_em', { ascending: false }));
+export async function listarLancamentos({ todos = false } = {}) {
+  const q = sb.from('lancamentos').select(COLS_LANC);
+  return ok(await (todos ? q : q.neq('ativo', false)).order('criado_em', { ascending: false }));
 }
 export async function inserirLancamento(d) {
   return ok(await sb.from('lancamentos').insert({ ...d, corretor_id: await cid() }).select(COLS_LANC).single());

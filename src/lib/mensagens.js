@@ -18,6 +18,10 @@ export const MODELOS = {
     'Oi, {nome}! Ainda está procurando imóvel? Se os planos mudaram, tudo bem, só me avisa.',
     '{nome}, vou deixar de te mandar mensagem por enquanto. Quando quiser retomar, é só me chamar aqui.',
   ],
+  proposta:
+    'Oi, {nome}! Aqui é {corretor}. Passando para saber como está a proposta do seu lado e se ficou alguma dúvida. Posso ajudar em alguma coisa?',
+  faltou:
+    'Oi, {nome}! Aqui é {corretor}. Não conseguimos nos encontrar na visita. Quer que eu veja outro dia que fique melhor para você?',
   posvenda:
     'Oi, {nome}! Aqui é {corretor}. Passando para saber se está tudo certo com o seu imóvel e se ficou alguma dúvida sobre documentos ou entrega. Se conhecer alguém procurando, pode me indicar.',
   lembreteVisita:
@@ -31,7 +35,8 @@ export const MODELOS = {
 /** Troca {chave} pelos valores; chaves vazias somem sem deixar espaço sobrando. */
 export function fill(tpl, vars = {}) {
   return String(tpl)
-    .replace(/\{(\w+)\}/g, (_, k) => (vars[k] == null ? '' : String(vars[k])))
+    // aceita {Nome}, { nome } e {região}; variável que não existe some
+    .replace(/\{+\s*([\p{L}_]+)\s*\}+/gu, (_, k) => { const c = k.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); return vars[c] == null ? '' : String(vars[c]); })
     .replace(/[ \t]+([?.!,:])/g, '$1')
     .replace(/[ \t]{2,}/g, ' ')
     .replace(/[ \t]+\n/g, '\n')
@@ -78,9 +83,11 @@ export function mensagemPara(cliente, tipo, { corretor, lancamento, visita } = {
   if (!cliente.autorizou || tipo === 'autorizacao') return fill(MODELOS.autorizacao, v);
   switch (tipo) {
     case 'followup': {
+      if (cliente.etapa === 'proposta') return fill(MODELOS.proposta, v);
       const i = Math.min(Math.max(0, Number(cliente.tentativas) || 0), MODELOS.followup.length - 1);
       return fill(MODELOS.followup[i], v);
     }
+    case 'faltou': return fill(MODELOS.faltou, v);
     case 'posvenda': return fill(MODELOS.posvenda, v);
     case 'lembrete':
     case 'vespera': {
@@ -108,10 +115,14 @@ export function mensagemPara(cliente, tipo, { corretor, lancamento, visita } = {
 export function linkPara(cliente, tipo, ctx = {}, textoEditado) {
   if (!podeContatar(cliente)) return null;
   // Sem autorização, o texto é sempre o pedido de permissão: edição livre não pode virar oferta.
-  let txt = cliente.autorizou ? (textoEditado ?? mensagemPara(cliente, tipo, ctx)) : mensagemPara(cliente, 'autorizacao', ctx);
+  let txt = cliente.autorizou ? (textoEditado != null ? fill(textoEditado, { ...baseVars(cliente, ctx.corretor), interesse: interesseDe(cliente) }) : mensagemPara(cliente, tipo, ctx)) : mensagemPara(cliente, 'autorizacao', ctx);
   if (txt && cliente.autorizou && ['reativacao', 'imovel'].includes(tipo) && !temAvisoDeSaida(txt)) txt = `${txt}\n\n${AVISO_SAIDA}`;
-  return txt == null ? null : waLink(cliente.telefone, txt);
+  return !txt ? null : waLink(cliente.telefone, txt);
 }
+
+/** Texto livre com promessa de crédito: o app não deixa enviar (quem aprova é a Caixa). */
+export const prometeCredito = (t) => /(?:cr[ée]dito|financiamento|subs[íi]dio)[^.!?\n]{0,40}(?:aprovad|garantid|liberad)|(?:aprova[çc][ãa]o|cr[ée]dito)\s+(?:garantid|cert[ao]\b)/i.test(String(t ?? ''));
+export const AVISO_CREDITO = 'Não prometa crédito aprovado ou garantido. Troque por "sujeito à análise de crédito da Caixa".';
 
 // ---------- Mensagem em lote ----------
 export const MODELO_LOTE = 'Oi, {nome}! Aqui é {corretor}, corretor de imóveis. Tenho novidades que podem combinar com você{interesse}. Quer que eu te mande os detalhes? Se preferir não receber mais, é só me avisar.';

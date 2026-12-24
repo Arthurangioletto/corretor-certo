@@ -24,7 +24,7 @@ export async function render(root, ctx) {
       <button type="submit" class="btn btn-primary btn-block">${icon('check', { size: 18 })}Ver faixa e teto</button>
     </form>
     <div data-saida aria-live="polite"></div>
-    <p class="text-xs muted">Regras de ${esc(FONTE.conferido)}: ${esc(FONTE.texto)}. Não calcula parcela, juros finais nem subsídio, e não é aprovação de crédito: tudo sujeito à análise de crédito da Caixa. Mudanças aprovadas em 17/12/2026 só valem a partir de 2027; estas são as regras de hoje.</p>`;
+    <p class="text-xs muted">Regras de ${esc(FONTE.conferido)}: ${esc(FONTE.texto)}. Não calcula parcela, juros finais nem subsídio, e não é aprovação de crédito: tudo sujeito à análise de crédito da Caixa. ${new Date().getFullYear() > 2026 ? '<strong>Atenção: estas são as regras de 2026. Há mudanças aprovadas para 2027; confirme no simulador da Caixa.</strong>' : 'Mudanças aprovadas em 17/12/2026 só valem a partir de 2027; estas são as regras de hoje.'}</p>`;
 
   const saida = root.querySelector('[data-saida]');
   const campo = (id) => root.querySelector(id);

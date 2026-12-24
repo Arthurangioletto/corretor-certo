@@ -87,6 +87,24 @@ describe('virada de mês e vendido sem previsão', () => {
   });
   it('cliente frio não entra na previsão', () => {
     const c = { ...base, etapa: 'frio', negocio: { valor: 500000, fin: 'assinatura', previsao: '2026-12' } };
-    expect(resumoMes([c], lancs, '2026-12').itens.length).toBe(1); // frio ainda é negócio vivo; só perdido e não contatar saem
+    expect(resumoMes([c], lancs, '2026-12').itens.length).toBe(0); // frio parou de andar: só volta a somar quando for retomado
   });
+});
+
+import * as N from '../src/lib/negocio.js';
+import { phone as fone } from '../src/lib/util.js';
+describe('achados do teste de contas', () => {
+  it('percentual com 3 casas, sem símbolo e absurdo', () => { expect(N.parsePct('3,125%')).toBe(3.125); expect(N.parsePct('4')).toBe(4); expect(N.parsePct('105%')).toBeNull(); });
+  it('valor ambíguo não é adivinhado', () => { expect(N.lerReais('1 milhão e meio')).toBeNull(); expect(N.lerReais('1.200', { baixoEmMil: true })).toBeNull(); expect(N.lerReais('450', { baixoEmMil: true })).toBe(450000); });
+  it('previsão vencida segue no mês atual; frio não soma', () => {
+    const c = { id: 'a', etapa: 'proposta', negocio: { valor: 100000, comissao_pct: 5, previsao: '2026-12' } };
+    const j = new Date('2027-01-05T12:00:00-03:00');
+    expect(N.resumoMes([c], [], '2027-01', j).itens[0].vencida).toBe(true);
+    expect(N.resumoMes([{ ...c, etapa: 'frio' }], [], '2027-01', j).itens).toHaveLength(0);
+  });
+  it('venda fica no mês em que foi fechada', () => {
+    const c = { id: 'a', etapa: 'vendido', atualizado_em: '2027-01-02T12:00:00Z', negocio: { valor: 100000, comissao_pct: 5, vendido_em: '2026-12-31T18:00:00Z' } };
+    expect(N.resumoMes([c], [], '2026-12').fechado).toBe(5000); expect(N.resumoMes([c], [], '2027-01').fechado).toBe(0);
+  });
+  it('celular sem o 9 é a mesma pessoa; estrangeiro é recusado', () => { expect(fone('(11) 8765-0012')).toBe('5511987650012'); expect(fone('+351 912 345 678')).toBeNull(); expect(fone('(11) 3456-7890')).toBe('551134567890'); });
 });
