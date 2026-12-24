@@ -48,7 +48,7 @@ export async function render(root, ctx) {
   let docsAberto = false;
   const desenhar = () => {
     ctx.appbar({
-      titulo: 'Cliente', sub: c.origem ? `Origem: ${c.origem}` : '', voltar: '#/clientes',
+      titulo: c.nome || 'Cliente', sub: c.origem ? `Origem: ${c.origem}` : '', voltar: '#/clientes',
       acoes: [{ icone: 'edit', label: 'Editar cliente', onClick: () => abrirCliente(ctx, { cliente: c, aoSalvar: recarregar }) }],
     });
     const nao = c.etapa === 'nao_contatar';
@@ -126,7 +126,7 @@ export async function render(root, ctx) {
         const n = negocioDe(c);
         const com = comissaoDe(c, lanc);
         return `<section class="card stack-sm" aria-labelledby="h-neg">
-          <div class="row-between"><h3 class="card-title" id="h-neg">Negócio e financiamento</h3><button type="button" class="btn btn-ghost btn-sm" data-negocio>${icon('edit', { size: 16 })}Valores</button></div>
+          <div class="row-between"><h3 class="card-title" id="h-neg">Negócio e financiamento</h3><a class="btn btn-ghost btn-sm" href="#/simulador">${icon('home', { size: 16 })}Simulador</a><button type="button" class="btn btn-ghost btn-sm" data-negocio>${icon('edit', { size: 16 })}Valores</button></div>
           <div class="fin-etapas" role="group" aria-label="Etapa do financiamento">${FIN_ETAPAS.map((e) => `<button type="button" class="chip" data-fin="${e.id}" aria-pressed="${n.fin === e.id}">${esc(e.nome)}</button>`).join('')}</div>
           <dl class="kv">
             <div><dt>Valor do imóvel</dt><dd>${esc(n.valor ? fmtMoeda(n.valor) : '—')}</dd></div>

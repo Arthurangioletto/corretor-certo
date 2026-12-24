@@ -113,6 +113,7 @@ function cardChamar(c, corretor) {
 }
 
 export async function render(root, ctx) {
+  let verTodos = false; // fila de retornos: 5 primeiros ou todos
   const agora = new Date();
   ctx.appbar({
     titulo: 'Hoje', sub: fmtDataLonga(agora),
@@ -217,8 +218,11 @@ export async function render(root, ctx) {
       : `<div class="card card-vazio-mini">${icon('calendar', { size: 20 })}<span class="grow">Nenhuma visita hoje.</span><button type="button" class="btn btn-soft btn-sm" data-agendar>${icon('calendar-plus', { size: 18 })}Agendar</button></div>`;
 
     const cEl = root.querySelector('[data-chamar]');
+    const LIMITE_FILA = 5;
+    const visiveis = verTodos ? fila : fila.slice(0, LIMITE_FILA);
     cEl.innerHTML = fila.length
-      ? fila.map((c) => cardChamar(c, ctx.corretor)).join('')
+      ? visiveis.map((c) => cardChamar(c, ctx.corretor)).join('') + (fila.length > LIMITE_FILA ? `<button type="button" class="btn btn-soft btn-block" data-ver-todos>${verTodos ? 'Mostrar menos' : `Ver mais ${fila.length - LIMITE_FILA}`}</button>` : '')
+      : !clientes.length ? vazio({ icone: 'user-plus', titulo: 'Vamos começar', texto: 'Cole uma conversa do WhatsApp e o app cria o primeiro cliente sozinho. Depois é só seguir a lista do dia.', acao: `<a class="btn btn-primary" href="#/captura">${icon('user-plus', { size: 18 })}Colar uma conversa</a><a class="btn btn-ghost" href="#/clientes">${icon('upload', { size: 18 })}Importar planilha</a>` })
       : vazio({ icone: 'check-circle', titulo: 'Dia limpo', texto: 'Ninguém para chamar agora. Bom momento para reativar clientes antigos ou colar uma conversa nova.', acao: `<a class="btn btn-primary" href="#/reativacao">${icon('reativacao', { size: 18 })}Abrir reativação</a>` });
 
     const na = precisaAtencao(clientes, agora, new Set(fila.map((c) => c.id)));
@@ -255,19 +259,28 @@ export async function render(root, ctx) {
     const c = clientes.find((x) => x.id === id);
     if (!c) return;
     const opcoes = [['Amanhã de manhã', 1], ['Em 3 dias', 3], ['Em 1 semana', 7]];
-    const corpo = `<div class="etapas-lista" role="list">${opcoes.map(([t, d]) => `<button type="button" class="etapa-opcao" data-dias="${d}"><span class="etapa-bola"></span><span class="grow">${t}</span></button>`).join('')}</div>`;
+    const corpo = `<div class="etapas-lista" role="list">${opcoes.map(([t, d]) => `<button type="button" class="etapa-opcao" data-dias="${d}"><span class="etapa-bola"></span><span class="grow">${t}</span></button>`).join('')}</div>
+      <div class="field"><label class="field-label" for="adiar-data">Ou escolha o dia</label>
+        <div class="row"><input id="adiar-data" type="date" class="input grow" min="${diaChave(new Date(Date.now() + 864e5))}"><button type="button" class="btn btn-primary" data-data-ok>Adiar</button></div></div>`;
     const { dialog, fechar } = abrirSheet(corpo, { titulo: `Adiar · ${c.nome}` });
     dialog.addEventListener('click', async (e) => {
       const o = e.target.closest('[data-dias]');
-      if (!o) return;
+      const okData = e.target.closest('[data-data-ok]');
+      let dia = null; let rotulo = '';
+      if (o) { dia = diaChave(new Date(Date.now() + Number(o.dataset.dias) * 864e5)); rotulo = o.dataset.dias === '1' ? 'amanhã' : `em ${o.dataset.dias} dias`; }
+      else if (okData) {
+        const v = dialog.querySelector('#adiar-data').value;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || v <= diaChave(new Date())) { toast('Escolha um dia depois de hoje', 'alerta'); return; }
+        dia = v; rotulo = `em ${v.split('-').reverse().join('/')}`;
+      } else return;
       fechar();
       const antes = c.proximo_followup || null;
-      const dt = new Date(`${diaChave(new Date(Date.now() + Number(o.dataset.dias) * 864e5))}T09:00:00-03:00`);
+      const dt = new Date(`${dia}T09:00:00-03:00`);
       try {
         await ctx.api.salvarCliente({ id: c.id, proximo_followup: dt.toISOString() });
         c.proximo_followup = dt.toISOString();
         desenhar(); ctx.indicadores?.();
-        toast(`${c.nome.split(' ')[0]} volta ${o.dataset.dias === '1' ? 'amanhã' : `em ${o.dataset.dias} dias`}`, 'sucesso', {
+        toast(`${c.nome.split(' ')[0]} volta ${rotulo}`, 'sucesso', {
           desfazer: async () => { await ctx.api.salvarCliente({ id: c.id, proximo_followup: antes }); c.proximo_followup = antes; if (ctx.vivo()) desenhar(); },
         });
       } catch (err) { erro(err); }
@@ -281,6 +294,7 @@ export async function render(root, ctx) {
     },
   });
   root.addEventListener('click', async (e) => {
+    if (e.target.closest('[data-ver-todos]')) { verTodos = !verTodos; desenhar(); return; }
     if (e.target.closest('[data-agendar]')) { abrirVisita(ctx, { aoSalvar: () => ctx.rerender() }); return; }
     const ad = e.target.closest('[data-adiar]');
     if (ad) { adiar(ad.closest('[data-cliente]')?.dataset.cliente); return; }
