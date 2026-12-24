@@ -2,7 +2,7 @@
 // Tudo é lido no próprio aparelho (sem IA, sem custo). O corretor revisa e salva.
 import { icon } from '../lib/icons.js';
 import { esc, fmtTelefone, phone } from '../lib/util.js';
-import { lerLead } from '../lib/captura.js';
+import { lerLead, pediuParar } from '../lib/captura.js';
 import { abrirCliente } from '../lib/formularios.js';
 import { toast, erro } from '../lib/ui.js';
 
@@ -30,6 +30,7 @@ export async function render(root, ctx) {
     </div>
     <button type="button" class="btn btn-soft btn-lg btn-block" data-ler>${icon('check', { size: 18 })}Ler e preencher</button>
     <div data-achou></div>
+    <a class="btn btn-ghost btn-block" href="#/conversas">${icon('whatsapp', { size: 18 })}Trazer todas as conversas de uma vez</a>
     <p class="text-sm muted">A leitura é feita no aparelho; o cadastro só é gravado quando você salvar. O cliente entra sem autorização: antes de oferecer imóvel, peça permissão.</p>`;
 
   const txt = root.querySelector('[data-txt]');
@@ -60,7 +61,7 @@ export async function render(root, ctx) {
     }
     achou.dataset.campos = JSON.stringify(campos);
     achou.querySelector('[data-abrir]')?.focus({ preventScroll: true });
-    if (/\bn[ãa]o (?:quero|queria|me) (?:mais )?(?:receb|mand|contat|perturb)|me tir[ae] da lista|par[ae] de (?:me )?(?:mandar|enviar)/i.test(t)) achou.insertAdjacentHTML('afterbegin', `<div class="notice notice-alerta">${icon('ban')}<div class="notice-body"><p class="notice-title">Parece um pedido para parar</p><p class="notice-text">Se o cliente pediu para não receber mensagens, não cadastre para oferta. Se ele já está no app, marque "Não contatar" na ficha.</p></div></div>`);
+    if (pediuParar(t)) achou.insertAdjacentHTML('afterbegin', `<div class="notice notice-alerta">${icon('ban')}<div class="notice-body"><p class="notice-title">Parece um pedido para parar</p><p class="notice-text">Se o cliente pediu para não receber mensagens, não cadastre para oferta. Se ele já está no app, marque "Não contatar" na ficha.</p></div></div>`);
     achou.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
   };
 

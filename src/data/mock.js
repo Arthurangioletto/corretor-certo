@@ -189,3 +189,19 @@ export async function pausarRobo(clienteId, pausar) {
 
 export async function listarAvisos() { await espera(60); return clone(avisos).sort((a, b) => b.criado_em.localeCompare(a.criado_em)); }
 export async function marcarAvisoLido(id) { const a = avisos.find((x) => x.id === id); if (a) a.lido = true; }
+
+/** Demonstração: conversas fictícias, em 2 páginas. */
+export async function lerConversas(cursor) {
+  await espera(400);
+  const c = (telefone, nome, dias, ...t) => ({ telefone, nome, ultima: ha(dias * DIA), mensagens: t.map((texto, i) => ({ texto, em: ha(dias * DIA + (t.length - i) * MIN) })) });
+  if (!cursor) return { estado: 'ok', proximo: 'p2', conversas: [
+    c('+5511955550101', 'Vanessa Prates', 2, 'Oi, vi o anúncio do apartamento', 'Quero 2 quartos na Mooca, até 280 mil', 'Tenho FGTS'),
+    c('+5511955550102', 'Seu Osvaldo', 9, 'Boa tarde, ainda tem o decorado aberto?', 'Procuro algo no Tatuapé'),
+    c('+5511955550103', 'Mãe', 0, 'Filho, passa aqui no domingo'),
+  ] };
+  return { estado: 'ok', proximo: null, conversas: [
+    c('+5511955550104', 'Regina', 40, 'Vi a planta, mas desisti', 'Não quero mais receber mensagens'),
+    c('+5511955550105', '', 15, 'Aceita financiamento pela Caixa? Ganho 4.500 registrado'),
+  ] };
+}
+export async function enviadasServidor() { return []; }

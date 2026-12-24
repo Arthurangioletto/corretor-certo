@@ -15,6 +15,7 @@ export async function render(root, ctx) {
     </div>
     <section class="section"><h2 class="section-title">Atender</h2><div class="list">
       ${item('#/captura', 'user-plus', 'Colar conversa', 'O app lê o WhatsApp e cria o cliente')}
+      ${item('#/conversas', 'whatsapp', 'Trazer do WhatsApp', 'Suas conversas viram clientes')}
       ${item('#/lote', 'send', 'Mensagem em lote', 'Uma mensagem para vários clientes')}
       ${item('#/reativacao', 'reativacao', 'Reativação', 'Chame clientes frios, um por um')}
     </div></section>

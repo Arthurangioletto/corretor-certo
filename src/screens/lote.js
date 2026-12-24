@@ -6,7 +6,7 @@ import { esc, norm, phone, fmtTelefone, waLink, diaChave } from '../lib/util.js'
 import { filtrarFila, podeContatar, MODELO_LOTE, VARIAVEIS_LOTE, mensagemLote, resumoLote, interesseDe, prometeCredito, AVISO_CREDITO } from '../lib/mensagens.js';
 import { parseTexto, linhasParaClientes } from '../lib/planilha.js';
 import { avatar, skeletons, toast, erro, confirmar } from '../lib/ui.js';
-import { enviadasHoje, limiteDia, somarEnviada, devolverEnviada, iniciarPausa, restaPausa, pediuHaPouco, marcarPedido } from '../lib/limite.js';
+import { enviadasHoje, limiteDia, somarEnviada, devolverEnviada, iniciarPausa, restaPausa, pediuHaPouco, marcarPedido, sincronizarLimite } from '../lib/limite.js';
 import { registrarOuGuardar, quantosPendentes } from '../lib/pendentes.js';
 
 const CHAVE_TEXTO = 'cc-lote-texto';
@@ -42,6 +42,7 @@ export async function render(root, ctx) {
   ctx.appbar({ titulo: 'Mensagem em lote', sub: 'Uma mensagem para vários clientes' });
   root.innerHTML = `<div class="stack" data-tela>${skeletons(3)}</div>`;
   let clientes = await ctx.api.listarClientes();
+  await sincronizarLimite(ctx.api).catch(() => {}); // conta também o que saiu de outro aparelho
   if (!ctx.vivo()) return;
   const el = root.querySelector('[data-tela]');
 

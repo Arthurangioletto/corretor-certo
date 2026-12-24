@@ -204,3 +204,6 @@ export function lerLead(texto, { corretor = null, lancamentos = [] } = {}) {
 
   return { campos, achados, mensagens: msgs.length, desconhecido };
 }
+
+/** O cliente pediu para não receber mais mensagens? */
+export const pediuParar = (t) => /\bn[ãa]o (?:quero|queria|me) (?:mais )?(?:receb|mand|contat|perturb)|me tir[ae] (?:da|dessa) lista|\bpar[ae] de (?:me )?(?:mandar|enviar|chamar)/i.test(String(t ?? ''));

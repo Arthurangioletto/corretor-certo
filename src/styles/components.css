@@ -977,3 +977,12 @@ button.list-item { font: inherit; color: inherit; background: none; }
 .chip { overflow-wrap: anywhere; }
 /* letra muito grande: cartões e linhas podem quebrar em vez de sair da tela */
 @media (max-width: 18rem), (max-width: 380px) { .section-head, .card > .row-between, .visita-info > .row-between { flex-wrap: wrap; } }
+
+/* letra em 200%: visita empilha, etiquetas e botões quebram */
+.card .chip { white-space: normal; }
+.visita-acoes .btn, .btn-group .btn { min-width: 0; }
+@media (max-width: 899px) { .card-visita { grid-template-columns: minmax(0, auto) minmax(0, 1fr); } .secao > summary { flex-wrap: wrap; } .secao > summary > .card-title { flex: 1 1 8rem; } }
+.fin-etapas { min-width: 0; }
+.fin-etapas > .chip { flex: 0 1 auto; max-width: 100%; text-align: left; }
+.visita-info > .row-between, .main > .row-between { flex-wrap: wrap; }
+[data-saida]:empty { display: none; }

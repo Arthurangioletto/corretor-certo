@@ -177,6 +177,11 @@ export async function naoContatar(id) {
   return c;
 }
 
+/** Conversas do WhatsApp pela via oficial (só leitura), em páginas. */
+export const lerConversas = chama('lerConversas');
+/** Mensagens de iniciativa do corretor já registradas hoje, em qualquer aparelho. */
+export const enviadasServidor = chama('enviadasServidor');
+
 export const excluirCliente = chama('excluirCliente');
 
 /** Importa clientes de planilha: entram SEM autorização, com observação para confirmar. */
@@ -185,7 +190,7 @@ export async function importarClientes(linhas) {
   const hoje = fmtData(new Date());
   const nota = `Importado em ${hoje} — confirmar autorização`;
   const regs = (linhas || []).map((l) => ({
-    ...so(l, ['nome', 'telefone', 'origem', 'regiao', 'faixa_valor', 'quartos', 'objetivo']),
+    ...so(l, ['nome', 'telefone', 'origem', 'regiao', 'faixa_valor', 'quartos', 'objetivo', 'fgts', 'ultimo_contato', 'lancamento_id']),
     etapa: l.etapa === 'nao_contatar' ? 'nao_contatar' : 'frio', autorizou: false, tentativas: 0, proximo_followup: null,
     observacoes: [l.observacoes, nota].filter(Boolean).join(' · '),
   }));

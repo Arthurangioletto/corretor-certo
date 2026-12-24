@@ -4,7 +4,7 @@ import { esc, norm, diaChave, diasEntre, fmtRelativo, fmtTelefone, ETAPA_NOME } 
 import { LIMITE_REATIVACAO_PADRAO, LIMITE_REATIVACAO_MAX } from '../config.js';
 import { mensagemPara, filtrarFila, podeContatar, linkPara, prometeCredito, AVISO_CREDITO } from '../lib/mensagens.js';
 import { combinar } from '../lib/match.js';
-import { enviadasHoje, somarEnviada, limiteDia, devolverEnviada, iniciarPausa, restaPausa, pediuHaPouco, marcarPedido } from '../lib/limite.js';
+import { enviadasHoje, somarEnviada, limiteDia, devolverEnviada, iniciarPausa, restaPausa, pediuHaPouco, marcarPedido, sincronizarLimite } from '../lib/limite.js';
 import { registrarOuGuardar } from '../lib/pendentes.js';
 import { parseTexto, lerArquivo, linhasParaClientes, ROTULOS } from '../lib/planilha.js';
 import { avatar, skeletons, vazio, toast, erro, abrirSheet, confirmar } from '../lib/ui.js';
@@ -58,7 +58,7 @@ export async function render(root, ctx) {
     <div data-conteudo class="stack reat-conteudo">${skeletons(2)}</div>`;
 
   let clientes = [], lancs = [];
-  [clientes, lancs] = await Promise.all([ctx.api.listarClientes(), ctx.api.listarLancamentos()]);
+  [clientes, lancs] = await Promise.all([ctx.api.listarClientes(), ctx.api.listarLancamentos(), sincronizarLimite(ctx.api).catch(() => {})]);
   if (!ctx.vivo()) return;
   const el = root.querySelector('[data-conteudo]');
 

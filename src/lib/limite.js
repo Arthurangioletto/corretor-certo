@@ -37,3 +37,17 @@ export function marcarPedido(id, valor = Date.now()) {
   if (valor) p[id] = valor; else delete p[id];
   gravar(CHAVE_PEDIDOS, JSON.stringify(p));
 }
+
+/** Eventos do dia no servidor → quantas mensagens contam no limite. Conversa com cliente ativo e visita não contam. */
+export function contarDoServidor(eventos) {
+  const fora = /^(?:Follow-up|Cobrança|Mensagem no WhatsApp)/;
+  const n = (eventos || []).filter((e) => e.tipo === 'whatsapp' && !fora.test(e.detalhe || '')).length;
+  const desfeitas = (eventos || []).filter((e) => e.tipo === 'nota' && e.detalhe === 'Registro de contato desfeito').length;
+  return Math.max(0, n - Math.min(MAX_DEVOLUCOES, desfeitas));
+}
+/** Dois celulares, um limite só: vale o maior entre este aparelho e o servidor. */
+export async function sincronizarLimite(api) {
+  const n = contarDoServidor(await api.enviadasServidor());
+  if (n > enviadasHoje()) somarEnviada(n - enviadasHoje());
+  return enviadasHoje();
+}

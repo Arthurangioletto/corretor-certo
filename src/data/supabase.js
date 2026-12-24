@@ -1,5 +1,6 @@
 // Implementação real (Supabase). Só a anon/publishable key no front: quem protege é o RLS.
 import { createClient } from '@supabase/supabase-js';
+import { diaChave } from '../lib/util.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY, FUNCOES_URL } from '../config.js';
 
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
@@ -237,6 +238,29 @@ export async function pausarRobo(clienteId, pausar) {
     throw new ErroApp(pausar ? 'Não consegui pausar o robô agora.' : 'Não consegui devolver ao robô agora.');
   }
   return r.json().catch(() => ({}));
+}
+
+/** Lê uma página de conversas do WhatsApp do corretor logado (função kapso-conversas; nunca envia nada). */
+export async function lerConversas(cursor) {
+  const s = await sessao();
+  if (!s) throw new ErroApp('Entre para continuar.');
+  let r;
+  try {
+    r = await fetch(`${FUNCOES_URL}/kapso-conversas`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${s.access_token}`, apikey: SUPABASE_ANON_KEY },
+      body: JSON.stringify(cursor ? { cursor } : {}),
+    });
+  } catch (e) { throw new ErroApp('Sem conexão. Confira a internet e tente de novo.', e); }
+  if (r.status === 404) return { estado: 'desligado' };
+  if (!r.ok) throw new ErroApp('Não consegui ler as conversas agora. Tente de novo em alguns minutos.');
+  return r.json();
+}
+
+/** Conta no servidor as mensagens do dia que entram no limite (vale para todos os aparelhos). */
+export async function enviadasServidor() {
+  const ini = new Date(`${diaChave()}T00:00:00-03:00`).toISOString();
+  return ok(await sb.from('eventos').select('tipo,detalhe').in('tipo', ['whatsapp', 'nota']).gte('criado_em', ini).limit(1000));
 }
 
 // ---------- Avisos ----------

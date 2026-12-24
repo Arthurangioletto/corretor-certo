@@ -31,4 +31,4 @@ Tudo que facilitar o uso no WhatsApp e no app deve ser buscado e incluído, desd
 - Clique do meio e menu de contexto em links wa.me são bloqueados (pulavam limite e registro).
 - Quem pediu para parar: nenhum "Desfazer" reabre; reabrir pede confirmação e nova autorização. O pedido feito ao robô marca `nao_contatar` no servidor.
 - Texto com promessa de crédito é recusado no lote e na reativação.
-- Limitação conhecida: o contador é por aparelho. Dois celulares ou relógio adiantado passam do limite; a solução é contar no servidor.
+- O contador soma os aparelhos pelo servidor (`sincronizarLimite`, a cada minuto e ao abrir lote/reativação). Resta a janela de até 1 minuto entre dois celulares usados ao mesmo tempo.

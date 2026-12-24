@@ -24,6 +24,8 @@ import * as telaMais from './screens/mais.js';
 import * as telaConta from './screens/conta.js';
 import * as telaLogin from './screens/login.js';
 import * as telaAjuda from './screens/ajuda.js';
+import * as telaConversas from './screens/conversas.js';
+import { sincronizarLimite } from './lib/limite.js';
 
 // ---------- Tema ----------
 const COR_TEMA = { light: '#EDF2F2', dark: '#0E1518' };
@@ -71,6 +73,7 @@ const ROTAS = {
   reativacao: { tela: telaReativacao, tab: 'reativacao', mais: true },
   lote: { tela: telaLote, tab: 'lote', mais: true },
   captura: { tela: telaCaptura, tab: 'captura', mais: true },
+  conversas: { tela: telaConversas, tab: 'conversas', mais: true },
   painel: { tela: telaPainel, tab: 'painel', mais: true },
   simulador: { tela: telaSimulador, tab: 'simulador', mais: true },
   lancamentos: { tela: telaLancamentos, tab: 'lancamentos', mais: true },
@@ -112,6 +115,7 @@ function montarShell() {
       ${tab('painel', 'chart', 'Meu mês', 'tab-desktop')}
       ${tab('simulador', 'home', 'Simulador MCMV', 'tab-desktop')}
       ${tab('captura', 'user-plus', 'Colar conversa', 'tab-desktop')}
+      ${tab('conversas', 'whatsapp', 'Trazer do WhatsApp', 'tab-desktop')}
       ${tab('lote', 'send', 'Mensagem em lote', 'tab-desktop')}
       ${tab('reativacao', 'reativacao', 'Reativação', 'tab-desktop')}
       ${tab('lancamentos', 'lancamentos', 'Lançamentos', 'tab-desktop')}
@@ -353,6 +357,10 @@ async function vigiarLeads() {
   } catch { /* offline: tenta no próximo minuto */ } finally { vigiaEmVoo = false; }
 }
 setInterval(vigiarLeads, 60e3);
+// limite diário somado entre aparelhos
+const conferirLimite = () => { if (shell && !api.emDemo() && !document.hidden && navigator.onLine !== false) sincronizarLimite(api).catch(() => {}); };
+setInterval(conferirLimite, 60e3); setTimeout(conferirLimite, 3000);
+document.addEventListener('visibilitychange', conferirLimite);
 const registrarPendentes = async () => {
   if (!shell || api.emDemo() || navigator.onLine === false) return;
   const n = await enviarPendentes(api).catch(() => 0);
