@@ -1,10 +1,11 @@
 // Ficha do cliente (#/clientes/:id): ações, robô, cadência, dados, LGPD, histórico.
 import { icon } from '../lib/icons.js';
-import { esc, fmtTelefone, fmtData, fmtRelativo, fmtHora, fmtMoeda, parseValor, phone, CADENCIA, ETAPA_NOME, PROXIMA_ETAPA, STATUS_VISITA } from '../lib/util.js';
+import { esc, fmtTelefone, fmtData, fmtRelativo, fmtHora, fmtMoeda, parseValor, phone, waLink, CADENCIA, ETAPA_NOME, PROXIMA_ETAPA, STATUS_VISITA } from '../lib/util.js';
 import { linkPara } from '../lib/mensagens.js';
 import { avatar, erro, toast, confirmar, skeletons } from '../lib/ui.js';
 import { abrirCliente, abrirVisita, abrirEtapas, abrirAutorizacao, ligarWhatsApp, mudarEtapaComDesfazer } from '../lib/formularios.js';
 import { tipoMensagem } from './clientes.js';
+import { docDe, resumoDocumentos, mensagemDocumentos, podeCobrarDocumentos, PERFIS } from '../lib/documentos.js';
 
 const ICONE_EVENTO = { robo: 'bot', whatsapp: 'whatsapp', visita: 'calendar', etapa: 'funil', consentimento: 'shield-check', nota: 'file-text' };
 const TITULO_EVENTO = { robo: 'Robô', whatsapp: 'WhatsApp', visita: 'Visita', etapa: 'Etapa', consentimento: 'Consentimento (LGPD)', nota: 'Anotação' };
@@ -118,6 +119,29 @@ export async function render(root, ctx) {
         </section>
       </div>
 
+      ${nao ? '' : (() => {
+        const doc = docDe(c);
+        const r = resumoDocumentos(doc, { fgts: !!c.fgts });
+        const pct = Math.round((r.recebidos / r.total) * 100);
+        const msgDoc = mensagemDocumentos(c, doc, { corretor: ctx.corretor });
+        const linkDoc = podeCobrarDocumentos(c, doc) ? waLink(c.telefone, msgDoc) : null;
+        return `<section class="card stack-sm" aria-labelledby="h-docs">
+          <div class="row-between"><h3 class="card-title" id="h-docs">Documentos do financiamento</h3><span class="chip ${r.faltam.length ? '' : 'chip-sucesso'}">${r.recebidos} de ${r.total}</span></div>
+          <div class="docs-barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Documentos recebidos"><span style="width:${pct}%"></span></div>
+          <div class="stack-sm">
+            <div class="field"><label class="field-label" for="doc-perfil">Perfil de renda</label>
+              <select id="doc-perfil" class="select" data-doc-perfil>${PERFIS.map((p) => `<option value="${p.id}"${doc.perfil === p.id ? ' selected' : ''}>${esc(p.nome)}</option>`).join('')}</select></div>
+            <label class="check docs-casado"><input type="checkbox" data-doc-casado ${doc.casado ? 'checked' : ''}> Compra com cônjuge</label>
+          </div>
+          <ul class="docs-lista">${r.itens.map((i) => `<li><label class="check"><input type="checkbox" data-doc="${esc(i.id)}" ${r.ok.has(i.id) ? 'checked' : ''}> <span>${esc(i.nome)}</span></label></li>`).join('')}</ul>
+          ${linkDoc
+            ? `<a class="btn btn-wa" href="${esc(linkDoc)}" target="_blank" rel="noopener" data-wa-cliente="${esc(c.id)}" data-wa-tipo="documentos">${icon('whatsapp', { size: 18 })}Cobrar o que falta no WhatsApp</a>`
+            : !r.faltam.length ? '<p class="text-sm">Tudo recebido. A aprovação depende da análise de crédito da Caixa.</p>'
+            : '<p class="text-sm muted">Registre a autorização do cliente para cobrar os documentos pelo WhatsApp.</p>'}
+          <p class="text-xs muted">Lista de apoio. Cada banco pode pedir mais ou menos: confirme com a Caixa.</p>
+        </section>`;
+      })()}
+
       <section class="card" aria-labelledby="h-dados">
         <h3 class="card-title" id="h-dados" style="margin-bottom:var(--sp-3)">Dados</h3>
         <dl class="kv">
@@ -149,10 +173,30 @@ export async function render(root, ctx) {
   };
   desenhar();
 
+  // Documentos: grava na hora (otimista), em fila (cliques rápidos não se atropelam), e devolve o foco ao item.
+  let docSalvo = c.documentos;
+  let filaDoc = Promise.resolve();
+  const gravarDoc = (mudanca, foco) => {
+    c.documentos = { ...docDe(c), ...mudanca };
+    const snap = c.documentos;
+    desenhar();
+    if (foco) root.querySelector(foco)?.focus({ preventScroll: true });
+    filaDoc = filaDoc
+      .then(() => ctx.api.salvarCliente({ id: c.id, documentos: snap }))
+      .then(() => { docSalvo = snap; })
+      .catch((err) => { c.documentos = docSalvo; if (ctx.vivo()) desenhar(); erro(err); });
+  };
+  root.addEventListener('change', (e) => {
+    const p = e.target.closest('[data-doc-perfil]');
+    if (p) gravarDoc({ perfil: p.value }, '[data-doc-perfil]');
+  });
   ligarWhatsApp(root, ctx, { aoRegistrar: () => recarregar() });
   root.addEventListener('click', async (e) => {
     const t = e.target;
     if (t.closest('[data-agendar]')) return abrirVisita(ctx, { clienteId: c.id, aoSalvar: recarregar });
+    const dk = t.closest('[data-doc]');
+    if (dk) { const ok = new Set(docDe(c).ok); if (dk.checked) ok.add(dk.dataset.doc); else ok.delete(dk.dataset.doc); return gravarDoc({ ok: [...ok] }, `[data-doc="${dk.dataset.doc}"]`); }
+    if (t.closest('[data-doc-casado]')) return gravarDoc({ casado: t.closest('[data-doc-casado]').checked }, '[data-doc-casado]');
     if (t.closest('[data-etapas]')) return abrirEtapas(ctx, c, recarregar);
     const av = t.closest('[data-avancar]');
     if (av) return mudarEtapaComDesfazer(ctx, c, av.dataset.avancar, recarregar);

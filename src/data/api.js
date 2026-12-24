@@ -28,7 +28,7 @@ const chama = (nome) => async (...args) => (await impl())[nome](...args);
 
 // Colunas que o app pode gravar em clientes (resumo_robo, robo_pausado, kapso_conversa_id: só o servidor).
 const COLS_CLIENTE = ['nome', 'telefone', 'origem', 'objetivo', 'regiao', 'faixa_valor', 'quartos', 'fgts', 'etapa', 'autorizou',
-  'consentimento_em', 'consentimento_origem', 'consentimento_texto', 'tentativas', 'ultimo_contato', 'proximo_followup', 'lancamento_id', 'observacoes'];
+  'consentimento_em', 'consentimento_origem', 'consentimento_texto', 'tentativas', 'ultimo_contato', 'proximo_followup', 'lancamento_id', 'observacoes', 'documentos'];
 const COLS_CONSENT = ['consentimento_em', 'consentimento_origem', 'consentimento_texto'];
 const COLS_VISITA = ['cliente_id', 'lancamento_id', 'quando', 'local', 'status', 'observacao'];
 const COLS_LANC = ['nome', 'construtora', 'bairro', 'preco_a_partir', 'entrega', 'tipologias', 'detalhes', 'link_arquivos', 'link_tabela', 'tabela_validade', 'link_book', 'contato_parceria', 'comissao', 'ativo'];
@@ -118,7 +118,7 @@ export async function registrarContato(id, { tipo = 'followup', detalhe } = {}) 
     campos.proximo_followup = null; // pediu permissão: espera a resposta, sem insistir
   }
   await m.atualizarCliente(id, campos);
-  const txt = detalhe || { followup: `Follow-up no WhatsApp (toque ${campos.tentativas})`, reativacao: 'Reativação no WhatsApp', autorizacao: 'Pedido de autorização no WhatsApp', imovel: 'Imóvel novo enviado no WhatsApp' }[tipo] || 'Mensagem no WhatsApp';
+  const txt = detalhe || { followup: `Follow-up no WhatsApp (toque ${campos.tentativas})`, reativacao: 'Reativação no WhatsApp', autorizacao: 'Pedido de autorização no WhatsApp', imovel: 'Imóvel novo enviado no WhatsApp', documentos: 'Cobrança de documentos no WhatsApp' }[tipo] || 'Mensagem no WhatsApp';
   await m.inserirEvento({ cliente_id: id, tipo: 'whatsapp', detalhe: txt }).catch(() => {});
   return antes;
 }

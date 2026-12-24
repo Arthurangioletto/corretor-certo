@@ -9,7 +9,7 @@
  *  - ícones, manifest, outras páginas estáticas → stale-while-revalidate
  * Atualização: troque VERSAO ao mudar este arquivo. O app pode mandar {type:'SKIP_WAITING'}.
  */
-const VERSAO = 'v3';
+const VERSAO = 'v4';
 const CACHE_CASCA = `cc-casca-${VERSAO}`;
 const CACHE_ASSETS = `cc-assets-${VERSAO}`;
 const CACHE_FONTES = `cc-fontes-${VERSAO}`;

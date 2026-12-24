@@ -764,3 +764,20 @@ button.list-item { font: inherit; color: inherit; background: none; }
 .atalho-destaque .atalho-titulo, .atalho-destaque .card-sub, .atalho-destaque > svg:last-child { color: var(--c-on-primary); }
 .atalho-destaque .card-sub { opacity: .92; }
 .atalho-destaque:hover { background: var(--c-primary-strong) !important; }
+
+/* Colar conversa */
+.captura-txt { min-height: 180px; font-size: var(--fs-base); }
+.captura-achou { border-color: var(--c-primary); }
+.captura-chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+
+/* Hoje: motivo e adiar */
+.chamar-motivo { display: flex; align-items: flex-start; gap: var(--sp-1); margin: 2px 0 0; font-size: var(--fs-sm); color: var(--c-text-2); font-weight: var(--fw-medium); }
+.chamar-motivo svg { flex: none; margin-top: 3px; color: var(--c-primary-text); }
+.chamar-adiar { margin-top: var(--sp-1); margin-left: calc(var(--sp-2) * -1); }
+
+/* Documentos do financiamento */
+.docs-barra { height: 8px; border-radius: var(--r-pill, 999px); background: var(--c-surface-2, rgba(0,0,0,.08)); overflow: hidden; }
+.docs-barra > span { display: block; height: 100%; background: var(--c-primary); transition: width .25s ease; }
+.docs-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-1); }
+.docs-lista .check { min-height: var(--tap); align-items: center; }
+.docs-casado { min-height: var(--tap); }

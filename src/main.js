@@ -14,6 +14,7 @@ import * as telaClientes from './screens/clientes.js';
 import * as telaFicha from './screens/ficha.js';
 import * as telaReativacao from './screens/reativacao.js';
 import * as telaLote from './screens/lote.js';
+import * as telaCaptura from './screens/captura.js';
 import * as telaLancamentos from './screens/lancamentos.js';
 import * as telaMais from './screens/mais.js';
 import * as telaConta from './screens/conta.js';
@@ -64,6 +65,7 @@ const ROTAS = {
   cliente: { tela: telaFicha, tab: 'clientes' },
   reativacao: { tela: telaReativacao, tab: 'reativacao', mais: true },
   lote: { tela: telaLote, tab: 'lote', mais: true },
+  captura: { tela: telaCaptura, tab: 'captura', mais: true },
   lancamentos: { tela: telaLancamentos, tab: 'lancamentos', mais: true },
   mais: { tela: telaMais, tab: 'mais', mais: true },
   conta: { tela: telaConta, tab: 'conta', mais: true },
@@ -97,6 +99,7 @@ function montarShell() {
       ${tab('agenda', 'agenda', 'Agenda')}
       ${tab('clientes', 'clientes', 'Clientes')}
       ${tab('mais', 'more', 'Mais', 'tab-mobile')}
+      ${tab('captura', 'user-plus', 'Colar conversa', 'tab-desktop')}
       ${tab('lote', 'send', 'Mensagem em lote', 'tab-desktop')}
       ${tab('reativacao', 'reativacao', 'Reativação', 'tab-desktop')}
       ${tab('lancamentos', 'lancamentos', 'Lançamentos', 'tab-desktop')}
@@ -248,7 +251,9 @@ export async function abrirAvisos() {
 
 function iniciarLogado() {
   corretor = null;
-  location.hash = '#/hoje';
+  let compartilhado = false;
+  try { compartilhado = !!sessionStorage.getItem('cc-compartilhado'); } catch { /* */ }
+  location.hash = compartilhado ? '#/captura' : '#/hoje';
   if (lerHash().nome === 'hoje') rotear();
 }
 
@@ -264,7 +269,22 @@ setInterval(() => { if (shell) atualizarIndicadores(); }, 5 * 60e3);
       }).catch(() => {});
     }
   } catch { /* */ }
+  receberCompartilhado();
   rotear();
 })();
+
+/** "Compartilhar" do celular → Corretor Certo: o texto vira um cliente em "Colar conversa". */
+function receberCompartilhado() {
+  try {
+    const q = new URLSearchParams(location.search);
+    const texto = [q.get('title'), q.get('text'), q.get('url')].filter(Boolean).join('\n').trim();
+    if (!texto) return;
+    const demo = q.has('demo') ? '?demo' : '';
+    history.replaceState(null, '', `${location.pathname}${demo}`);
+    // fora da URL (não fica no histórico) e cortado por caracteres inteiros, sem partir emoji ao meio
+    sessionStorage.setItem('cc-compartilhado', Array.from(texto).slice(0, 8000).join(''));
+    location.hash = '#/captura';
+  } catch { /* sem compartilhamento */ }
+}
 
 window.addEventListener('unhandledrejection', (e) => { console.error(e.reason); toast('Algo deu errado. Tente de novo.', 'erro'); });

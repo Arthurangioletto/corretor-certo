@@ -1,0 +1,91 @@
+// Captura rápida: cole uma conversa do WhatsApp, um lead de portal ou um anúncio e o app preenche o cliente.
+// Tudo é lido no próprio aparelho (sem IA, sem custo). O corretor revisa e salva.
+import { icon } from '../lib/icons.js';
+import { esc, fmtTelefone, phone } from '../lib/util.js';
+import { lerLead } from '../lib/captura.js';
+import { abrirCliente } from '../lib/formularios.js';
+import { toast, erro } from '../lib/ui.js';
+
+export async function render(root, ctx) {
+  ctx.appbar({ titulo: 'Colar conversa', sub: 'O app lê e preenche o cliente' });
+  let lancs = [];
+  try { lancs = await ctx.api.listarLancamentos(); } catch { /* opcional */ }
+  if (!ctx.vivo()) return;
+
+  let inicial = String(ctx.query.texto || '').slice(0, 20000);
+  try { // texto vindo do "Compartilhar" do celular (guardado só na sessão, fora da URL)
+    const comp = sessionStorage.getItem('cc-compartilhado');
+    if (comp) { inicial = inicial || comp; sessionStorage.removeItem('cc-compartilhado'); }
+  } catch { /* sem storage */ }
+  root.innerHTML = `
+    <div class="notice notice-info">${icon('whatsapp')}<div class="notice-body">
+      <p class="notice-title">Cole e pronto</p>
+      <p class="notice-text">Cole aqui a conversa do WhatsApp (em Mais opções do chat, "Exportar conversa"), um lead do portal ou qualquer mensagem do cliente. O app acha nome, telefone, bairro, quartos, valor, FGTS e renda. Você confere antes de salvar.</p>
+    </div></div>
+    <div class="field">
+      <label class="field-label" for="cap-txt">Texto do cliente</label>
+      <textarea id="cap-txt" class="textarea captura-txt" rows="9" data-txt placeholder="Cole aqui…">${esc(inicial)}</textarea>
+    </div>
+    <div class="row wrap">
+      <button type="button" class="btn btn-primary btn-lg grow" data-ler>${icon('check', { size: 18 })}Ler e preencher</button>
+      <button type="button" class="btn btn-ghost" data-colar>${icon('copy', { size: 18 })}Colar do celular</button>
+    </div>
+    <div data-achou></div>
+    <p class="text-sm muted">Nada sai do seu aparelho. O cliente entra sem autorização: antes de oferecer imóvel, peça permissão.</p>`;
+
+  const txt = root.querySelector('[data-txt]');
+  const achou = root.querySelector('[data-achou]');
+
+  const ler = () => {
+    const t = txt.value.trim();
+    if (t.length < 5) { toast('Cole um texto primeiro', 'alerta'); txt.focus(); return; }
+    const { campos, achados, mensagens, desconhecido } = lerLead(t, { corretor: ctx.corretor, lancamentos: lancs });
+    if (!campos.telefone && !campos.nome) {
+      achou.innerHTML = `<div class="notice notice-alerta">${icon('alerta')}<div class="notice-body"><p class="notice-title">Não achei nome nem telefone</p><p class="notice-text">Você ainda pode salvar e preencher na mão.</p><div class="notice-actions"><button type="button" class="btn btn-sm" data-abrir>Abrir cadastro</button></div></div></div>`;
+    } else {
+      const chips = achados.map((a) => `<span class="chip chip-sucesso">${icon('check', { size: 14 })}${esc(a)}</span>`).join('');
+      const resumo = [
+        campos.nome && `<strong>${esc(campos.nome)}</strong>`,
+        campos.telefone && esc(fmtTelefone(campos.telefone)),
+        campos.regiao && esc(campos.regiao),
+        campos.quartos && `${campos.quartos} dorm.`,
+        campos.faixa_valor && esc(campos.faixa_valor),
+      ].filter(Boolean).join(' · ');
+      achou.innerHTML = `<div class="card stack-sm captura-achou">
+        <p class="card-title">Encontrei${mensagens ? ` (em ${mensagens} mensagens)` : ''}</p>
+        <div class="captura-chips">${chips}</div>
+        <p class="text-sm">${resumo}</p>
+        ${desconhecido ? '<p class="text-sm muted">Não deu para saber quem é o cliente na conversa, então deixei nome e telefone para você preencher.</p>' : ''}
+        <button type="button" class="btn btn-primary" data-abrir>${icon('user-plus', { size: 18 })}Revisar e salvar</button>
+      </div>`;
+    }
+    achou.dataset.campos = JSON.stringify(campos);
+    achou.querySelector('[data-abrir]')?.focus();
+  };
+
+  root.addEventListener('click', async (e) => {
+    if (e.target.closest('[data-ler]')) { ler(); return; }
+    if (e.target.closest('[data-colar]')) {
+      try { const t = await navigator.clipboard.readText(); if (t) { txt.value = t; ler(); } else toast('A área de transferência está vazia', 'alerta'); }
+      catch { toast('Não deu para colar sozinho. Segure no campo e toque em Colar.', 'alerta'); }
+      return;
+    }
+    if (e.target.closest('[data-abrir]')) {
+      let campos = {};
+      try { campos = JSON.parse(achou.dataset.campos || '{}'); } catch { /* vazio */ }
+      try {
+        // mesmo telefone já no CRM: abre a ficha em vez de duplicar (e respeita quem pediu para não ser contatado)
+        const tel = phone(campos.telefone);
+        const existente = tel ? (await ctx.api.listarClientes()).find((c) => phone(c.telefone) === tel) : null;
+        if (existente) {
+          if (existente.etapa === 'nao_contatar') { toast(`${existente.nome} pediu para não ser contatado. Nada foi criado.`, 'alerta'); return; }
+          toast(`${existente.nome} já está no CRM`, 'sucesso');
+          location.hash = `#/clientes/${existente.id}`;
+          return;
+        }
+        await abrirCliente(ctx, { cliente: campos, aoSalvar: (c) => { location.hash = `#/clientes/${c.id}`; } });
+      } catch (err) { erro(err); }
+    }
+  });
+  if (inicial) ler();
+}

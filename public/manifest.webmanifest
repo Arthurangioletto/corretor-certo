@@ -38,6 +38,18 @@
       "description": "Buscar e abrir a ficha de um cliente",
       "url": "/#/clientes",
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Colar conversa",
+      "short_name": "Colar",
+      "description": "Cole o WhatsApp do cliente e crie o cadastro",
+      "url": "/#/captura",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
-  ]
+  ],
+  "share_target": {
+    "action": "/",
+    "method": "GET",
+    "params": { "title": "title", "text": "text", "url": "url" }
+  }
 }

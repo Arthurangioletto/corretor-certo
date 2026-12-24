@@ -2,10 +2,49 @@
 import { icon } from '../lib/icons.js';
 import { esc, diaChave, diasEntre, fmtData, fmtHora, fmtDataLonga, saudacao, primeiroNome, toqueTexto, STATUS_VISITA } from '../lib/util.js';
 import { mensagemPara, linkPara, filtrarFila } from '../lib/mensagens.js';
-import { avatar, skeletons, vazio, erro, toast } from '../lib/ui.js';
+import { avatar, skeletons, vazio, erro, toast, abrirSheet } from '../lib/ui.js';
 import { ligarWhatsApp, abrirVisita, abrirPosVisita } from '../lib/formularios.js';
 
 const ATIVAS = new Set(['novo', 'qualificado', 'visita', 'proposta']);
+const ETAPA_CURTA = { novo: 'Novo', qualificado: 'Qualificado', visita: 'Visita', proposta: 'Proposta' };
+
+/** Por que este cliente está na lista de hoje: uma frase curta e objetiva. */
+export function motivoHoje(c, agora = new Date()) {
+  if (c.resumo_robo && !c.tentativas) return 'O robô já conversou. Responda primeiro.';
+  if (!c.autorizou) return 'Falta a autorização dele para mandar mensagens.';
+  if (c.proximo_followup) {
+    const atraso = diasEntre(c.proximo_followup, agora);
+    if (atraso >= 2) return `Retorno atrasado há ${atraso} dias.`;
+    if (atraso === 1) return 'Retorno era para ontem.';
+  }
+  if (c.etapa === 'proposta') return 'Proposta em aberto. Não deixe esfriar.';
+  if (c.etapa === 'visita') return 'Visitou ou vai visitar. Pergunte como foi.';
+  if (c.ultimo_contato) {
+    const d = diasEntre(c.ultimo_contato, agora);
+    if (d >= 1) return d === 1 ? 'Último contato foi ontem.' : `Último contato há ${d} dias.`;
+  }
+  return 'Retorno marcado para hoje.';
+}
+
+/** Clientes ativos que estão esfriando e não aparecem em "Chamar hoje": sem próximo passo ou sem contato há 7 dias. */
+export function precisaAtencao(clientes, agora = new Date(), jaNaFila = new Set()) {
+  return filtrarFila(clientes)
+    .filter((c) => ATIVAS.has(c.etapa) && !jaNaFila.has(c.id))
+    .map((c) => {
+      const ref = c.ultimo_contato || c.criado_em;
+      const parado = ref ? diasEntre(ref, agora) : 0;
+      if (!c.proximo_followup) {
+        // acabou de pedir autorização ou de conversar: está esperando resposta, não esfriando
+        if (c.ultimo_contato && parado < 3) return null;
+        const motivo = !c.autorizou && c.ultimo_contato ? `Pediu autorização há ${parado} dias e não respondeu.` : 'Sem próximo passo marcado.';
+        return { c, motivo, peso: 2 + parado };
+      }
+      if (parado >= 7) return { c, motivo: `Sem contato há ${parado} dias.`, peso: parado };
+      return null;
+    })
+    .filter(Boolean)
+    .sort((a, b) => b.peso - a.peso);
+}
 
 /** Quem chamar hoje: novos do robô primeiro, depois follow-ups vencidos (mais antigos antes). */
 export function filaHoje(clientes, agora = new Date()) {
@@ -52,7 +91,7 @@ function cardChamar(c, corretor) {
   const href = linkPara(c, 'followup', { corretor });
   const robo = c.resumo_robo && !c.tentativas;
   const meta = [
-    `<span class="chip" data-etapa="${esc(c.etapa)}">${esc({ novo: 'Novo', qualificado: 'Qualificado', visita: 'Visita', proposta: 'Proposta' }[c.etapa])}</span>`,
+    `<span class="chip" data-etapa="${esc(c.etapa)}">${esc(ETAPA_CURTA[c.etapa])}</span>`,
     robo ? `<span class="chip chip-info">${icon('bot', { size: 14 })}Robô</span>` : '',
     !c.autorizou ? '<span class="chip chip-alerta">Pedir autorização</span>' : robo ? '' : `<span>${esc(toqueTexto(c.tentativas, { curto: true }))}</span>`,
     c.regiao ? `<span>${esc(c.regiao)}</span>` : '',
@@ -62,7 +101,9 @@ function cardChamar(c, corretor) {
     <div class="grow">
       <a class="cliente-nome cliente-link" href="#/clientes/${esc(c.id)}">${esc(c.nome)}</a>
       <div class="cliente-meta">${meta}</div>
+      <p class="chamar-motivo">${icon('clock', { size: 14 })}${esc(motivoHoje(c))}</p>
       <p class="cliente-msg">${esc(msg)}</p>
+      <button type="button" class="btn btn-ghost btn-sm chamar-adiar" data-adiar>${icon('clock', { size: 16 })}Adiar</button>
     </div>
     ${href ? `<a class="btn-icon btn-wa" href="${esc(href)}" target="_blank" rel="noopener" data-wa-cliente="${esc(c.id)}" data-wa-tipo="${tipo}" aria-label="Enviar no WhatsApp para ${esc(c.nome)}">${icon('whatsapp')}</a>` : ''}
   </div>`;
@@ -83,6 +124,11 @@ export async function render(root, ctx) {
       <div><p class="hero-greet">${saudacao(agora)}${nome ? `, ${esc(nome)}` : ''}</p><p class="hero-sub">Carregando seu dia…</p></div>
       <div class="hero-stats">${'<span class="stat"><span class="stat-num">–</span><span class="stat-label">&nbsp;</span></span>'.repeat(3)}</div>
     </section>
+    <a class="card atalho atalho-destaque" href="#/captura">
+      <span class="atalho-icone">${icon('user-plus')}</span>
+      <span class="grow"><strong class="atalho-titulo">Colar conversa</strong><span class="card-sub">Cole o WhatsApp do cliente e o app cria o cadastro sozinho</span></span>
+      ${icon('chevron-right', { size: 18 })}
+    </a>
     <a class="card atalho atalho-destaque" href="#/lote">
       <span class="atalho-icone">${icon('send')}</span>
       <span class="grow"><strong class="atalho-titulo">Mensagem em lote</strong><span class="card-sub">Escreva uma vez e mande para vários clientes, com um toque cada</span></span>
@@ -100,6 +146,11 @@ export async function render(root, ctx) {
     <section class="section" aria-labelledby="h-chamar">
       <div class="section-head"><h2 class="section-title" id="h-chamar">Chamar hoje</h2><a class="section-link" href="#/clientes">Ver todos</a></div>
       <div class="card-grid" data-chamar>${skeletons(3)}</div>
+    </section>
+    <section class="section" data-sec-atencao hidden aria-labelledby="h-atencao">
+      <div class="section-head"><h2 class="section-title" id="h-atencao">Esfriando</h2></div>
+      <p class="text-sm muted">Clientes ativos sem próximo passo ou sem contato há uma semana.</p>
+      <div class="card-grid" data-atencao></div>
     </section>
     <div data-aviso></div>
     <div data-atalho></div>`;
@@ -164,7 +215,18 @@ export async function render(root, ctx) {
     const cEl = root.querySelector('[data-chamar]');
     cEl.innerHTML = fila.length
       ? fila.map((c) => cardChamar(c, ctx.corretor)).join('')
-      : vazio({ icone: 'check-circle', titulo: 'Tudo em dia', texto: 'Ninguém para chamar agora. Que tal reativar clientes antigos?', acao: `<a class="btn btn-primary" href="#/reativacao">${icon('reativacao', { size: 18 })}Abrir reativação</a>` });
+      : vazio({ icone: 'check-circle', titulo: 'Dia limpo', texto: 'Ninguém para chamar agora. Bom momento para reativar clientes antigos ou colar uma conversa nova.', acao: `<a class="btn btn-primary" href="#/reativacao">${icon('reativacao', { size: 18 })}Abrir reativação</a>` });
+
+    const na = precisaAtencao(clientes, agora, new Set(fila.map((c) => c.id)));
+    root.querySelector('[data-sec-atencao]').hidden = !na.length;
+    root.querySelector('[data-atencao]').innerHTML = na.slice(0, 6).map(({ c, motivo }) => `
+      <a class="card card-cliente" href="#/clientes/${esc(c.id)}">
+        ${avatar(c.nome)}
+        <div class="grow"><span class="cliente-nome">${esc(c.nome)}</span>
+          <div class="cliente-meta"><span class="chip" data-etapa="${esc(c.etapa)}">${esc(ETAPA_CURTA[c.etapa])}</span></div>
+          <p class="chamar-motivo">${icon('alerta', { size: 14 })}${esc(motivo)}</p></div>
+        ${icon('chevron-right', { size: 18 })}
+      </a>`).join('') + (na.length > 6 ? `<p class="text-sm muted">e mais ${na.length - 6} em <a href="#/funil">Funil</a>.</p>` : '');
 
     root.querySelector('[data-atalho]').innerHTML = frios ? `
       <a class="card atalho" href="#/reativacao">
@@ -175,6 +237,30 @@ export async function render(root, ctx) {
   };
   desenhar();
 
+  // Adiar: empurra o próximo retorno (amanhã 9h, 3 dias ou 1 semana) com desfazer.
+  function adiar(id) {
+    const c = clientes.find((x) => x.id === id);
+    if (!c) return;
+    const opcoes = [['Amanhã de manhã', 1], ['Em 3 dias', 3], ['Em 1 semana', 7]];
+    const corpo = `<div class="etapas-lista" role="list">${opcoes.map(([t, d]) => `<button type="button" class="etapa-opcao" data-dias="${d}"><span class="etapa-bola"></span><span class="grow">${t}</span></button>`).join('')}</div>`;
+    const { dialog, fechar } = abrirSheet(corpo, { titulo: `Adiar · ${c.nome}` });
+    dialog.addEventListener('click', async (e) => {
+      const o = e.target.closest('[data-dias]');
+      if (!o) return;
+      fechar();
+      const antes = c.proximo_followup || null;
+      const dt = new Date(`${diaChave(new Date(Date.now() + Number(o.dataset.dias) * 864e5))}T09:00:00-03:00`);
+      try {
+        await ctx.api.salvarCliente({ id: c.id, proximo_followup: dt.toISOString() });
+        c.proximo_followup = dt.toISOString();
+        desenhar(); ctx.indicadores?.();
+        toast(`${c.nome.split(' ')[0]} volta ${o.dataset.dias === '1' ? 'amanhã' : `em ${o.dataset.dias} dias`}`, 'sucesso', {
+          desfazer: async () => { await ctx.api.salvarCliente({ id: c.id, proximo_followup: antes }); c.proximo_followup = antes; if (ctx.vivo()) desenhar(); },
+        });
+      } catch (err) { erro(err); }
+    });
+  }
+
   ligarWhatsApp(root, ctx, {
     aoRegistrar: async (id) => {
       try { const c = await ctx.api.obterCliente(id); const i = clientes.findIndex((x) => x.id === id); if (i >= 0) clientes[i] = c; } catch { /* */ }
@@ -183,6 +269,8 @@ export async function render(root, ctx) {
   });
   root.addEventListener('click', async (e) => {
     if (e.target.closest('[data-agendar]')) { abrirVisita(ctx, { aoSalvar: () => ctx.rerender() }); return; }
+    const ad = e.target.closest('[data-adiar]');
+    if (ad) { adiar(ad.closest('[data-cliente]')?.dataset.cliente); return; }
     const b = e.target.closest('[data-status]');
     if (!b) return;
     const card = b.closest('[data-visita]');
