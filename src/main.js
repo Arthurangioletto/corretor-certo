@@ -15,6 +15,9 @@ import * as telaFicha from './screens/ficha.js';
 import * as telaReativacao from './screens/reativacao.js';
 import * as telaLote from './screens/lote.js';
 import * as telaCaptura from './screens/captura.js';
+import * as telaPainel from './screens/painel.js';
+import * as telaSimulador from './screens/simulador.js';
+import { leadsNovos, ehLeadAutomatico, maiorCriadoEm } from './lib/leads.js';
 import * as telaLancamentos from './screens/lancamentos.js';
 import * as telaMais from './screens/mais.js';
 import * as telaConta from './screens/conta.js';
@@ -66,6 +69,8 @@ const ROTAS = {
   reativacao: { tela: telaReativacao, tab: 'reativacao', mais: true },
   lote: { tela: telaLote, tab: 'lote', mais: true },
   captura: { tela: telaCaptura, tab: 'captura', mais: true },
+  painel: { tela: telaPainel, tab: 'painel', mais: true },
+  simulador: { tela: telaSimulador, tab: 'simulador', mais: true },
   lancamentos: { tela: telaLancamentos, tab: 'lancamentos', mais: true },
   mais: { tela: telaMais, tab: 'mais', mais: true },
   conta: { tela: telaConta, tab: 'conta', mais: true },
@@ -99,6 +104,7 @@ function montarShell() {
       ${tab('agenda', 'agenda', 'Agenda')}
       ${tab('clientes', 'clientes', 'Clientes')}
       ${tab('mais', 'more', 'Mais', 'tab-mobile')}
+      ${tab('painel', 'chart', 'Meu mês', 'tab-desktop')}
       ${tab('captura', 'user-plus', 'Colar conversa', 'tab-desktop')}
       ${tab('lote', 'send', 'Mensagem em lote', 'tab-desktop')}
       ${tab('reativacao', 'reativacao', 'Reativação', 'tab-desktop')}
@@ -260,6 +266,37 @@ function iniciarLogado() {
 window.addEventListener('hashchange', rotear);
 window.addEventListener('scroll', () => { shell?.appbar.classList.toggle('is-scrolled', window.scrollY > 4); }, { passive: true });
 setInterval(() => { if (shell) atualizarIndicadores(); }, 5 * 60e3);
+
+/** Vigia de lead novo: a cada minuto (com o app aberto) avisa quando chega um lead automático que ninguém respondeu. */
+const CHAVE_LEAD_VISTO = 'cc-lead-visto';
+let vigiaEmVoo = false;
+async function vigiarLeads() {
+  if (!shell || api.emDemo() || vigiaEmVoo) return;
+  const notificacoes = 'Notification' in window && Notification.permission === 'granted';
+  if (document.hidden && !notificacoes) return;
+  vigiaEmVoo = true;
+  try {
+    const clientes = await api.listarClientes();
+    const marca = maiorCriadoEm(clientes); // relógio do servidor, não o do aparelho
+    const antes = localStorage.getItem(CHAVE_LEAD_VISTO);
+    if (marca && (!antes || marca > antes)) localStorage.setItem(CHAVE_LEAD_VISTO, marca);
+    if (!antes) return; // primeira vez: só marca a base, sem avisar por tudo que já existe
+    const novos = leadsNovos(clientes, antes).filter(ehLeadAutomatico);
+    if (!novos.length) return;
+    const texto = novos.length === 1 ? `Novo lead: ${novos[0].nome}. Responda em até 5 min.` : `${novos.length} leads novos esperando resposta.`;
+    toast(texto, 'sucesso', { duracao: 9000 });
+    try { navigator.vibrate?.([200, 100, 200]); } catch { /* sem vibração */ }
+    if (document.hidden) {
+      document.title = '● Novo lead esperando resposta';
+      // sem o nome na notificação: ela aparece na tela bloqueada
+      if (notificacoes) new Notification('Corretor Certo', { body: novos.length === 1 ? 'Novo lead esperando resposta.' : `${novos.length} leads novos esperando resposta.`, tag: 'cc-lead' });
+    } else if (lerHash().nome === 'hoje' && !document.querySelector('dialog[open]')) {
+      rotear(); // não recarrega com um formulário aberto
+    }
+  } catch { /* offline: tenta no próximo minuto */ } finally { vigiaEmVoo = false; }
+}
+setInterval(vigiarLeads, 60e3);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { document.title = 'Corretor Certo'; vigiarLeads(); } });
 
 (async function iniciar() {
   try {

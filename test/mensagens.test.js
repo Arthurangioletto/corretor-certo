@@ -115,3 +115,34 @@ describe('quebras de linha no lote', () => {
     expect(mensagemLote(c, 'Oi {nome}!\n\nNovidade.', { corretor })).toBe('Oi Ana!\n\nNovidade.');
   });
 });
+
+import { mensagemFicha } from '../src/lib/mensagens.js';
+describe('ficha do lançamento', () => {
+  const agora = new Date('2026-12-24T12:00:00-03:00');
+  const cli = { id: 'x', nome: 'Maria Souza', etapa: 'qualificado', autorizou: true, telefone: '11987654321' };
+  const lanc = { nome: 'Vivaz Mooca', bairro: 'Mooca', preco_a_partir: 320000, entrega: 'Jun/2028', tipologias: '1 e 2 dorms', link_tabela: 'https://x/tabela', link_book: 'https://x/book', tabela_validade: '2026-12-31' };
+  it('inclui plantas, entrega, preço, tabela e book quando a tabela está válida', () => {
+    const m = mensagemFicha(cli, lanc, { corretor, agora });
+    expect(m).toMatch(/Oi, Maria!/);
+    expect(m).toMatch(/Vivaz Mooca, em Mooca/);
+    expect(m).toMatch(/A partir de R\$\s?320\.000/);
+    expect(m).toMatch(/Tabela: https:\/\/x\/tabela/);
+    expect(m).toMatch(/Book: https:\/\/x\/book/);
+  });
+  it('tabela vencida: sem preço e sem link da tabela', () => {
+    const m = mensagemFicha(cli, { ...lanc, tabela_validade: '2026-12-20' }, { corretor, agora });
+    expect(m).not.toMatch(/R\$/);
+    expect(m).not.toMatch(/Tabela:/);
+    expect(m).toMatch(/Book:/);
+  });
+  it('quem não autorizou recebe só o pedido de permissão; não contatar não recebe nada', () => {
+    const m = mensagemFicha({ ...cli, autorizou: false }, lanc, { corretor, agora });
+    expect(m).not.toMatch(/Tabela|Book|R\$/);
+    expect(m).toMatch(/Posso te mandar/);
+    expect(mensagemFicha({ ...cli, etapa: 'nao_contatar' }, lanc, { corretor, agora })).toBeNull();
+  });
+  it('não inventa campo ausente', () => {
+    const m = mensagemFicha(cli, { nome: 'X', bairro: '' }, { corretor, agora });
+    expect(m).not.toMatch(/undefined|null|Entrega|Plantas|A partir/);
+  });
+});

@@ -3,6 +3,8 @@ import { icon } from '../lib/icons.js';
 import { esc, norm, ETAPAS, ETAPA_NOME, PROXIMA_ETAPA, fmtRelativo, toqueTexto } from '../lib/util.js';
 import { skeletons, vazio } from '../lib/ui.js';
 import { abrirEtapas, abrirCliente, mudarEtapaComDesfazer } from '../lib/formularios.js';
+import { FIN_NOME, negocioDe } from '../lib/negocio.js';
+import { esperaLead } from '../lib/leads.js';
 
 const COLUNAS = ETAPAS.filter((e) => e.id !== 'nao_contatar');
 const VAZIO = { novo: 'Nenhum lead novo', qualificado: 'Ninguém qualificado', visita: 'Nenhuma visita em vista', proposta: 'Nenhuma proposta', vendido: 'Nenhuma venda ainda', perdido: 'Nenhum perdido', frio: 'Nenhum cliente frio' };
@@ -11,6 +13,8 @@ function cardKanban(c) {
   const prox = PROXIMA_ETAPA[c.etapa];
   const meta = [
     c.resumo_robo && !c.tentativas ? `<span class="chip chip-info">${icon('bot', { size: 14 })}Robô</span>` : '',
+    (() => { const e = esperaLead(c); return e ? `<span class="chip chip-espera${e.urgente ? ' is-urgente' : ''}">${icon('clock', { size: 14 })}${esc(e.texto)}</span>` : ''; })(),
+    negocioDe(c).fin ? `<span class="chip">${esc(FIN_NOME[negocioDe(c).fin])}</span>` : '',
     !c.autorizou ? '<span class="chip chip-alerta">Sem autorização</span>' : '',
     c.regiao ? `<span>${esc(c.regiao)}</span>` : '',
     ['novo', 'qualificado', 'visita', 'proposta'].includes(c.etapa) ? `<span>${esc(toqueTexto(c.tentativas, { curto: true }))}</span>` : c.ultimo_contato ? `<span>${esc(fmtRelativo(c.ultimo_contato))}</span>` : '',

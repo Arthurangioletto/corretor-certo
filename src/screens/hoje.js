@@ -1,9 +1,11 @@
 // Hoje: resumo do dia, visitas de hoje e quem chamar agora (um toque abre o WhatsApp).
 import { icon } from '../lib/icons.js';
-import { esc, diaChave, diasEntre, fmtData, fmtHora, fmtDataLonga, saudacao, primeiroNome, toqueTexto, STATUS_VISITA } from '../lib/util.js';
+import { esc, fmtMoeda, diaChave, diasEntre, fmtData, fmtHora, fmtDataLonga, saudacao, primeiroNome, toqueTexto, STATUS_VISITA } from '../lib/util.js';
 import { mensagemPara, linkPara, filtrarFila } from '../lib/mensagens.js';
 import { avatar, skeletons, vazio, erro, toast, abrirSheet } from '../lib/ui.js';
 import { ligarWhatsApp, abrirVisita, abrirPosVisita } from '../lib/formularios.js';
+import { esperaLead } from '../lib/leads.js';
+import { resumoMes, ymDe } from '../lib/negocio.js';
 
 const ATIVAS = new Set(['novo', 'qualificado', 'visita', 'proposta']);
 const ETAPA_CURTA = { novo: 'Novo', qualificado: 'Qualificado', visita: 'Visita', proposta: 'Proposta' };
@@ -93,6 +95,7 @@ function cardChamar(c, corretor) {
   const meta = [
     `<span class="chip" data-etapa="${esc(c.etapa)}">${esc(ETAPA_CURTA[c.etapa])}</span>`,
     robo ? `<span class="chip chip-info">${icon('bot', { size: 14 })}Robô</span>` : '',
+    (() => { const e = esperaLead(c); return e ? `<span class="chip chip-espera${e.urgente ? ' is-urgente' : ''}">${icon('clock', { size: 14 })}${esc(e.texto)}</span>` : ''; })(),
     !c.autorizou ? '<span class="chip chip-alerta">Pedir autorização</span>' : robo ? '' : `<span>${esc(toqueTexto(c.tentativas, { curto: true }))}</span>`,
     c.regiao ? `<span>${esc(c.regiao)}</span>` : '',
   ].join('');
@@ -153,6 +156,7 @@ export async function render(root, ctx) {
       <div class="card-grid" data-atencao></div>
     </section>
     <div data-aviso></div>
+    <div data-mes></div>
     <div data-atalho></div>`;
 
   let clientes, visitas, atrasadas = [], lancs;
@@ -227,6 +231,15 @@ export async function render(root, ctx) {
           <p class="chamar-motivo">${icon('alerta', { size: 14 })}${esc(motivo)}</p></div>
         ${icon('chevron-right', { size: 18 })}
       </a>`).join('') + (na.length > 6 ? `<p class="text-sm muted">e mais ${na.length - 6} em <a href="#/funil">Funil</a>.</p>` : '');
+
+    const mes = resumoMes(clientes, lancs, ymDe(agora), agora);
+    const dinheiro = mes.fechado + mes.previsto;
+    root.querySelector('[data-mes]').innerHTML = `
+      <a class="card atalho" href="#/painel">
+        <span class="atalho-icone">${icon('chart')}</span>
+        <span class="grow"><strong class="atalho-titulo">Meu mês</strong><span class="card-sub">${dinheiro ? `${esc(fmtMoeda(dinheiro))} de comissão entre fechado e previsto` : 'Preencha valor e financiamento dos negócios e veja sua comissão prevista'}</span></span>
+        ${icon('chevron-right', { size: 18 })}
+      </a>`;
 
     root.querySelector('[data-atalho]').innerHTML = frios ? `
       <a class="card atalho" href="#/reativacao">

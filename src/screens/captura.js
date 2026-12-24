@@ -20,7 +20,7 @@ export async function render(root, ctx) {
   root.innerHTML = `
     <div class="notice notice-info">${icon('whatsapp')}<div class="notice-body">
       <p class="notice-title">Cole e pronto</p>
-      <p class="notice-text">Cole aqui a conversa do WhatsApp (em Mais opções do chat, "Exportar conversa"), um lead do portal ou qualquer mensagem do cliente. O app acha nome, telefone, bairro, quartos, valor, FGTS e renda. Você confere antes de salvar.</p>
+      <p class="notice-text">Cole aqui a conversa do WhatsApp (no menu ⋮ do chat, "Exportar conversa"), um lead do portal ou qualquer mensagem do cliente. O app acha nome, telefone, bairro, quartos, valor, FGTS e renda. Você confere antes de salvar.</p>
     </div></div>
     <div class="field">
       <label class="field-label" for="cap-txt">Texto do cliente</label>
@@ -60,7 +60,8 @@ export async function render(root, ctx) {
       </div>`;
     }
     achou.dataset.campos = JSON.stringify(campos);
-    achou.querySelector('[data-abrir]')?.focus();
+    achou.querySelector('[data-abrir]')?.focus({ preventScroll: true });
+    achou.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
 
   root.addEventListener('click', async (e) => {

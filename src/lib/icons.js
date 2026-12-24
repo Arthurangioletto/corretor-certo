@@ -6,7 +6,7 @@ import {
   X, ChevronRight, ChevronLeft, ChevronDown, ArrowLeft, Clock, MapPin, Bot, Hand, Pause, Play,
   Funnel, SlidersHorizontal, Upload, Download, Trash2, Settings, LogOut, Bell, Sparkles, Star,
   TriangleAlert, Info, ShieldCheck, Link, ExternalLink, Copy, FileText, SquarePen, Ellipsis,
-  Flame, Snowflake, Handshake, Ban, Trophy, Target,
+  Flame, Snowflake, Handshake, Ban, Trophy, Target, ChartColumn, Wallet, FileCheck,
 } from 'lucide';
 
 const ICONS = {
@@ -27,7 +27,7 @@ const ICONS = {
   'alert-triangle': TriangleAlert, alerta: TriangleAlert, info: Info, 'shield-check': ShieldCheck,
   link: Link, 'external-link': ExternalLink, copy: Copy, 'file-text': FileText,
   edit: SquarePen, more: Ellipsis,
-  flame: Flame, snowflake: Snowflake, handshake: Handshake, ban: Ban, trophy: Trophy, target: Target,
+  chart: ChartColumn, wallet: Wallet, 'file-check': FileCheck, flame: Flame, snowflake: Snowflake, handshake: Handshake, ban: Ban, trophy: Trophy, target: Target,
 };
 
 const attrs = (o) => Object.entries(o).map(([k, v]) => `${k}="${v}"`).join(' ');

@@ -139,3 +139,24 @@ export function resumoLote(clientes, ids) {
   for (const c of clientes) { if (!ids.has(c.id) || !podeContatar(c)) continue; if (c.autorizou) oferta++; else pedido++; }
   return { oferta, pedido, total: oferta + pedido };
 }
+
+/**
+ * Ficha do lançamento para mandar ao cliente (só dados cadastrados pelo corretor; nada inventado).
+ * Tabela vencida: não manda preço nem link da tabela. Quem não autorizou recebe só o pedido de permissão.
+ */
+export function mensagemFicha(cliente, lancamento, { corretor, agora = new Date() } = {}) {
+  if (!cliente || !lancamento || !podeContatar(cliente)) return null;
+  if (!cliente.autorizou) return mensagemPara(cliente, 'autorizacao', { corretor });
+  const nome = primeiroNome(cliente.nome) || 'tudo bem';
+  const eu = primeiroNome(corretor?.nome) || 'seu corretor';
+  const creci = corretor?.creci ? ` (CRECI ${corretor.creci})` : '';
+  const vencida = lancamento.tabela_validade && new Date(`${lancamento.tabela_validade}T23:59:59-03:00`) < agora;
+  const linhas = [`Oi, ${nome}! Aqui é ${eu}${creci}. Separei as informações do ${lancamento.nome}${lancamento.bairro ? `, em ${lancamento.bairro}` : ''}:`, ''];
+  if (lancamento.tipologias) linhas.push(`• Plantas: ${lancamento.tipologias}`);
+  if (lancamento.entrega) linhas.push(`• Entrega: ${lancamento.entrega}`);
+  if (lancamento.preco_a_partir && !vencida) linhas.push(`• A partir de ${fmtMoeda(lancamento.preco_a_partir)}, sujeito a confirmação na tabela vigente`);
+  if (lancamento.link_tabela && !vencida) linhas.push(`• Tabela: ${lancamento.link_tabela}`);
+  if (lancamento.link_book) linhas.push(`• Book: ${lancamento.link_book}`);
+  linhas.push('', 'Quer que eu agende uma visita? Se preferir não receber mais mensagens, é só me avisar.');
+  return linhas.join('\n');
+}

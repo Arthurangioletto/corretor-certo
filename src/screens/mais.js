@@ -14,6 +14,8 @@ export async function render(root, ctx) {
       <div class="grow"><p class="card-title">${esc(primeiroNome(ctx.corretor?.nome) || 'Corretor')}</p><p class="card-sub">${ctx.corretor?.creci ? `CRECI ${esc(ctx.corretor.creci)}` : 'Corretor Certo'}${ctx.api.emDemo() ? ' · demonstração' : ''}</p></div>
     </div>
     <div class="list">
+      ${item('#/painel', 'chart', 'Meu mês', 'Comissão prevista, meta e financiamentos')}
+      ${item('#/simulador', 'home', 'Simulador MCMV', 'Faixa do cliente e teto do imóvel')}
       ${item('#/captura', 'user-plus', 'Colar conversa', 'O app lê o WhatsApp e cria o cliente')}
       ${item('#/lote', 'send', 'Mensagem em lote', 'Uma mensagem para vários clientes')}
       ${item('#/reativacao', 'reativacao', 'Reativação', 'Chame clientes frios, um por um')}

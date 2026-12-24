@@ -28,7 +28,7 @@ const chama = (nome) => async (...args) => (await impl())[nome](...args);
 
 // Colunas que o app pode gravar em clientes (resumo_robo, robo_pausado, kapso_conversa_id: só o servidor).
 const COLS_CLIENTE = ['nome', 'telefone', 'origem', 'objetivo', 'regiao', 'faixa_valor', 'quartos', 'fgts', 'etapa', 'autorizou',
-  'consentimento_em', 'consentimento_origem', 'consentimento_texto', 'tentativas', 'ultimo_contato', 'proximo_followup', 'lancamento_id', 'observacoes', 'documentos'];
+  'consentimento_em', 'consentimento_origem', 'consentimento_texto', 'tentativas', 'ultimo_contato', 'proximo_followup', 'lancamento_id', 'observacoes', 'documentos', 'negocio'];
 const COLS_CONSENT = ['consentimento_em', 'consentimento_origem', 'consentimento_texto'];
 const COLS_VISITA = ['cliente_id', 'lancamento_id', 'quando', 'local', 'status', 'observacao'];
 const COLS_LANC = ['nome', 'construtora', 'bairro', 'preco_a_partir', 'entrega', 'tipologias', 'detalhes', 'link_arquivos', 'link_tabela', 'tabela_validade', 'link_book', 'contato_parceria', 'comissao', 'ativo'];

@@ -37,6 +37,12 @@ export async function render(root, ctx) {
       <div><button type="submit" class="btn btn-primary">${icon('check', { size: 18 })}Salvar senha</button></div>
     </form>`}
 
+    ${'Notification' in window ? `<section class="card stack-sm" aria-labelledby="h-notif">
+      <h2 class="card-title" id="h-notif">Aviso de lead neste aparelho</h2>
+      <p class="text-sm muted">Com o app aberto (mesmo em segundo plano), o celular avisa quando chega um lead novo. Responder em até 5 minutos faz diferença.</p>
+      <div data-notif></div>
+    </section>` : ''}
+
     <section class="card stack-sm" aria-labelledby="h-tema">
       <h2 class="card-title" id="h-tema">Tema</h2>
       <div class="segmented" role="group" aria-label="Tema">
@@ -92,7 +98,17 @@ export async function render(root, ctx) {
     pref[k] = e.target.checked;
     try { const novo = await ctx.api.salvarCorretor({ avisos_pref: { ...pref } }); ctx.setCorretor(novo); toast('Preferência salva', 'sucesso'); } catch (err) { e.target.checked = !e.target.checked; pref[k] = e.target.checked; erro(err); }
   });
+  const pintarNotif = () => {
+    const el = root.querySelector('[data-notif]');
+    if (!el) return;
+    const p = Notification.permission;
+    el.innerHTML = p === 'granted' ? `<span class="chip chip-sucesso">${icon('check', { size: 14 })}Ativado</span>`
+      : p === 'denied' ? '<p class="text-sm">Bloqueado no navegador. Libere nas configurações do site para ativar.</p>'
+      : `<button type="button" class="btn" data-ativar-notif>${icon('bell', { size: 18 })}Ativar avisos</button>`;
+  };
+  pintarNotif();
   root.addEventListener('click', async (e) => {
+    if (e.target.closest('[data-ativar-notif]')) { try { await Notification.requestPermission(); } catch { /* */ } pintarNotif(); return; }
     const t = e.target.closest('[data-tema]');
     if (t) {
       ctx.tema.aplicar(t.dataset.tema);

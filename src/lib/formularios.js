@@ -172,7 +172,7 @@ export function ligarWhatsApp(root, ctx, { aoRegistrar, tipoPadrao = 'followup' 
     try {
       const antes = await ctx.api.registrarContato(id, { tipo });
       aoRegistrar?.(id, tipo);
-      toast('Registrado', 'sucesso', {
+      toast('Contato registrado', 'sucesso', {
         desfazer: async () => { await ctx.api.desfazerContato(id, antes); aoRegistrar?.(id, 'desfeito'); },
       });
     } catch (err) { erro(err); }

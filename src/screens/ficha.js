@@ -1,8 +1,9 @@
 // Ficha do cliente (#/clientes/:id): ações, robô, cadência, dados, LGPD, histórico.
 import { icon } from '../lib/icons.js';
 import { esc, fmtTelefone, fmtData, fmtRelativo, fmtHora, fmtMoeda, parseValor, phone, waLink, CADENCIA, ETAPA_NOME, PROXIMA_ETAPA, STATUS_VISITA } from '../lib/util.js';
-import { linkPara } from '../lib/mensagens.js';
-import { avatar, erro, toast, confirmar, skeletons } from '../lib/ui.js';
+import { linkPara, mensagemFicha } from '../lib/mensagens.js';
+import { FIN_ETAPAS, negocioDe, comissaoDe, parsePct, lerReais } from '../lib/negocio.js';
+import { avatar, erro, toast, confirmar, skeletons, abrirSheet } from '../lib/ui.js';
 import { abrirCliente, abrirVisita, abrirEtapas, abrirAutorizacao, ligarWhatsApp, mudarEtapaComDesfazer } from '../lib/formularios.js';
 import { tipoMensagem } from './clientes.js';
 import { docDe, resumoDocumentos, mensagemDocumentos, podeCobrarDocumentos, PERFIS } from '../lib/documentos.js';
@@ -44,6 +45,7 @@ export async function render(root, ctx) {
     if (ctx.vivo()) desenhar();
   };
 
+  let docsAberto = false;
   const desenhar = () => {
     ctx.appbar({
       titulo: 'Cliente', sub: c.origem ? `Origem: ${c.origem}` : '', voltar: '#/clientes',
@@ -74,8 +76,9 @@ export async function render(root, ctx) {
       <div class="ficha-acoes">
         ${wa ? `<a class="btn btn-wa btn-lg" href="${esc(wa)}" target="_blank" rel="noopener" data-wa-cliente="${esc(c.id)}" data-wa-tipo="${tipo}">${icon('whatsapp')}${tipo === 'autorizacao' ? 'Pedir autorização' : 'Enviar no WhatsApp'}</a>` : ''}
         ${tel && !nao ? `<a class="btn" href="tel:+${tel}">${icon('phone', { size: 18 })}Ligar</a>` : ''}
+        ${!nao && c.autorizou && lancs.length ? `<button type="button" class="btn" data-lancamento>${icon('lancamentos', { size: 18 })}Lançamento</button>` : ''}
         ${!nao ? `<button type="button" class="btn" data-agendar>${icon('calendar-plus', { size: 18 })}Agendar</button>` : ''}
-        ${prox && !nao ? `<button type="button" class="btn" data-avancar="${prox}" aria-label="Avançar para ${esc(ETAPA_NOME[prox])}">${icon('chevron-right', { size: 18 })}Ir p/ ${esc(ETAPA_NOME[prox])}</button>` : ''}
+        ${prox && !nao ? `<button type="button" class="btn" data-avancar="${prox}" aria-label="Avançar para ${esc(ETAPA_NOME[prox])}">${icon('chevron-right', { size: 18 })}Para ${esc(ETAPA_NOME[prox])}</button>` : ''}
         <button type="button" class="btn" data-etapas>${icon('funil', { size: 18 })}Etapa</button>
       </div>
 
@@ -119,14 +122,29 @@ export async function render(root, ctx) {
         </section>
       </div>
 
+      ${['qualificado', 'visita', 'proposta', 'vendido'].includes(c.etapa) ? (() => {
+        const n = negocioDe(c);
+        const com = comissaoDe(c, lanc);
+        return `<section class="card stack-sm" aria-labelledby="h-neg">
+          <div class="row-between"><h3 class="card-title" id="h-neg">Negócio e financiamento</h3><button type="button" class="btn btn-ghost btn-sm" data-negocio>${icon('edit', { size: 16 })}Valores</button></div>
+          <div class="fin-etapas" role="group" aria-label="Etapa do financiamento">${FIN_ETAPAS.map((e) => `<button type="button" class="chip" data-fin="${e.id}" aria-pressed="${n.fin === e.id}">${esc(e.nome)}</button>`).join('')}</div>
+          <dl class="kv">
+            <div><dt>Valor do imóvel</dt><dd>${esc(n.valor ? fmtMoeda(n.valor) : '—')}</dd></div>
+            <div><dt>Sua comissão</dt><dd>${esc(com ? fmtMoeda(com) : '—')}</dd></div>
+            <div><dt>Previsão</dt><dd>${esc(n.previsao ? new Date(`${n.previsao}-15T12:00:00-03:00`).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }) : '—')}</dd></div>
+          </dl>
+          <p class="text-xs muted">Anotação sua. A aprovação do crédito depende da análise da Caixa.</p>
+        </section>`;
+      })() : ''}
+
       ${nao ? '' : (() => {
         const doc = docDe(c);
         const r = resumoDocumentos(doc, { fgts: !!c.fgts });
         const pct = Math.round((r.recebidos / r.total) * 100);
         const msgDoc = mensagemDocumentos(c, doc, { corretor: ctx.corretor });
         const linkDoc = podeCobrarDocumentos(c, doc) ? waLink(c.telefone, msgDoc) : null;
-        return `<section class="card stack-sm" aria-labelledby="h-docs">
-          <div class="row-between"><h3 class="card-title" id="h-docs">Documentos do financiamento</h3><span class="chip ${r.faltam.length ? '' : 'chip-sucesso'}">${r.recebidos} de ${r.total}</span></div>
+        return `<details class="card stack-sm docs-acordeao" data-docs ${docsAberto ? 'open' : ''}>
+          <summary class="row-between"><h3 class="card-title" id="h-docs">Documentos do financiamento</h3><span class="chip ${r.faltam.length ? '' : 'chip-sucesso'}">${r.recebidos} de ${r.total}</span></summary>
           <div class="docs-barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Documentos recebidos"><span style="width:${pct}%"></span></div>
           <div class="stack-sm">
             <div class="field"><label class="field-label" for="doc-perfil">Perfil de renda</label>
@@ -139,7 +157,7 @@ export async function render(root, ctx) {
             : !r.faltam.length ? '<p class="text-sm">Tudo recebido. A aprovação depende da análise de crédito da Caixa.</p>'
             : '<p class="text-sm muted">Registre a autorização do cliente para cobrar os documentos pelo WhatsApp.</p>'}
           <p class="text-xs muted">Lista de apoio. Cada banco pode pedir mais ou menos: confirme com a Caixa.</p>
-        </section>`;
+        </details>`;
       })()}
 
       <section class="card" aria-labelledby="h-dados">
@@ -184,8 +202,62 @@ export async function render(root, ctx) {
     filaDoc = filaDoc
       .then(() => ctx.api.salvarCliente({ id: c.id, documentos: snap }))
       .then(() => { docSalvo = snap; })
-      .catch((err) => { c.documentos = docSalvo; if (ctx.vivo()) desenhar(); erro(err); });
+      .catch((err) => { c.documentos = docSalvo; erro(err); if (ctx.vivo()) recarregar(); });
   };
+  // Negócio (financiamento, valor, comissão, previsão): mesma gravação otimista e em fila.
+  let negSalvo = c.negocio;
+  const gravarNeg = (mudanca, foco) => {
+    c.negocio = { ...negocioDe(c), ...mudanca };
+    const snap = c.negocio;
+    desenhar();
+    if (foco) root.querySelector(foco)?.focus({ preventScroll: true });
+    filaDoc = filaDoc
+      .then(() => ctx.api.salvarCliente({ id: c.id, negocio: snap }))
+      .then(() => { negSalvo = snap; })
+      .catch((err) => { c.negocio = negSalvo; erro(err); if (ctx.vivo()) recarregar(); });
+  };
+  const editarNegocio = () => {
+    const n = negocioDe(c);
+    const sugerido = parsePct(lanc?.comissao);
+    abrirSheet(`
+      <div class="field"><label class="field-label" for="ng-valor">Valor do imóvel</label><input id="ng-valor" name="valor" class="input" inputmode="decimal" autocomplete="off" placeholder="450 mil" value="${n.valor ? esc(String(n.valor)) : ''}"></div>
+      <div class="grid-2">
+        <div class="field"><label class="field-label" for="ng-pct">Comissão (%)</label><input id="ng-pct" name="comissao_pct" class="input" inputmode="decimal" autocomplete="off" placeholder="${sugerido ? esc(String(sugerido).replace('.', ',')) : '4'}" value="${n.comissao_pct ? esc(String(n.comissao_pct).replace('.', ',')) : ''}"><p class="field-hint">${sugerido ? `Vazio = ${esc(String(sugerido).replace('.', ','))}% do lançamento` : 'Vazio = sem comissão na previsão'}</p></div>
+        <div class="field"><label class="field-label" for="ng-split">Parceiro (%)</label><input id="ng-split" name="split_pct" class="input" inputmode="decimal" autocomplete="off" placeholder="0" value="${n.split_pct ? esc(String(n.split_pct)) : ''}"><p class="field-hint">Parte da comissão dividida</p></div>
+      </div>
+      <div class="field"><label class="field-label" for="ng-prev">Assinatura prevista para</label><input id="ng-prev" name="previsao" type="month" class="input" value="${esc(n.previsao)}"></div>`, {
+      titulo: `Negócio · ${c.nome.split(' ')[0]}`, enviar: 'Salvar',
+      onSubmit: (d) => {
+        const valor = String(d.valor || '').trim() ? lerReais(d.valor, { baixoEmMil: true }) : null;
+        if (String(d.valor || '').trim() && !valor) { toast('Não entendi o valor. Exemplo: 450 mil', 'alerta'); return false; }
+        const pct = String(d.comissao_pct || '').trim() ? parseFloat(String(d.comissao_pct).replace(',', '.')) : null;
+        if (pct != null && !(pct > 0 && pct <= 30)) { toast('Comissão entre 0 e 30%', 'alerta'); return false; }
+        const split = String(d.split_pct || '').trim() ? parseFloat(String(d.split_pct).replace(',', '.')) : 0;
+        if (!(split >= 0 && split < 100)) { toast('Parceiro entre 0 e 99%', 'alerta'); return false; }
+        if (d.previsao && !/^\d{4}-(0[1-9]|1[0-2])$/.test(d.previsao)) { toast('Use mês e ano, por exemplo 2026-12', 'alerta'); return false; }
+        gravarNeg({ valor, comissao_pct: pct, split_pct: split || 0, previsao: d.previsao || '' });
+      },
+    });
+  };
+  const escolherLancamento = () => {
+    const ordem = [...lancs].sort((a, b) => (b.id === c.lancamento_id) - (a.id === c.lancamento_id));
+    const hojeStr = new Date();
+    const itens = ordem.map((l) => {
+      const msg = mensagemFicha(c, l, { corretor: ctx.corretor });
+      const venc = l.tabela_validade && new Date(`${l.tabela_validade}T23:59:59-03:00`) < hojeStr;
+      return `<a class="etapa-opcao" href="${esc(waLink(c.telefone, msg || ''))}" target="_blank" rel="noopener" data-lanc-wa="${esc(l.id)}">
+        <span class="etapa-bola"></span><span class="grow"><strong>${esc(l.nome)}</strong><br><span class="text-sm muted">${esc([l.bairro, l.preco_a_partir ? `a partir de ${fmtMoeda(l.preco_a_partir, { compacto: true })}` : ''].filter(Boolean).join(' · '))}${venc ? ' · tabela vencida: vai sem preço' : ''}</span></span>${icon('whatsapp', { size: 18 })}</a>`;
+    }).join('');
+    const { dialog, fechar } = abrirSheet(`<div class="etapas-lista">${itens}</div><p class="field-hint">Abre o WhatsApp com a ficha pronta (plantas, entrega, tabela e book). Você revisa e toca em enviar.</p>`, { titulo: `Enviar a ${c.nome.split(' ')[0]}` });
+    dialog.addEventListener('click', async (e) => {
+      const a = e.target.closest('[data-lanc-wa]');
+      if (!a) return;
+      const l = lancs.find((x) => x.id === a.dataset.lancWa);
+      fechar();
+      try { await ctx.api.registrarContato(c.id, { tipo: 'imovel', detalhe: `Ficha do ${l?.nome || 'lançamento'} enviada no WhatsApp` }); toast('Registrado', 'sucesso'); recarregar(); } catch (err) { erro(err); }
+    });
+  };
+  root.addEventListener('toggle', (e) => { if (e.target.matches?.('[data-docs]')) docsAberto = e.target.open; }, true);
   root.addEventListener('change', (e) => {
     const p = e.target.closest('[data-doc-perfil]');
     if (p) gravarDoc({ perfil: p.value }, '[data-doc-perfil]');
@@ -194,6 +266,10 @@ export async function render(root, ctx) {
   root.addEventListener('click', async (e) => {
     const t = e.target;
     if (t.closest('[data-agendar]')) return abrirVisita(ctx, { clienteId: c.id, aoSalvar: recarregar });
+    const fin = t.closest('[data-fin]');
+    if (fin) return gravarNeg({ fin: negocioDe(c).fin === fin.dataset.fin ? '' : fin.dataset.fin }, `[data-fin="${fin.dataset.fin}"]`);
+    if (t.closest('[data-negocio]')) return editarNegocio();
+    if (t.closest('[data-lancamento]')) return escolherLancamento();
     const dk = t.closest('[data-doc]');
     if (dk) { const ok = new Set(docDe(c).ok); if (dk.checked) ok.add(dk.dataset.doc); else ok.delete(dk.dataset.doc); return gravarDoc({ ok: [...ok] }, `[data-doc="${dk.dataset.doc}"]`); }
     if (t.closest('[data-doc-casado]')) return gravarDoc({ casado: t.closest('[data-doc-casado]').checked }, '[data-doc-casado]');

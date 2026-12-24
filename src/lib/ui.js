@@ -67,8 +67,14 @@ export function abrirSheet(corpo, { titulo = '', onSubmit, enviar = 'Salvar', ca
       form.querySelectorAll('[required]').forEach((el) => {
         const f = el.closest('.field');
         const vazio = el.type === 'checkbox' ? !el.checked : !String(el.value).trim();
-        if (vazio) { f?.setAttribute('data-invalido', ''); el.setAttribute('aria-invalid', 'true'); invalido ||= el; }
-        else { f?.removeAttribute('data-invalido'); el.removeAttribute('aria-invalid'); }
+        const msg = f?.querySelector('.field-error');
+        if (vazio) {
+          f?.setAttribute('data-invalido', ''); el.setAttribute('aria-invalid', 'true'); invalido ||= el;
+          if (msg) { msg.hidden = false; msg.textContent = 'Preencha este campo.'; }
+        } else {
+          f?.removeAttribute('data-invalido'); el.removeAttribute('aria-invalid');
+          if (msg && msg.textContent === 'Preencha este campo.') { msg.hidden = true; msg.textContent = ''; }
+        }
       });
       if (invalido) { invalido.focus(); return; }
       const btn = form.querySelector('[type=submit]');
