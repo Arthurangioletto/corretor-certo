@@ -6,7 +6,7 @@ import { ZONAS } from './match.js';
 const NUM_PALAVRA = { um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4 };
 
 // "[12/12/2026 14:03] Maria: oi" · "12/12/2026 14:03 - Maria: oi" · "12/12/26, 14:03 - Maria: oi"
-const RE_LINHA = /^\u200e?\[?(\d{1,2}\/\d{1,2}\/\d{2,4})[,\s]+(\d{1,2}:\d{2}(?::\d{2})?)(?:\s?[ap]m)?\]?\s*[-–]?\s*([^:]{1,60}?):\s*(.*)$/i;
+const RE_LINHA = /^\u200e?\[?(?:\d{1,2}\/\d{1,2}(?:\/\d{2,4})?[,\s]+\d{1,2}:\d{2}(?::\d{2})?(?:\s?[ap]m)?|\d{1,2}:\d{2}(?::\d{2})?(?:\s?[ap]m)?[,\s]+\d{1,2}\/\d{1,2}(?:\/\d{2,4})?)\]?\s*[-–]?\s*([^:]{1,60}?):\s*(.*)$/i; // também "[24/12, 10:15] Maria: oi" e "[13:23, 24/12/2026] Maria: oi" (copiar mensagens)
 
 const BAIRROS = (() => {
   const set = new Set();
@@ -28,7 +28,7 @@ export function lerMensagens(texto) {
   const msgs = [];
   for (const l of linhas) {
     const m = l.match(RE_LINHA);
-    if (m) msgs.push({ quem: m[3].trim(), texto: m[4] });
+    if (m) msgs.push({ quem: m[1].trim(), texto: m[2] });
     else if (msgs.length && l.trim()) msgs[msgs.length - 1].texto += `\n${l.trim()}`;
   }
   return msgs;

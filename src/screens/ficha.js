@@ -6,7 +6,7 @@ import { FIN_ETAPAS, negocioDe, comissaoDe, parsePct, lerReais } from '../lib/ne
 import { avatar, erro, toast, confirmar, skeletons, abrirSheet } from '../lib/ui.js';
 import { abrirCliente, abrirVisita, abrirEtapas, abrirAutorizacao, ligarWhatsApp, mudarEtapaComDesfazer } from '../lib/formularios.js';
 import { tipoMensagem } from './clientes.js';
-import { enviadasHoje, limiteDia, somarEnviada } from './reativacao.js';
+import { enviadasHoje, limiteDia, somarEnviada } from '../lib/limite.js';
 import { docDe, resumoDocumentos, mensagemDocumentos, podeCobrarDocumentos, PERFIS } from '../lib/documentos.js';
 
 const ICONE_EVENTO = { robo: 'bot', whatsapp: 'whatsapp', visita: 'calendar', etapa: 'funil', consentimento: 'shield-check', nota: 'file-text' };
@@ -47,9 +47,11 @@ export async function render(root, ctx) {
   };
 
   let docsAberto = false;
+  const abertas = { negocio: ['proposta', 'vendido'].includes(c.etapa) }; // seções recolhíveis: lembram o que foi aberto
+  let verHistorico = false;
   const desenhar = () => {
     ctx.appbar({
-      titulo: c.nome || 'Cliente', sub: c.origem ? `Origem: ${c.origem}` : '', voltar: '#/clientes',
+      titulo: c.nome || 'Cliente', sub: fmtTelefone(c.telefone), voltar: '#/clientes',
       acoes: [{ icone: 'edit', label: 'Editar cliente', onClick: () => abrirCliente(ctx, { cliente: c, aoSalvar: recarregar }) }],
     });
     const nao = c.etapa === 'nao_contatar';
@@ -65,23 +67,37 @@ export async function render(root, ctx) {
       ...visitas.map((v) => ({ quando: v.quando, tipo: 'visita', titulo: `Visita ${STATUS_VISITA[v.status]?.nome.toLowerCase() || ''}`, texto: `${fmtData(v.quando, { weekday: 'short', day: '2-digit', month: '2-digit' })} às ${fmtHora(v.quando)}${v.local ? ` · ${v.local}` : ''}` })),
     ].sort((a, b) => String(b.quando).localeCompare(String(a.quando)));
 
-    root.innerHTML = `
-      <div class="ficha-head">
-        ${avatar(c.nome, 'avatar-lg')}
-        <div class="grow">
-          <h2 class="ficha-nome">${esc(c.nome)}</h2>
-          <div class="cliente-meta"><span class="chip" data-etapa="${esc(c.etapa)}">${esc(ETAPA_NOME[c.etapa])}</span><span class="num">${esc(fmtTelefone(c.telefone))}</span></div>
-        </div>
-      </div>
+    const ativa = ['novo', 'qualificado', 'visita', 'proposta'].includes(c.etapa);
+    const pv = visitas.filter((v) => ['marcada', 'confirmada'].includes(v.status) && new Date(v.quando) > Date.now() - 72e5)
+      .sort((x, y) => String(x.quando).localeCompare(String(y.quando)))[0];
+    const quer = [c.quartos && `${c.quartos} dorm${c.quartos > 1 ? 's' : ''}`, teto && `até ${fmtMoeda(teto, { compacto: true })}`, c.regiao, c.fgts && 'FGTS', lanc?.nome].filter(Boolean).join(' · ');
+    const prazo = nao ? 'Não contatar' : ativa && c.proximo_followup
+      ? (new Date(c.proximo_followup) <= new Date() ? 'Chamar hoje' : `Próximo contato ${fmtRelativo(c.proximo_followup)}`)
+      : 'Sem contato marcado';
+    const feitos = c.tentativas || 0;
+    const secao = (nome, titulo, corpo, extra = '') => `<details class="card secao" data-secao="${nome}" ${abertas[nome] ? 'open' : ''}><summary><h3 class="card-title">${titulo}</h3>${extra}</summary><div class="stack-sm">${corpo}</div></details>`;
 
-      <div class="ficha-acoes">
-        ${wa ? `<a class="btn btn-wa btn-lg" href="${esc(wa)}" target="_blank" rel="noopener" data-wa-cliente="${esc(c.id)}" data-wa-tipo="${tipo}">${icon('whatsapp')}${tipo === 'autorizacao' ? 'Pedir autorização' : 'Enviar no WhatsApp'}</a>` : ''}
-        ${tel && !nao ? `<a class="btn" href="tel:+${tel}">${icon('phone', { size: 18 })}Ligar</a>` : ''}
-        ${!nao && c.autorizou && lancs.length ? `<button type="button" class="btn" data-lancamento>${icon('lancamentos', { size: 18 })}Lançamento</button>` : ''}
-        ${!nao ? `<button type="button" class="btn" data-agendar>${icon('calendar-plus', { size: 18 })}Agendar</button>` : ''}
-        ${prox && !nao ? `<button type="button" class="btn" data-avancar="${prox}" aria-label="Avançar para ${esc(ETAPA_NOME[prox])}">${icon('chevron-right', { size: 18 })}Para ${esc(ETAPA_NOME[prox])}</button>` : ''}
-        <button type="button" class="btn" data-etapas>${icon('funil', { size: 18 })}Etapa</button>
+    root.innerHTML = `
+      <div class="row-between ficha-etapa">
+        <button type="button" class="chip chip-etapa" data-etapa="${esc(c.etapa)}" data-etapas aria-label="Mudar etapa. Atual: ${esc(ETAPA_NOME[c.etapa])}">${esc(ETAPA_NOME[c.etapa])}${icon('chevron-down', { size: 16 })}</button>
+        ${prox && !nao ? `<button type="button" class="btn btn-ghost btn-sm" data-avancar="${prox}">Para ${esc(ETAPA_NOME[prox])}${icon('chevron-right', { size: 16 })}</button>` : ''}
       </div>
+      <section class="card stack-sm ficha-agora" aria-label="Agora">
+        <p class="text-sm"><strong class="txt-acento">${esc(prazo)}</strong>${c.ultimo_contato ? ` · Último ${esc(fmtRelativo(c.ultimo_contato))}` : ''}</p>
+        ${quer ? `<p class="ficha-quer">${esc(quer)}</p>` : ''}
+        ${pv ? `<p class="ficha-visita">${icon('calendar', { size: 16 })}Visita ${esc(fmtData(pv.quando, { weekday: 'short', day: '2-digit', month: '2-digit' }))} às ${fmtHora(pv.quando)} · ${esc(STATUS_VISITA[pv.status].nome)}</p>` : ''}
+        ${c.observacoes ? `<p class="text-sm muted ficha-obs">${esc(c.observacoes)}</p>` : ''}
+        ${ativa ? `<div class="ficha-toques">${cadenciaHtml(feitos)}<span class="text-xs muted">${feitos >= CADENCIA.length ? 'Sequência concluída' : `Contato ${feitos + 1} de ${CADENCIA.length}`}</span></div>` : ''}
+      </section>
+
+      ${nao ? `<div class="notice notice-alerta">${icon('ban')}<div class="notice-body"><p class="notice-title">Não contatar</p><p class="notice-text">Pediu para não receber mensagens. Fica fora de todas as filas e sem botão de WhatsApp.</p></div></div>` : `
+      <div class="ficha-acoes">
+        ${wa ? `<a class="btn btn-wa" href="${esc(wa)}" target="_blank" rel="noopener" data-wa-cliente="${esc(c.id)}" data-wa-tipo="${tipo}" ${ativa ? '' : 'data-wa-limite'}>${icon('whatsapp')}${tipo === 'autorizacao' ? 'Pedir autorização' : 'WhatsApp'}</a>` : ''}
+        ${tel ? `<a class="btn" href="tel:+${tel}">${icon('phone', { size: 18 })}Ligar</a>` : ''}
+        ${c.autorizou && lancs.length ? `<button type="button" class="btn" data-lancamento>${icon('lancamentos', { size: 18 })}Lançamento</button>` : ''}
+        <button type="button" class="btn" data-agendar>${icon('calendar-plus', { size: 18 })}Agendar</button>
+      </div>
+      ${!c.autorizou ? `<div class="notice notice-alerta">${icon('shield-check')}<div class="notice-body"><p class="notice-title">Falta a autorização</p><p class="notice-text">Só dá para mandar o pedido de permissão, sem oferta.</p><div class="notice-actions"><button type="button" class="btn btn-sm" data-autorizar>Já autorizou? Registrar</button></div></div></div>` : ''}`}
 
       ${temRobo ? `
       <div class="robo-resumo">
@@ -91,51 +107,23 @@ export async function render(root, ctx) {
           <span class="robo-status" data-ativo="${!c.robo_pausado}">${c.robo_pausado ? 'Pausado' : 'Ativo'}</span>
         </div>
         <p class="robo-texto">${esc(c.resumo_robo || 'O robô está conversando com este cliente.')}</p>
-        <div class="robo-fatos">
-          ${teto ? `<span class="chip">Até ${esc(fmtMoeda(teto, { compacto: true }))}</span>` : ''}
-          ${c.quartos ? `<span class="chip">${esc(c.quartos)} dorm${c.quartos > 1 ? 's' : ''}</span>` : ''}
-          ${c.fgts ? '<span class="chip">FGTS</span>' : ''}
-          ${c.regiao ? `<span class="chip">${esc(c.regiao)}</span>` : ''}
-        </div>
         <div class="robo-acoes">${c.robo_pausado
           ? `<button type="button" class="btn" data-robo="devolver">${icon('play', { size: 18 })}Devolver ao robô</button>`
           : `<button type="button" class="btn btn-primary" data-robo="assumir">${icon('hand', { size: 18 })}Assumir conversa</button>`}</div>
       </div>` : ''}
 
-      <div class="ficha-grid">
-        ${['novo', 'qualificado', 'visita', 'proposta'].includes(c.etapa) ? `
-        <section class="card stack-sm" aria-labelledby="h-cad">
-          <div class="row-between"><h3 class="card-title" id="h-cad">Cadência</h3><span class="text-sm muted">${(c.tentativas || 0) >= CADENCIA.length ? 'Concluída' : `Toque ${(c.tentativas || 0) + 1} de ${CADENCIA.length}`}</span></div>
-          ${cadenciaHtml(c.tentativas)}
-          <p class="text-sm muted">${c.proximo_followup ? (new Date(c.proximo_followup) <= new Date() ? '<strong class="txt-acento">Chamar hoje.</strong>' : `Próximo contato ${esc(fmtRelativo(c.proximo_followup))}.`) : 'Sem próximo contato marcado.'}${c.ultimo_contato ? ` Último ${esc(fmtRelativo(c.ultimo_contato))}.` : ''}</p>
-        </section>` : ''}
-
-        <section class="card" aria-labelledby="h-lgpd">
-          <div class="card-head"><h3 class="card-title" id="h-lgpd">Autorização (LGPD)</h3>
-            ${nao ? '<span class="chip chip-perigo">Não contatar</span>' : c.autorizou ? `<span class="chip chip-sucesso">${icon('check', { size: 14 })}Autorizou</span>` : '<span class="chip chip-alerta">Pendente</span>'}</div>
-          ${nao ? '<p class="text-sm">Pediu para não receber mensagens. Fica fora de todas as filas e sem botão de WhatsApp.</p>'
-            : c.autorizou ? `<p class="text-sm">Autorizou receber mensagens${c.consentimento_em ? ` em <strong>${esc(fmtData(c.consentimento_em, { day: '2-digit', month: '2-digit', year: 'numeric' }))}</strong>` : ''}${c.consentimento_origem ? ` · ${esc(c.consentimento_origem)}` : ''}.</p>${c.consentimento_texto ? `<p class="text-sm muted">${esc(c.consentimento_texto)}</p>` : ''}`
-            : '<p class="text-sm">Ainda não autorizou. Só dá para mandar o pedido de permissão, sem oferta.</p>'}
-          <div class="card-foot wrap">
-            ${!c.autorizou ? `<button type="button" class="btn btn-sm" data-autorizar>${icon('shield-check', { size: 16 })}Registrar autorização</button>` : ''}
-            ${!nao ? `<button type="button" class="btn btn-sm btn-ghost btn-ghost-perigo" data-nao>${icon('ban', { size: 16 })}Não contatar mais</button>` : ''}
-          </div>
-        </section>
-      </div>
-
       ${['qualificado', 'visita', 'proposta', 'vendido'].includes(c.etapa) ? (() => {
         const n = negocioDe(c);
         const com = comissaoDe(c, lanc);
-        return `<section class="card stack-sm" aria-labelledby="h-neg">
-          <div class="row-between"><h3 class="card-title" id="h-neg">Negócio e financiamento</h3><a class="btn btn-ghost btn-sm" href="#/simulador">${icon('home', { size: 16 })}Simulador</a><button type="button" class="btn btn-ghost btn-sm" data-negocio>${icon('edit', { size: 16 })}Valores</button></div>
+        return secao('negocio', 'Negócio e financiamento', `
           <div class="fin-etapas" role="group" aria-label="Etapa do financiamento">${FIN_ETAPAS.map((e) => `<button type="button" class="chip" data-fin="${e.id}" aria-pressed="${n.fin === e.id}">${esc(e.nome)}</button>`).join('')}</div>
           <dl class="kv">
             <div><dt>Valor do imóvel</dt><dd>${esc(n.valor ? fmtMoeda(n.valor) : '—')}</dd></div>
             <div><dt>Sua comissão</dt><dd>${esc(com ? fmtMoeda(com) : '—')}</dd></div>
             <div><dt>Previsão</dt><dd>${esc(n.previsao ? new Date(`${n.previsao}-15T12:00:00-03:00`).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }) : '—')}</dd></div>
           </dl>
-          <p class="text-xs muted">Anotação sua. A aprovação do crédito depende da análise da Caixa.</p>
-        </section>`;
+          <div class="btn-group"><button type="button" class="btn btn-sm" data-negocio>${icon('edit', { size: 16 })}Editar valores</button><a class="btn btn-sm" href="#/simulador">${icon('home', { size: 16 })}Simular MCMV</a></div>
+          <p class="text-xs muted">Anotação sua. A aprovação do crédito depende da análise da Caixa.</p>`, n.valor ? `<span class="chip">${esc(fmtMoeda(n.valor, { compacto: true }))}</span>` : '');
       })() : ''}
 
       ${nao ? '' : (() => {
@@ -144,8 +132,9 @@ export async function render(root, ctx) {
         const pct = Math.round((r.recebidos / r.total) * 100);
         const msgDoc = mensagemDocumentos(c, doc, { corretor: ctx.corretor });
         const linkDoc = podeCobrarDocumentos(c, doc) ? waLink(c.telefone, msgDoc) : null;
-        return `<details class="card stack-sm docs-acordeao" data-docs ${docsAberto ? 'open' : ''}>
-          <summary class="row-between"><h3 class="card-title" id="h-docs">Documentos do financiamento</h3><span class="chip ${r.faltam.length ? '' : 'chip-sucesso'}">${r.recebidos} de ${r.total}</span></summary>
+        return `<details class="card secao docs-acordeao" data-docs ${docsAberto ? 'open' : ''}>
+          <summary><h3 class="card-title" id="h-docs">Documentos do financiamento</h3><span class="chip ${r.faltam.length ? '' : 'chip-sucesso'}">${r.recebidos} de ${r.total}</span></summary>
+          <div class="stack-sm">
           <div class="docs-barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Documentos recebidos"><span style="width:${pct}%"></span></div>
           <div class="stack-sm">
             <div class="field"><label class="field-label" for="doc-perfil">Perfil de renda</label>
@@ -158,11 +147,20 @@ export async function render(root, ctx) {
             : !r.faltam.length ? '<p class="text-sm">Tudo recebido. A aprovação depende da análise de crédito da Caixa.</p>'
             : '<p class="text-sm muted">Registre a autorização do cliente para cobrar os documentos pelo WhatsApp.</p>'}
           <p class="text-xs muted">Lista de apoio. Cada banco pode pedir mais ou menos: confirme com a Caixa.</p>
+          </div>
         </details>`;
       })()}
 
-      <section class="card" aria-labelledby="h-dados">
-        <h3 class="card-title" id="h-dados" style="margin-bottom:var(--sp-3)">Dados</h3>
+      <section class="section" aria-labelledby="h-hist">
+        <div class="section-head"><h2 class="section-title" id="h-hist">Histórico</h2></div>
+        ${timeline.length ? `<ol class="timeline card">${timeline.slice(0, verHistorico ? 60 : 5).map((t) => `
+          <li class="timeline-item" data-tipo="${esc(['robo', 'whatsapp', 'visita', 'etapa'].includes(t.tipo) ? t.tipo : '')}">
+            <span class="timeline-dot">${icon(ICONE_EVENTO[t.tipo] || 'file-text')}</span>
+            <div class="timeline-body"><p class="timeline-title">${esc(t.titulo)}</p>${t.texto ? `<p class="timeline-text">${esc(t.texto)}</p>` : ''}<p class="timeline-time"><time datetime="${esc(t.quando)}">${esc(fmtRelativo(t.quando))}</time></p></div>
+          </li>`).join('')}</ol>${timeline.length > 5 ? `<button type="button" class="btn btn-ghost btn-block" data-hist>${verHistorico ? 'Mostrar menos' : `Ver tudo (${Math.min(timeline.length, 60)})`}</button>` : ''}` : '<p class="text-sm muted">Nada registrado ainda.</p>'}
+      </section>
+
+      ${secao('dados', 'Dados do cliente', `
         <dl class="kv">
           <div><dt>Objetivo</dt><dd>${esc(c.objetivo || '—')}</dd></div>
           <div><dt>Região</dt><dd>${esc(c.regiao || '—')}</dd></div>
@@ -173,22 +171,15 @@ export async function render(root, ctx) {
           <div><dt>Lançamento</dt><dd>${esc(lanc?.nome || '—')}</dd></div>
           <div><dt>Cadastro</dt><dd>${esc(fmtData(c.criado_em, { day: '2-digit', month: '2-digit', year: 'numeric' }))}</dd></div>
           ${c.observacoes ? `<div class="kv-full"><dt>Observações</dt><dd class="pre">${esc(c.observacoes)}</dd></div>` : ''}
-        </dl>
-      </section>
+        </dl>`)}
 
-      <section class="section" aria-labelledby="h-hist">
-        <div class="section-head"><h2 class="section-title" id="h-hist">Histórico</h2></div>
-        ${timeline.length ? `<ol class="timeline card">${timeline.slice(0, 60).map((t) => `
-          <li class="timeline-item" data-tipo="${esc(['robo', 'whatsapp', 'visita', 'etapa'].includes(t.tipo) ? t.tipo : '')}">
-            <span class="timeline-dot">${icon(ICONE_EVENTO[t.tipo] || 'file-text')}</span>
-            <div class="timeline-body"><p class="timeline-title">${esc(t.titulo)}</p>${t.texto ? `<p class="timeline-text">${esc(t.texto)}</p>` : ''}<p class="timeline-time"><time datetime="${esc(t.quando)}">${esc(fmtRelativo(t.quando))}</time></p></div>
-          </li>`).join('')}</ol>` : '<p class="text-sm muted">Nada registrado ainda.</p>'}
-      </section>
-
-      <section class="zona-perigo">
-        <button type="button" class="btn btn-danger" data-excluir>${icon('trash', { size: 18 })}Excluir cliente</button>
-        <p class="text-xs muted">Use quando o titular pedir para apagar os dados (LGPD). Apaga também visitas e histórico.</p>
-      </section>`;
+      ${secao('privacidade', 'Privacidade e exclusão', `
+          ${nao ? '' : c.autorizou ? `<p class="text-sm">Autorizou receber mensagens${c.consentimento_em ? ` em <strong>${esc(fmtData(c.consentimento_em, { day: '2-digit', month: '2-digit', year: 'numeric' }))}</strong>` : ''}${c.consentimento_origem ? ` · ${esc(c.consentimento_origem)}` : ''}.</p>${c.consentimento_texto ? `<p class="text-sm muted">${esc(c.consentimento_texto)}</p>` : ''}` : '<p class="text-sm">Ainda não autorizou receber mensagens.</p>'}
+          <div class="btn-group">
+            ${nao ? `<button type="button" class="btn btn-sm" data-autorizar>${icon('shield-check', { size: 16 })}Registrar nova autorização</button>` : `<button type="button" class="btn btn-sm" data-nao>${icon('ban', { size: 16 })}Não contatar mais</button>`}
+            <button type="button" class="btn btn-sm btn-danger" data-excluir>${icon('trash', { size: 16 })}Excluir cliente</button>
+          </div>
+          <p class="text-xs muted">Exclua quando o cliente pedir para apagar os dados (LGPD). Apaga também visitas e histórico.</p>`, nao ? '<span class="chip chip-perigo">Não contatar</span>' : c.autorizou ? `<span class="chip chip-sucesso">${icon('check', { size: 14 })}Autorizou</span>` : '<span class="chip chip-alerta">Pendente</span>')}`;
   };
   desenhar();
 
@@ -260,7 +251,10 @@ export async function render(root, ctx) {
       try { await ctx.api.registrarContato(c.id, { tipo: 'imovel', detalhe: `Ficha do ${l?.nome || 'lançamento'} enviada no WhatsApp` }); toast('Registrado', 'sucesso'); recarregar(); } catch (err) { erro(err); }
     });
   };
-  root.addEventListener('toggle', (e) => { if (e.target.matches?.('[data-docs]')) docsAberto = e.target.open; }, true);
+  root.addEventListener('toggle', (e) => {
+    if (e.target.matches?.('[data-docs]')) docsAberto = e.target.open;
+    if (e.target.matches?.('[data-secao]')) abertas[e.target.dataset.secao] = e.target.open;
+  }, true);
   root.addEventListener('change', (e) => {
     const p = e.target.closest('[data-doc-perfil]');
     if (p) gravarDoc({ perfil: p.value }, '[data-doc-perfil]');
@@ -271,6 +265,7 @@ export async function render(root, ctx) {
     if (t.closest('[data-agendar]')) return abrirVisita(ctx, { clienteId: c.id, aoSalvar: recarregar });
     const fin = t.closest('[data-fin]');
     if (fin) return gravarNeg({ fin: negocioDe(c).fin === fin.dataset.fin ? '' : fin.dataset.fin }, `[data-fin="${fin.dataset.fin}"]`);
+    if (t.closest('[data-hist]')) { verHistorico = !verHistorico; desenhar(); root.querySelector('[data-hist]')?.focus({ preventScroll: true }); return; }
     if (t.closest('[data-negocio]')) return editarNegocio();
     if (t.closest('[data-lancamento]')) return escolherLancamento();
     const dk = t.closest('[data-doc]');

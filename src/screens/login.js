@@ -23,18 +23,20 @@ export async function render(root, { aoEntrar }) {
     <div class="login">
       <div class="login-hero">
         <div class="marca login-marca">${marca(40)}<span>Corretor Certo</span></div>
-        <h1 class="login-titulo" tabindex="-1">Seus clientes de lançamento, organizados no celular.</h1>
+        <h1 class="login-titulo" tabindex="-1">Saiba quem chamar hoje e não esqueça nenhum cliente.</h1>
+        <p class="login-resumo">O CRM do corretor autônomo, do primeiro contato à comissão.</p>
         <ul class="login-pontos">
-          <li>${icon('hoje', { size: 18 })}Quem chamar hoje, com a mensagem pronta</li>
-          <li>${icon('calendar-check', { size: 18 })}Visitas com lembrete e rota</li>
-          <li>${icon('shield-check', { size: 18 })}Contato só com autorização (LGPD)</li>
+          <li>${icon('hoje', { size: 18 })}Lista do dia com mensagem pronta</li>
+          <li>${icon('calendar-check', { size: 18 })}Visitas, lançamentos e comissão juntos</li>
+          <li>${icon('shield-check', { size: 18 })}Oferta só para quem autorizou (LGPD)</li>
         </ul>
       </div>
       <main class="login-card card" id="conteudo">
         <div data-passo></div>
         <div class="login-ou"><span>ou</span></div>
-        <button type="button" class="btn btn-block" data-demo>${icon('play', { size: 18 })}Ver demonstração</button>
+        <button type="button" class="btn btn-soft btn-block" data-demo>${icon('play', { size: 18 })}Ver demonstração, sem cadastro</button>
         <p class="text-xs muted login-rodape">Ao entrar você concorda com a <a href="/privacidade.html" target="_blank" rel="noopener">política de privacidade</a>.</p>
+        <p class="login-links"><a href="/sobre.html">Quem somos</a><a href="#/ajuda">Ajuda</a></p>
       </main>
     </div>`;
   const passo = root.querySelector('[data-passo]');
@@ -49,8 +51,7 @@ export async function render(root, { aoEntrar }) {
           ${msgErro ? `<p class="field-error" id="lg-erro" role="alert">${esc(msgErro)}</p>` : ''}
         </div>
         <button type="submit" class="btn btn-primary btn-lg btn-block">${icon('send', { size: 18 })}Receber link de acesso</button>
-        <button type="button" class="btn btn-ghost btn-block" data-senha>Entrar com senha</button>
-        <button type="button" class="btn btn-ghost btn-block" data-criar>Primeiro acesso: criar minha senha</button>
+        <div class="login-alt"><button type="button" class="btn" data-senha>Usar senha</button><button type="button" class="btn" data-criar>Primeiro acesso</button></div>
       </form>`;
     const f = passo.querySelector('form');
     f.querySelector('[data-senha]').addEventListener('click', () => { email = f.elements.email.value.trim() || email; telaSenha(); });

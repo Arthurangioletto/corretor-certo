@@ -19,7 +19,7 @@ export function cardCliente(c, corretor) {
       <a class="cliente-nome cliente-link" href="#/clientes/${esc(c.id)}">${esc(c.nome)}</a>
       <div class="cliente-meta"><span class="chip" data-etapa="${esc(c.etapa)}">${esc(ETAPA_NOME[c.etapa] || c.etapa)}</span>${!c.autorizou && c.etapa !== 'nao_contatar' ? '<span class="chip chip-alerta">Sem autorização</span>' : ''}${extra ? `<span>${esc(extra)}</span>` : ''}${c.regiao ? `<span>${esc(c.regiao)}</span>` : ''}</div>
     </div>
-    ${href ? `<a class="btn-icon btn-wa" href="${esc(href)}" target="_blank" rel="noopener" data-wa-cliente="${esc(c.id)}" data-wa-tipo="${tipo}" aria-label="${tipo === 'autorizacao' ? 'Pedir autorização' : 'Enviar no WhatsApp'} para ${esc(c.nome)}">${icon('whatsapp')}</a>`
+    ${href ? `<a class="btn-icon btn-wa" href="${esc(href)}" target="_blank" rel="noopener" data-wa-cliente="${esc(c.id)}" data-wa-tipo="${tipo}" ${ATIVAS.has(c.etapa) ? '' : 'data-wa-limite'} aria-label="${tipo === 'autorizacao' ? 'Pedir autorização' : 'Enviar no WhatsApp'} para ${esc(c.nome)}">${icon('whatsapp')}</a>`
     : `<a class="btn-icon" href="#/clientes/${esc(c.id)}" aria-label="Abrir ficha de ${esc(c.nome)}">${icon('chevron-right', { size: 18 })}</a>`}
   </div>`;
 }
@@ -50,13 +50,13 @@ export async function render(root, ctx) {
   });
   root.innerHTML = `
     <div class="search">${icon('search', { size: 18 })}<input class="input" type="search" placeholder="Buscar nome, telefone ou região" aria-label="Buscar cliente" data-busca value="${esc(busca)}"></div>
-    <div class="row wrap">
-      <a class="btn btn-soft grow" href="#/captura">${icon('user-plus', { size: 18 })}Colar conversa</a>
-      <a class="btn btn-soft grow" href="#/lote">${icon('send', { size: 18 })}Mensagem em lote</a>
+    <div class="grid-2 clientes-atalhos">
+      <a class="btn btn-soft" href="#/captura">${icon('user-plus', { size: 18 })}Colar conversa</a>
+      <a class="btn btn-soft" href="#/lote">${icon('send', { size: 18 })}Em lote</a>
     </div>
     <div class="tabs" role="tablist" aria-label="Filtrar por etapa" data-filtros></div>
     <div data-lista>${skeletons(6)}</div>
-    <button type="button" class="fab" data-novo aria-label="Novo cliente">${icon('user-plus', { size: 22 })}</button>`;
+    <button type="button" class="fab" data-novo>${icon('user-plus', { size: 22 })}<span>Novo cliente</span></button>`;
   if (ctx.query.busca) root.querySelector('[data-busca]').focus();
 
   let clientes = await ctx.api.listarClientes();

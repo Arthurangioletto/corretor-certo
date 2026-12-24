@@ -6,7 +6,7 @@ import { esc, norm, phone, fmtTelefone, waLink } from '../lib/util.js';
 import { filtrarFila, podeContatar, MODELO_LOTE, VARIAVEIS_LOTE, mensagemLote, resumoLote, interesseDe } from '../lib/mensagens.js';
 import { parseTexto, linhasParaClientes } from '../lib/planilha.js';
 import { avatar, skeletons, toast, erro, confirmar } from '../lib/ui.js';
-import { enviadasHoje, limiteDia, somarEnviada } from './reativacao.js';
+import { enviadasHoje, limiteDia, somarEnviada } from '../lib/limite.js';
 
 const CHAVE_TEXTO = 'cc-lote-texto';
 const lerTexto = () => { try { return localStorage.getItem(CHAVE_TEXTO) || MODELO_LOTE; } catch { return MODELO_LOTE; } };
@@ -157,10 +157,10 @@ export async function render(root, ctx) {
     const alvo = el.querySelector('[data-resumo]');
     alvo.innerHTML = r.total
       ? `<div class="notice notice-info">${icon('shield-check')}<div class="notice-body">
-          <p class="notice-text"><strong>${r.oferta}</strong> recebe${r.oferta === 1 ? '' : 'm'} a sua mensagem. <strong>${r.pedido}</strong> ainda não autorizou${r.pedido === 1 ? '' : 'ram'} e recebe${r.pedido === 1 ? '' : 'm'} só o pedido de permissão.</p>
+          <p class="notice-text"><strong>${r.oferta}</strong> recebe${r.oferta === 1 ? '' : 'm'} a sua mensagem. ${r.pedido ? `<strong>${r.pedido}</strong> ainda não ${r.pedido === 1 ? 'autorizou e recebe' : 'autorizaram e recebem'} só o pedido de permissão.` : ''}</p>
           <p class="text-xs muted">Hoje dá para enviar mais ${rest} (limite de ${limiteDia()}). Mandar muitas de uma vez pode bloquear seu WhatsApp.</p>
         </div></div>`
-      : '<p class="text-sm muted">Escolha pelo menos um cliente na lista acima.</p>';
+      : '<p class="text-sm muted">Escolha pelo menos um cliente na lista.</p>';
 
     // prévia: um que autorizou e um que não, para o corretor ver exatamente o que cada um recebe
     const marcados = elegiveis().filter((c) => sel.has(c.id));

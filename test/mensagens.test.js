@@ -66,7 +66,7 @@ describe('linkPara com texto editado (revisão)', () => {
   });
   it('com autorização usa o texto editado, codificado na URL', () => {
     const url = linkPara({ ...base, autorizou: true }, 'reativacao', { corretor }, 'Oi & tchau #1 ?');
-    expect(url).toBe('https://wa.me/5511987654321?text=' + encodeURIComponent('Oi & tchau #1 ?'));
+    expect(url).toBe('https://wa.me/5511987654321?text=' + encodeURIComponent(`Oi & tchau #1 ?\n\n${AVISO_SAIDA}`));
   });
   it('não contatar nunca gera link, nem com texto editado', () => {
     expect(linkPara({ ...base, autorizou: true, etapa: 'nao_contatar' }, 'reativacao', {}, 'oi')).toBeNull();

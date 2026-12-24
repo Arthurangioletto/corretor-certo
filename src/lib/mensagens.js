@@ -105,7 +105,8 @@ export function mensagemPara(cliente, tipo, { corretor, lancamento, visita } = {
 export function linkPara(cliente, tipo, ctx = {}, textoEditado) {
   if (!podeContatar(cliente)) return null;
   // Sem autorização, o texto é sempre o pedido de permissão: edição livre não pode virar oferta.
-  const txt = cliente.autorizou ? (textoEditado ?? mensagemPara(cliente, tipo, ctx)) : mensagemPara(cliente, 'autorizacao', ctx);
+  let txt = cliente.autorizou ? (textoEditado ?? mensagemPara(cliente, tipo, ctx)) : mensagemPara(cliente, 'autorizacao', ctx);
+  if (txt && cliente.autorizou && ['reativacao', 'imovel'].includes(tipo) && !temAvisoDeSaida(txt)) txt = `${txt}\n\n${AVISO_SAIDA}`;
   return txt == null ? null : waLink(cliente.telefone, txt);
 }
 

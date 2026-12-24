@@ -23,7 +23,7 @@ function cardKanban(c) {
     <a class="cliente-nome cliente-link" href="#/clientes/${esc(c.id)}">${esc(c.nome)}</a>
     <div class="cliente-meta">${meta || `<span>${esc(c.origem || 'Sem origem')}</span>`}</div>
     <div class="kanban-acoes">
-      ${prox ? `<button type="button" class="btn btn-soft btn-sm grow" data-avancar="${prox}" ><span class="ellipsis">Avançar para ${esc(ETAPA_NOME[prox])}</span>${icon('chevron-right', { size: 16 })}</button>` : '<span class="grow"></span>'}
+      ${prox ? `<button type="button" class="btn btn-soft btn-sm grow" data-avancar="${prox}" ><span class="ellipsis">${['frio', 'perdido'].includes(c.etapa) ? 'Retomar' : `Para ${esc(ETAPA_NOME[prox])}`}</span>${icon('chevron-right', { size: 16 })}</button>` : '<span class="grow"></span>'}
       <button type="button" class="btn-icon btn-outline btn-icon-sm" data-etapas aria-label="Mudar etapa de ${esc(c.nome)}">${icon('more', { size: 18 })}</button>
     </div>
   </div>`;
@@ -60,7 +60,19 @@ export async function render(root, ctx) {
     const temNao = clientes.filter((c) => c.etapa === 'nao_contatar').length;
     if (temNao) k.insertAdjacentHTML('beforeend', `<p class="text-xs muted funil-nota">${temNao} cliente${temNao > 1 ? 's' : ''} em "Não contatar" fica${temNao > 1 ? 'm' : ''} fora do funil. <a href="#/clientes?etapa=nao_contatar">Ver</a></p>`);
   };
-  desenhar();
+  // aba da etapa que está na tela
+  const marcar = () => {
+    const kb = root.querySelector('.kanban');
+    if (!kb?.firstElementChild) return;
+    const i = Math.round(kb.scrollLeft / (kb.firstElementChild.offsetWidth + 12));
+    root.querySelectorAll('[data-ir]').forEach((b, n) => {
+      const on = n === i;
+      if (on && b.getAttribute('aria-selected') !== 'true') b.parentElement.scrollTo({ left: b.offsetLeft - b.parentElement.offsetLeft - 16 });
+      b.setAttribute('aria-selected', String(on));
+    });
+  };
+  desenhar(); marcar();
+  root.addEventListener('scroll', (e) => { if (e.target.classList?.contains('kanban')) marcar(); }, true);
 
   const atualizar = async (id) => {
     try { const c = await ctx.api.obterCliente(id); const i = clientes.findIndex((x) => x.id === id); if (i >= 0) clientes[i] = c; else clientes.unshift(c); } catch { clientes = await ctx.api.listarClientes(); }
@@ -70,9 +82,10 @@ export async function render(root, ctx) {
     desenhar();
     const kb2 = root.querySelector('.kanban');
     if (kb2 && sx != null) kb2.scrollLeft = sx;
+    marcar();
   };
 
-  root.querySelector('[data-busca]').addEventListener('input', (e) => { busca = e.target.value; desenhar(); });
+  root.querySelector('[data-busca]').addEventListener('input', (e) => { busca = e.target.value; desenhar(); marcar(); });
   root.addEventListener('click', (e) => {
     const t = e.target;
     if (t.closest('[data-novo]')) { abrirCliente(ctx, { aoSalvar: (c) => { clientes.unshift(c); desenhar(); } }); return; }

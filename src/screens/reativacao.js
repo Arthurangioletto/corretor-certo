@@ -4,15 +4,12 @@ import { esc, norm, diaChave, diasEntre, fmtRelativo, fmtTelefone, ETAPA_NOME } 
 import { LIMITE_REATIVACAO_PADRAO, LIMITE_REATIVACAO_MAX } from '../config.js';
 import { mensagemPara, filtrarFila, podeContatar, linkPara } from '../lib/mensagens.js';
 import { combinar } from '../lib/match.js';
+import { enviadasHoje, somarEnviada, limiteDia } from '../lib/limite.js';
 import { parseTexto, lerArquivo, linhasParaClientes, ROTULOS } from '../lib/planilha.js';
 import { avatar, skeletons, vazio, toast, erro, abrirSheet, confirmar } from '../lib/ui.js';
 import { precoLanc } from '../lib/formularios.js';
 
 // ---------- limite diário (localStorage por data) ----------
-const chaveDia = () => `cc-reat-${diaChave()}`;
-export function enviadasHoje() { try { return Number(localStorage.getItem(chaveDia())) || 0; } catch { return 0; } }
-export function somarEnviada(n = 1) { try { localStorage.setItem(chaveDia(), String(Math.max(0, enviadasHoje() + n))); } catch { /* */ } }
-export function limiteDia() { try { return Math.min(LIMITE_REATIVACAO_MAX, Number(localStorage.getItem('cc-reat-limite')) || LIMITE_REATIVACAO_PADRAO); } catch { return LIMITE_REATIVACAO_PADRAO; } }
 function salvarLimite(n) { try { localStorage.setItem('cc-reat-limite', String(n)); } catch { /* */ } }
 
 const SEGMENTOS = [

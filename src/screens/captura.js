@@ -17,21 +17,20 @@ export async function render(root, ctx) {
     const comp = sessionStorage.getItem('cc-compartilhado');
     if (comp) { inicial = inicial || comp; sessionStorage.removeItem('cc-compartilhado'); }
   } catch { /* sem storage */ }
+  root.classList.add('main-estreita');
   root.innerHTML = `
     <div class="notice notice-info">${icon('whatsapp')}<div class="notice-body">
       <p class="notice-title">Cole e pronto</p>
-      <p class="notice-text">Cole aqui a conversa do WhatsApp (no menu ⋮ do chat, "Exportar conversa"), um lead do portal ou qualquer mensagem do cliente. O app acha nome, telefone, bairro, quartos, valor, FGTS e renda. Você confere antes de salvar.</p>
+      <p class="notice-text">Copie a mensagem do cliente no WhatsApp e toque em Colar. Também serve conversa exportada ou lead de portal. Você confere antes de salvar.</p>
     </div></div>
+    <button type="button" class="btn btn-primary btn-lg btn-block" data-colar>${icon('copy', { size: 18 })}Colar do celular</button>
     <div class="field">
       <label class="field-label" for="cap-txt">Texto do cliente</label>
-      <textarea id="cap-txt" class="textarea captura-txt" rows="9" data-txt placeholder="Cole aqui…">${esc(inicial)}</textarea>
+      <textarea id="cap-txt" class="textarea captura-txt" rows="7" data-txt placeholder="Ou cole aqui…">${esc(inicial)}</textarea>
     </div>
-    <div class="row wrap">
-      <button type="button" class="btn btn-primary btn-lg grow" data-ler>${icon('check', { size: 18 })}Ler e preencher</button>
-      <button type="button" class="btn btn-ghost" data-colar>${icon('copy', { size: 18 })}Colar do celular</button>
-    </div>
+    <button type="button" class="btn btn-soft btn-lg btn-block" data-ler>${icon('check', { size: 18 })}Ler e preencher</button>
     <div data-achou></div>
-    <p class="text-sm muted">Nada sai do seu aparelho. O cliente entra sem autorização: antes de oferecer imóvel, peça permissão.</p>`;
+    <p class="text-sm muted">A leitura é feita no aparelho; o cadastro só é gravado quando você salvar. O cliente entra sem autorização: antes de oferecer imóvel, peça permissão.</p>`;
 
   const txt = root.querySelector('[data-txt]');
   const achou = root.querySelector('[data-achou]');

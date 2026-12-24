@@ -6,7 +6,7 @@
   <title>Política de privacidade · Corretor Certo</title>
   <meta name="description" content="Como o Corretor Certo trata dados pessoais (LGPD).">
   <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#F4F1EB" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#EDF2F2" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0E1518" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="/icons/favicon-32.png" sizes="32x32">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14,7 +14,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&family=Sora:wght@600;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --areia: #F4F1EB; --sup: #FFFFFF; --texto: #17212B; --texto2: #47525D; --borda: #E3DED4;
+      --areia: #EDF2F2; --sup: #FFFFFF; --texto: #17212B; --texto2: #47525D; --borda: #D6DFE1;
       --petroleo: #0F5F6E; --petroleo-suave: #E2EFF0; --terracota-texto: #A9461A;
       --hero-a: #0D4F5C; --hero-b: #0A3C46;
     }
@@ -35,6 +35,7 @@
       background: linear-gradient(160deg, var(--hero-a), var(--hero-b)); color: #fff;
       padding: calc(28px + env(safe-area-inset-top)) 20px 28px;
     }
+    header p { color: #fff; }
     header .marca { font: 700 15px/1 Sora, system-ui, sans-serif; letter-spacing: .02em; opacity: .85; margin: 0 0 10px; }
     h1 { font: 700 26px/1.2 Sora, system-ui, sans-serif; margin: 0; }
     header p.sub { margin: 8px 0 0; opacity: .85; font-size: 14px; }
@@ -51,6 +52,10 @@
     a { color: var(--petroleo); font-weight: 600; }
     .destaque { background: var(--petroleo-suave); border-color: transparent; }
     .preencher { color: var(--terracota-texto); font-weight: 700; }
+    .parte { font-size: 21px; margin: 26px 2px 12px; }
+    .tabela { margin: 0 0 12px; } .tabela > div { padding: 10px 0; border-top: 1px solid var(--borda); } .tabela > div:first-child { border-top: 0; }
+    .tabela dt { font-weight: 700; } .tabela dd { margin: 2px 0 0; color: var(--texto2); } .tabela span { font-weight: 600; }
+    footer a { display: inline-block; padding: 12px 6px; }
     .voltar { display: inline-block; margin: 6px 0 18px; min-height: 44px; line-height: 44px; }
     footer { text-align: center; font-size: 13px; color: var(--texto2); margin-top: 18px; }
   </style>
@@ -59,7 +64,7 @@
   <header>
     <p class="marca">Corretor Certo</p>
     <h1>Política de privacidade</h1>
-    <p class="sub">Versão de 15/12/2026 · Lei Geral de Proteção de Dados (Lei 13.709/2018)</p>
+    <p class="sub">Versão de 24/12/2026 · Lei Geral de Proteção de Dados (Lei 13.709/2018)</p>
   </header>
   <main>
     <a class="voltar" href="/#/hoje">← Voltar para o app</a>
@@ -67,86 +72,161 @@
     <section class="destaque">
       <h2>Em resumo</h2>
       <ul>
-        <li>O Corretor Certo é uma ferramenta de trabalho para corretores de imóveis. Os contatos que o corretor cadastra são <strong>dele</strong>: ele decide para que usar.</li>
-        <li><strong>O app não envia mensagens sozinho.</strong> Todo contato abre o WhatsApp do próprio corretor com o texto pronto, e é ele quem envia.</li>
-        <li>Quem não autorizou o contato recebe, no máximo, um pedido de permissão. Quem pediu para não ser contatado sai de todas as listas.</li>
-        <li>Você pode pedir acesso, correção ou exclusão dos seus dados a qualquer momento.</li>
+        <li>O Corretor Certo é um sistema de organização de clientes para corretores de imóveis, com um robô de WhatsApp opcional.</li>
+        <li><strong>Os contatos cadastrados são do corretor.</strong> Ele decide por que e como usa esses dados. Nós guardamos e processamos em nome dele.</li>
+        <li><strong>Os dados da conta do corretor</strong> (nome, e-mail, CRECI) são responsabilidade nossa.</li>
+        <li>No app, o corretor revisa e envia cada mensagem pelo próprio WhatsApp. O robô, quando o corretor liga, responde sozinho a quem chama o número dele.</li>
+        <li>Não vendemos dados e não usamos os dados para publicidade.</li>
+        <li>Dúvidas e pedidos: <strong><a href="mailto:arthurangioletto@gmail.com">arthurangioletto@gmail.com</a></strong>.</li>
       </ul>
     </section>
-
     <section>
-      <h2>1. Quem é quem</h2>
+      <h2>1. Quem somos</h2>
+      <p>O Corretor Certo é oferecido por Arthur Angioletto, São Paulo, SP.</p>
+      <p><strong>Canal de privacidade:</strong> <a href="mailto:arthurangioletto@gmail.com">arthurangioletto@gmail.com</a>.</p>
+    </section>
+    <section>
+      <h2>2. Quem responde por cada dado</h2>
+      <dl class="tabela">
+        <div><dt>Clientes e interessados cadastrados pelo corretor ou atendidos pelo robô dele</dt><dd><span>Quem decide (controlador):</span> O corretor</dd><dd><span>Papel do Corretor Certo:</span> Operador: trata os dados em nome do corretor e conforme as instruções dele</dd></div>
+        <div><dt>Conta do corretor: cadastro, acesso, suporte e uso do serviço</dt><dd><span>Quem decide (controlador):</span> Corretor Certo</dd><dd><span>Papel do Corretor Certo:</span> Controlador</dd></div>
+      </dl>
+    </section>
+    <h2 class="parte">Parte A. Se você é cliente de um corretor</h2>
+      <p>Aqui o responsável é o <strong>corretor que atende você</strong>. O Corretor Certo é a ferramenta que ele usa.</p>
+    <section>
+      <h2>3. Dados que podem estar no sistema</h2>
       <ul>
-        <li><strong>Controlador:</strong> o corretor de imóveis que usa o app e cadastrou seus dados. É ele quem decide por que e como os dados são tratados, e é a ele que você deve se dirigir primeiro.</li>
-        <li><strong>Operador:</strong> Corretor Certo — <span class="preencher">[RAZÃO SOCIAL]</span>, CNPJ <span class="preencher">[CNPJ]</span>, que fornece o software e guarda os dados em nome do corretor, seguindo as instruções dele.</li>
-        <li><strong>Encarregado (DPO):</strong> <span class="preencher">[E-MAIL DO ENCARREGADO]</span>.</li>
+        <li><strong>Contato:</strong> nome, telefone e origem do contato.</li>
+        <li><strong>Interesse:</strong> morar ou investir, região, faixa de valor, quartos, uso de FGTS e empreendimento.</li>
+        <li><strong>Atendimento:</strong> etapa, visitas, anotações do corretor e histórico de contatos.</li>
+        <li><strong>Renda e trabalho, quando você informa:</strong> o corretor pode anotar. O robô pode perguntar se você é registrado ou autônomo, se comprova renda e qual a média das suas entradas.</li>
+        <li><strong>Lista de documentos:</strong> o perfil de renda, se há cônjuge e quais documentos já chegaram. O app <strong>não armazena os arquivos</strong> dos documentos, que ficam na conversa de WhatsApp.</li>
+        <li><strong>Negócio:</strong> etapa do financiamento, valor do imóvel, comissão e previsão de assinatura.</li>
+        <li><strong>Autorização:</strong> data, origem e texto da permissão para receber mensagens, e o pedido para não ser contatado.</li>
+        <li><strong>Robô:</strong> resumo da conversa, identificação da conversa e situação do atendimento.</li>
       </ul>
+      <p>O sistema não pede dados sensíveis, como saúde, religião ou biometria. Orientamos o corretor a não anotá-los.</p>
     </section>
-
     <section>
-      <h2>2. Quais dados tratamos</h2>
+      <h2>4. Para que são usados</h2>
+      <p>Quem define a finalidade e a base legal é o corretor. O sistema foi feito para:</p>
       <ul>
-        <li><strong>Do corretor:</strong> nome, e-mail de login, CRECI, WhatsApp, preferências do app e registros de acesso.</li>
-        <li><strong>Dos clientes e interessados:</strong> nome, telefone/WhatsApp, origem do contato, interesse (objetivo, região, faixa de valor, quartos, uso de FGTS), etapa no atendimento, visitas marcadas, anotações do corretor, histórico de ações e o registro de consentimento (data, origem e texto).</li>
-        <li><strong>Do atendimento automático (quando o corretor usa o robô de WhatsApp):</strong> um resumo da conversa feito pelo robô e o identificador da conversa. O conteúdo integral das mensagens fica na plataforma de WhatsApp, não no Corretor Certo.</li>
-        <li><strong>Dos empreendimentos:</strong> informações comerciais de lançamentos (não são dados pessoais).</li>
+        <li><strong>atender o seu pedido</strong>, como responder, qualificar o interesse e marcar visita (LGPD, art. 7º, V);</li>
+        <li><strong>enviar ofertas e retomar contato</strong>, com a sua autorização (art. 7º, I). Sem autorização registrada, o app só prepara um pedido de permissão;</li>
+        <li><strong>comprovar</strong> autorizações e pedidos de não contato (art. 7º, VI).</li>
       </ul>
-      <p>Não tratamos dados sensíveis (saúde, religião, biometria etc.) e pedimos que não sejam anotados no app.</p>
     </section>
-
     <section>
-      <h2>3. Para que e com qual base legal</h2>
+      <h2>5. Atendimento pelo robô</h2>
+      <p>Quando o corretor usa o robô, quem responde primeiro é um <strong>sistema automático com inteligência artificial</strong>, não uma pessoa. Ele faz perguntas, resume a conversa e pode registrar uma visita. Não aprova crédito nem decide sobre a sua compra. Você pode pedir para falar com o corretor a qualquer momento.</p>
+      <p>As mensagens passam pelo WhatsApp (Meta), pela Kapso e pelo provedor do modelo de inteligência artificial (veja o item 11).</p>
+    </section>
+    <section>
+      <h2>6. Como parar de receber mensagens ou apagar seus dados</h2>
       <ul>
-        <li><strong>Atender quem procurou o corretor</strong> (responder, qualificar, marcar visita, enviar proposta): procedimentos preliminares a um contrato a pedido do titular (art. 7º, V) e legítimo interesse do corretor (art. 7º, IX).</li>
-        <li><strong>Enviar ofertas e retomar contato</strong> (reativação, imóvel novo): <strong>consentimento</strong> (art. 7º, I). Sem consentimento registrado, o app só permite pedir permissão.</li>
-        <li><strong>Guardar a prova do consentimento e do pedido de não contato</strong>, e cumprir obrigações legais: art. 7º, II e VI.</li>
-        <li><strong>Operar o serviço com segurança</strong> (login, registros de acesso): legítimo interesse e Marco Civil da Internet.</li>
+        <li><strong>Parar mensagens:</strong> avise o corretor ou o robô, com as suas palavras. Com o contato marcado como "não contatar", você sai das filas de mensagens do app e o botão de WhatsApp some da sua ficha.</li>
+        <li><strong>Acessar, corrigir ou apagar:</strong> fale primeiro com o corretor, que é o controlador.</li>
+        <li><strong>Não conseguiu falar com ele?</strong> Escreva para <a href="mailto:arthurangioletto@gmail.com">arthurangioletto@gmail.com</a> com o seu telefone e o nome do corretor. Encaminhamos o pedido a ele e ajudamos a cumpri-lo.</li>
       </ul>
+      <p>Quando o corretor exclui o seu cadastro, o app apaga a ficha, as visitas, o histórico e os avisos ligados a você. Fica apenas um registro sem o seu nome ou telefone, com a data da exclusão. Essa ação <strong>não apaga</strong> as conversas que estão no WhatsApp do corretor ou na Kapso, nem planilhas que ele já exportou. Esses dados precisam ser apagados separadamente, e você pode pedir isso também.</p>
     </section>
-
+    <h2 class="parte">Parte B. Se você é corretor e usa o Corretor Certo</h2>
     <section>
-      <h2>4. Com quem os dados são compartilhados (suboperadores)</h2>
+      <h2>7. Dados que tratamos sobre você</h2>
       <ul>
-        <li><strong>Supabase</strong> — banco de dados, login e funções do servidor (infraestrutura em nuvem, podendo estar fora do Brasil).</li>
-        <li><strong>Render</strong> — hospedagem do site do app (não recebe dados de clientes; só entrega os arquivos do app).</li>
-        <li><strong>Kapso e Meta (WhatsApp Business Platform)</strong> — apenas quando o corretor usa o robô de WhatsApp: as mensagens trocadas passam por essas plataformas.</li>
-        <li><strong>Google Fonts</strong> — fontes do app (recebe só o endereço IP do aparelho ao baixar as fontes).</li>
+        <li><strong>Conta:</strong> nome, e-mail, CRECI, WhatsApp e preferências de aviso. Se você criar uma senha, ela é administrada pelo serviço de login da Supabase. Nós não a vemos.</li>
+        <li><strong>Configuração do robô, se usar:</strong> tom, regras de preço, regiões, horários, perguntas frequentes, WhatsApp de aviso, links, lançamentos e identificação do número.</li>
+        <li><strong>Uso e segurança:</strong> histórico de ações e registros técnicos dos provedores, como data, hora e endereço IP de acesso.</li>
+        <li><strong>Suporte:</strong> o que você nos enviar.</li>
       </ul>
-      <p>Esses serviços podem processar dados fora do Brasil, com cláusulas contratuais e medidas de segurança compatíveis com a LGPD (art. 33). Não vendemos dados e não os usamos para publicidade.</p>
     </section>
-
     <section>
-      <h2>5. Por quanto tempo guardamos</h2>
+      <h2>8. Para que e com qual base legal</h2>
+      <dl class="tabela">
+        <div><dt>Criar a conta, prestar o serviço e dar suporte</dt><dd><span>Base legal (LGPD, art. 7º):</span> Contrato (V)</dd></div>
+        <div><dt>Proteger o serviço e prevenir abuso</dt><dd><span>Base legal (LGPD, art. 7º):</span> Legítimo interesse (IX)</dd></div>
+        <div><dt>Cumprir obrigações legais e guardar registros exigidos</dt><dd><span>Base legal (LGPD, art. 7º):</span> Obrigação legal (II)</dd></div>
+        <div><dt>Exercer direitos em processos</dt><dd><span>Base legal (LGPD, art. 7º):</span> Exercício regular de direitos (VI)</dd></div>
+      </dl>
+    </section>
+    <section>
+      <h2>9. O que fica no seu aparelho</h2>
+      <p>O navegador guarda a sessão de acesso, preferências (como tema, meta do mês e limite diário), o texto da mensagem em lote e, durante o login, o seu e-mail. O formulário de configuração do robô guarda as respostas para você não perder o que digitou. A lista de clientes não é mantida no armazenamento do app. O texto compartilhado do WhatsApp fica só na sessão, até ser lido.</p>
+      <p>Planilhas exportadas ficam no seu aparelho, sob seus cuidados. Em aparelho compartilhado, saia da conta e limpe os dados do navegador.</p>
+    </section>
+    <section>
+      <h2>10. Seus controles</h2>
       <ul>
-        <li>Enquanto o corretor mantiver a conta ativa e o dado for necessário ao atendimento.</li>
-        <li>Quando o titular pede exclusão, o corretor apaga o cliente pelo app (botão "Excluir cliente"): saem o cadastro, as visitas, o histórico e os avisos. Fica só um registro, sem dados pessoais, de que houve uma exclusão a pedido.</li>
-        <li>Quando o corretor encerra a conta, os dados dele e dos clientes dele são apagados em até 30 dias, salvo obrigação legal de guarda.</li>
-        <li>Cópias de segurança do provedor são sobrescritas automaticamente em ciclos curtos.</li>
+        <li><strong>Corrigir</strong> nome, CRECI, WhatsApp e avisos em <strong>Conta</strong>.</li>
+        <li><strong>Exportar</strong> os clientes em planilha (CSV) na tela <strong>Clientes</strong>. A planilha traz os dados principais. Para receber os demais, como visitas, histórico, resumo do robô, documentos marcados e lançamentos, escreva para nós.</li>
+        <li><strong>Excluir</strong> um cliente na ficha dele.</li>
+        <li><strong>Encerrar a conta</strong> e pedir a exclusão dos dados pelo e-mail <a href="mailto:arthurangioletto@gmail.com">arthurangioletto@gmail.com</a>. Ainda não há botão para isso no app.</li>
       </ul>
     </section>
-
+    <h2 class="parte">Regras que valem para todos</h2>
     <section>
-      <h2>6. Seus direitos (art. 18)</h2>
-      <p>Você pode pedir, a qualquer momento e sem custo: confirmação de que tratamos seus dados; acesso; correção; anonimização, bloqueio ou exclusão de dados desnecessários; portabilidade; exclusão dos dados tratados com seu consentimento; informação sobre com quem compartilhamos; e <strong>revogar o consentimento</strong>.</p>
-      <p>O jeito mais rápido é responder ao próprio corretor no WhatsApp (por exemplo: "não quero mais receber mensagens" ou "apague meus dados"). Se preferir, escreva para <span class="preencher">[E-MAIL DO ENCARREGADO]</span>. Respondemos em até 15 dias. Você também pode reclamar à ANPD (gov.br/anpd).</p>
+      <h2>11. Com quem os dados são compartilhados</h2>
+      <dl class="tabela">
+        <div><dt><strong>Supabase</strong></dt><dd><span>Para quê:</span> Banco de dados, login e funções do servidor</dd><dd><span>O que recebe:</span> Dados da conta e dos clientes</dd></div>
+        <div><dt><strong>Render</strong></dt><dd><span>Para quê:</span> Hospedagem do site</dd><dd><span>O que recebe:</span> Dados técnicos de acesso, como o IP. Não armazena a base de clientes</dd></div>
+        <div><dt><strong>Meta (WhatsApp)</strong></dt><dd><span>Para quê:</span> Envio e recebimento de mensagens</dd><dd><span>O que recebe:</span> Mensagens, número e dados da conversa</dd></div>
+        <div><dt><strong>Kapso</strong>, só com o robô ligado</dt><dd><span>Para quê:</span> Operar o robô na API oficial do WhatsApp</dd><dd><span>O que recebe:</span> Mensagens, número, resumo e configuração do robô</dd></div>
+        <div><dt><strong>Provedor do modelo de inteligência artificial</strong>, só com o robô</dt><dd><span>Para quê:</span> Gerar as respostas</dd><dd><span>O que recebe:</span> Conteúdo da conversa necessário para responder</dd></div>
+        <div><dt><strong>Google Fonts</strong></dt><dd><span>Para quê:</span> Fontes das páginas</dd><dd><span>O que recebe:</span> Dados técnicos, como o IP e o navegador</dd></div>
+      </dl>
+      <p>Também podemos fornecer dados por ordem judicial ou obrigação legal.</p>
+      <p>O WhatsApp aberto pelo próprio corretor segue também os termos e a política do WhatsApp.</p>
     </section>
-
     <section>
-      <h2>7. Segurança</h2>
+      <h2>12. Dados fora do Brasil</h2>
+      <p>Alguns desses fornecedores são empresas estrangeiras e podem tratar dados fora do Brasil. Escreva para nós se quiser saber mais sobre isso.</p>
+    </section>
+    <section>
+      <h2>13. Por quanto tempo guardamos</h2>
       <ul>
-        <li>Cada corretor só enxerga os próprios dados (controle de acesso no banco de dados, linha a linha).</li>
-        <li>Conexões sempre criptografadas (HTTPS). Login por código enviado ao e-mail, sem senha guardada no app.</li>
-        <li>O app instalado no celular guarda em cache só os arquivos do próprio app, nunca a lista de clientes. Exportações em planilha ficam no aparelho do corretor, que passa a ser responsável por elas.</li>
-        <li>Incidentes de segurança relevantes serão comunicados ao corretor, aos titulares afetados e à ANPD.</li>
+        <li><strong>Clientes do corretor:</strong> enquanto a conta estiver ativa ou até o corretor excluir.</li>
+        <li><strong>Conta do corretor:</strong> enquanto estiver ativa.</li>
+        <li><strong>Depois do encerramento:</strong> apagamos os dados a pedido, exceto o que a lei mandar guardar ou for necessário para defender direitos.</li>
       </ul>
     </section>
-
     <section>
-      <h2>8. Mudanças nesta política</h2>
-      <p>Avisaremos no app quando houver mudança relevante. A data da versão está no topo desta página.</p>
+      <h2>14. Seus direitos</h2>
+      <p>A LGPD (art. 18) garante, sem custo, nos casos previstos em lei:</p>
+      <ul>
+        <li>saber se tratamos seus dados e acessá-los;</li>
+        <li>corrigir dados;</li>
+        <li>pedir anonimização, bloqueio ou eliminação do que for excessivo ou irregular;</li>
+        <li>pedir a portabilidade;</li>
+        <li>eliminar dados tratados com consentimento;</li>
+        <li>saber com quem os dados foram compartilhados;</li>
+        <li>saber que pode negar o consentimento e o que acontece nesse caso;</li>
+        <li>revogar o consentimento;</li>
+        <li>se opor a tratamento irregular.</li>
+      </ul>
+      <p>Para exercer, siga o item 6 (cliente) ou escreva para <a href="mailto:arthurangioletto@gmail.com">arthurangioletto@gmail.com</a> (corretor). Podemos pedir uma confirmação de identidade, só com o necessário. Respondemos nos prazos da LGPD. Se não puder ser atendido, explicamos o motivo.</p>
+      <p>Você também pode reclamar à <strong>ANPD</strong> (gov.br/anpd) e aos órgãos de defesa do consumidor.</p>
+    </section>
+    <section>
+      <h2>15. Segurança</h2>
+      <ul>
+        <li>O banco limita cada corretor aos próprios dados.</li>
+        <li>A conexão do app é criptografada (HTTPS).</li>
+        <li>O app não mantém a lista de clientes em cache.</li>
+        <li>A exclusão e as mudanças de autorização ficam registradas.</li>
+      </ul>
+      <p>Nenhum sistema é totalmente livre de risco. Se houver um incidente com risco ou dano relevante, avisaremos o corretor sem demora quando os dados forem dos clientes dele, para que cumpra os deveres de controlador. Quando os dados forem da conta do corretor, comunicaremos os afetados e a ANPD nos prazos da regulamentação.</p>
+    </section>
+    <section>
+      <h2>16. Menores de idade</h2>
+      <p>O serviço é para profissionais maiores de 18 anos. Não é voltado a crianças e adolescentes.</p>
+    </section>
+    <section>
+      <h2>17. Mudanças</h2>
+      <p>A versão em vigor fica nesta página, com a data no topo. Mudanças importantes serão avisadas por e-mail ou no app antes de valer. Se uma mudança exigir novo consentimento, ele será pedido.</p>
     </section>
 
-    <footer>Corretor Certo · <span class="preencher">[RAZÃO SOCIAL]</span> · CNPJ <span class="preencher">[CNPJ]</span></footer>
+    <footer>Corretor Certo · São Paulo, SP<br><a href="/sobre.html">Sobre</a> · <a href="/#/ajuda">Ajuda</a> · <a href="/#/login">Entrar</a></footer>
   </main>
 </body>
 </html>

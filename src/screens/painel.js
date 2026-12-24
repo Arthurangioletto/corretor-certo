@@ -47,14 +47,14 @@ export async function render(root, ctx) {
       </div>
 
       <section class="card stack-sm" aria-labelledby="h-meta">
-        <div class="row-between"><h3 class="card-title" id="h-meta">Meta de comissão</h3><button type="button" class="btn btn-ghost btn-sm" data-meta>${icon('edit', { size: 16 })}${meta ? 'Mudar' : 'Definir'}</button></div>
+        <div class="row-between"><h3 class="card-title" id="h-meta">Meta de comissão</h3>${meta ? `<button type="button" class="btn btn-ghost btn-sm" data-meta>${icon('edit', { size: 16 })}Mudar</button>` : ''}</div>
         ${meta ? `
           <p class="painel-grande num">${esc(fmtMoeda(total))} <span class="muted text-base">de ${esc(fmtMoeda(meta))}</span></p>
           <div class="docs-barra painel-barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100, Math.round((total / meta) * 100))}" aria-label="Progresso da meta">
             <span class="painel-fechado" style="width:${pctFechado}%"></span><span class="painel-previsto" style="width:${pctPrev}%"></span>
           </div>
           <p class="text-sm muted">Fechado + previsto. ${total >= meta ? 'Meta no bolso, se tudo seguir no ritmo.' : `Faltam ${esc(fmtMoeda(meta - total))}.`}</p>`
-          : '<p class="text-sm muted">Defina quanto você quer ganhar de comissão neste mês e acompanhe aqui.</p>'}
+          : '<p class="text-sm muted">Defina quanto você quer ganhar de comissão neste mês e acompanhe aqui.</p><button type="button" class="btn btn-soft" data-meta>Definir minha meta</button>'}
       </section>
 
       <div class="painel-stats">
@@ -73,7 +73,7 @@ export async function render(root, ctx) {
               <div class="cliente-meta"><span class="chip ${vendido ? 'chip-sucesso' : ''}">${esc(vendido ? 'Vendido' : (FIN_NOME[n.fin] || 'Sem etapa de financiamento'))}</span></div></div>
             <span class="num painel-valor">${esc(fmtMoeda(comissao))}</span>
           </a>`).join('')}</div>`
-          : `<div class="card card-vazio-mini">${icon('wallet', { size: 20 })}<span class="grow">Nenhum negócio com valor e previsão neste mês. Abra um cliente em Visita ou Proposta e preencha o negócio.</span></div>`}
+          : `<div class="card card-vazio-mini">${icon('wallet', { size: 20 })}<span class="grow">Nenhum negócio previsto para este mês.</span><a class="btn btn-soft btn-sm" href="#/funil">Abrir funil</a></div>`}
       </section>
 
       ${semValor.length ? `<section class="notice notice-info">${icon('info')}<div class="notice-body">
@@ -101,15 +101,15 @@ export async function render(root, ctx) {
     if (e.target.closest('[data-meta]')) {
       const atual = lerMeta();
       abrirSheet(`<div class="field"><label class="field-label" for="meta-v">Quanto quer ganhar de comissão por mês?</label>
-        <input id="meta-v" name="meta" class="input" inputmode="decimal" autocomplete="off" placeholder="10 mil" value="${atual ? esc(String(atual)) : ''}">
+        <input id="meta-v" name="meta" class="input" inputmode="decimal" autocomplete="off" placeholder="10.000" value="${atual ? esc(String(atual)) : ''}">
         <p class="field-hint">Fica guardada neste aparelho. Deixe vazio para tirar a meta.</p><p class="field-error" hidden></p></div>`, {
         titulo: 'Meta do mês', enviar: 'Salvar meta',
         onSubmit: async (d) => {
           const txt = String(d.meta || '').trim();
           if (!txt) { gravarMeta(0); toast('Meta removida', 'sucesso'); desenhar(); return; }
-          const v = lerReais(txt);
-          if (!v || v < 100) { toast('Digite um valor, por exemplo 10 mil', 'alerta'); return false; }
-          gravarMeta(v); toast('Meta salva', 'sucesso'); desenhar();
+          const v = lerReais(txt, { baixoEmMil: true });
+          if (!v || v < 100) { toast('Digite um valor, por exemplo 10.000', 'alerta'); return false; }
+          gravarMeta(v); toast(`Meta salva: ${fmtMoeda(v)}`, 'sucesso'); desenhar();
         },
       });
     }

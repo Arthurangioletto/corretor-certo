@@ -9,8 +9,9 @@ export function toast(msg, tipo = '', { desfazer, duracao = 3500 } = {}) {
     wrap = document.createElement('div');
     wrap.className = 'toast-wrap';
     wrap.setAttribute('aria-live', 'polite');
-    document.body.append(wrap);
   }
+  // <dialog> aberto cobre a página: o aviso entra dentro dele para ser visto e tocado
+  ([...document.querySelectorAll('dialog[open]')].pop() || document.body).append(wrap);
   const t = document.createElement('div');
   t.className = `toast${tipo ? ` toast-${tipo}` : ''}`;
   t.setAttribute('role', tipo === 'erro' ? 'alert' : 'status');
@@ -54,9 +55,11 @@ export function abrirSheet(corpo, { titulo = '', onSubmit, enviar = 'Salvar', ca
   </${tag}>`;
   document.body.append(d);
   const fechar = () => { if (d.open) d.close(); };
-  d.addEventListener('close', () => { d.remove(); aoFechar?.(); });
+  d.addEventListener('close', () => { if (wrap && d.contains(wrap)) document.body.append(wrap); d.remove(); aoFechar?.(); });
+  let mexeu = false; // toque fora não apaga o que já foi digitado
+  d.addEventListener('input', () => { mexeu = true; });
   d.addEventListener('click', (e) => {
-    if (e.target === d || e.target.closest('[data-fechar]')) fechar();
+    if ((e.target === d && !mexeu) || e.target.closest('[data-fechar]')) fechar();
   });
   const form = d.querySelector('form');
   if (form) {
@@ -70,7 +73,7 @@ export function abrirSheet(corpo, { titulo = '', onSubmit, enviar = 'Salvar', ca
         const msg = f?.querySelector('.field-error');
         if (vazio) {
           f?.setAttribute('data-invalido', ''); el.setAttribute('aria-invalid', 'true'); invalido ||= el;
-          if (msg) { msg.hidden = false; msg.textContent = 'Preencha este campo.'; }
+          if (msg) { msg.hidden = false; msg.textContent = 'Preencha este campo.'; if (el.id) { msg.id = `${el.id}-erro`; el.setAttribute('aria-describedby', msg.id); } }
         } else {
           f?.removeAttribute('data-invalido'); el.removeAttribute('aria-invalid');
           if (msg && msg.textContent === 'Preencha este campo.') { msg.hidden = true; msg.textContent = ''; }

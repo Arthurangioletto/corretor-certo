@@ -1,5 +1,6 @@
 // Modo demonstração: dados realistas de SP em memória (somem ao recarregar). Corretor "Arthur".
 import { deInputDataHora, diaChave } from '../lib/util.js';
+import { ymDe } from '../lib/negocio.js';
 
 const DIA = 864e5, H = 36e5, MIN = 6e4;
 const agora = () => new Date();
@@ -41,15 +42,15 @@ const clientes = [
   cli({ id: 'c3', nome: 'Rafael Nogueira', telefone: '5511987650003', etapa: 'visita', regiao: 'Vila Mariana', faixa_valor: '600 mil', quartos: 2, tentativas: 2, ultimo_contato: ha(2 * DIA), proximo_followup: em(1, '10:00'), lancamento_id: 'l3', consentimento_em: ha(9 * DIA), consentimento_origem: 'Pediu informações no stand' }),
   cli({ id: 'c4', nome: 'Mariana Souza', telefone: '5511987650004', etapa: 'visita', regiao: 'Moema', faixa_valor: 'até 750 mil', quartos: 2, tentativas: 3, ultimo_contato: ha(DIA), proximo_followup: em(2, '10:00'), lancamento_id: 'l1', origem: 'Instagram', consentimento_em: ha(12 * DIA), consentimento_origem: 'Formulário do Instagram' }),
   cli({ id: 'c5', nome: 'Carlos Lima', telefone: '5511987650005', etapa: 'qualificado', regiao: 'Tatuapé', faixa_valor: 'de 450 a 550 mil', quartos: 3, fgts: true, tentativas: 2, ultimo_contato: ha(3 * DIA), proximo_followup: ha(DIA), lancamento_id: 'l4', origem: 'Portal' }),
-  cli({ id: 'c6', nome: 'Bruno Tavares', telefone: '5511987650006', etapa: 'proposta', regiao: 'Moema', faixa_valor: 'R$ 1,2 mi', quartos: 3, tentativas: 4, ultimo_contato: ha(2 * DIA), proximo_followup: em(0, '17:00'), observacoes: 'Aguardando aprovação do banco. Entrada de 20%.', lancamento_id: 'l1' }),
-  cli({ id: 'c7', nome: 'Patrícia Ramos', telefone: '5511987650007', etapa: 'vendido', regiao: 'Pinheiros', faixa_valor: '550 mil', quartos: 1, tentativas: 5, ultimo_contato: ha(8 * DIA), lancamento_id: 'l2', objetivo: 'Investir' }),
+  cli({ id: 'c6', negocio: { valor: 1200000, fin: 'documentacao', previsao: ymDe() }, nome: 'Bruno Tavares', telefone: '5511987650006', etapa: 'proposta', regiao: 'Moema', faixa_valor: 'R$ 1,2 mi', quartos: 3, tentativas: 4, ultimo_contato: ha(2 * DIA), proximo_followup: em(0, '17:00'), observacoes: 'Aguardando aprovação do banco. Entrada de 20%.', lancamento_id: 'l1' }),
+  cli({ id: 'c7', negocio: { valor: 550000, previsao: ymDe() }, nome: 'Patrícia Ramos', telefone: '5511987650007', etapa: 'vendido', regiao: 'Pinheiros', faixa_valor: '550 mil', quartos: 1, tentativas: 5, ultimo_contato: ha(8 * DIA), lancamento_id: 'l2', objetivo: 'Investir' }),
   cli({ id: 'c8', nome: 'Roberto Dias', telefone: '5511987650008', etapa: 'perdido', regiao: 'Tatuapé', faixa_valor: 'até 500 mil', quartos: 2, tentativas: 7, ultimo_contato: ha(60 * DIA), observacoes: 'Comprou usado na Mooca.' }),
   cli({ id: 'c9', nome: 'Luciana Costa', telefone: '5511987650009', etapa: 'frio', regiao: 'Zona Sul', faixa_valor: 'até 800 mil', quartos: 2, tentativas: 7, ultimo_contato: ha(45 * DIA), origem: 'Feirão' }),
   cli({ id: 'c10', nome: 'Thiago Martins', telefone: '5511987650010', etapa: 'frio', autorizou: false, regiao: 'Tatuapé', faixa_valor: '500 mil', quartos: 2, ultimo_contato: ha(120 * DIA), origem: 'Planilha', observacoes: 'Importado em 02/11 — confirmar autorização' }),
   cli({ id: 'c11', nome: 'Camila Rocha', telefone: '5511987650011', etapa: 'novo', autorizou: false, regiao: 'Moema', faixa_valor: '700 mil', origem: 'Planilha', observacoes: 'Importado em 02/11 — confirmar autorização', proximo_followup: ha(3 * H) }),
   cli({ id: 'c12', nome: 'Diego Fernandes', telefone: '5511987650012', etapa: 'nao_contatar', autorizou: false, regiao: 'Pinheiros', observacoes: 'Pediu para não receber mensagens.', ultimo_contato: ha(30 * DIA) }),
   cli({ id: 'c13', nome: 'Aline Barbosa', telefone: '5511987650013', etapa: 'novo', autorizou: false, regiao: 'Vila Mariana', faixa_valor: '650 mil', quartos: 2, origem: 'Portal', proximo_followup: ha(5 * H), criado_em: ha(5 * H) }),
-  cli({ id: 'c14', nome: 'Gustavo Pereira', telefone: '5511987650014', etapa: 'proposta', regiao: 'Vila Mariana', faixa_valor: 'até 750 mil', quartos: 2, tentativas: 5, ultimo_contato: ha(DIA), proximo_followup: em(3, '10:00'), lancamento_id: 'l3' }),
+  cli({ id: 'c14', negocio: { valor: 680000, fin: 'em_analise', previsao: ymDe() }, nome: 'Gustavo Pereira', telefone: '5511987650014', etapa: 'proposta', regiao: 'Vila Mariana', faixa_valor: 'até 750 mil', quartos: 2, tentativas: 5, ultimo_contato: ha(DIA), proximo_followup: em(3, '10:00'), lancamento_id: 'l3' }),
   cli({ id: 'c15', nome: 'Renata Oliveira', telefone: '5511987650015', etapa: 'frio', autorizou: false, regiao: 'Pinheiros', faixa_valor: '1 mi', quartos: 2, tentativas: 7, ultimo_contato: ha(90 * DIA), origem: 'Feirão' }),
   cli({ id: 'c16', nome: 'Eduardo Santos', telefone: '5511987650016', etapa: 'perdido', regiao: 'Vila Mariana', faixa_valor: '700 mil', quartos: 2, tentativas: 6, ultimo_contato: ha(35 * DIA), observacoes: 'Achou a entrada alta.' }),
 ];

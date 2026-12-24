@@ -22,9 +22,10 @@ import * as telaLancamentos from './screens/lancamentos.js';
 import * as telaMais from './screens/mais.js';
 import * as telaConta from './screens/conta.js';
 import * as telaLogin from './screens/login.js';
+import * as telaAjuda from './screens/ajuda.js';
 
 // ---------- Tema ----------
-const COR_TEMA = { light: '#F4F1EB', dark: '#0E1518' };
+const COR_TEMA = { light: '#EDF2F2', dark: '#0E1518' };
 export function temaAtual() {
   try { return localStorage.getItem('cc-tema') || 'sistema'; } catch { return 'sistema'; }
 }
@@ -74,6 +75,7 @@ const ROTAS = {
   lancamentos: { tela: telaLancamentos, tab: 'lancamentos', mais: true },
   mais: { tela: telaMais, tab: 'mais', mais: true },
   conta: { tela: telaConta, tab: 'conta', mais: true },
+  ajuda: { tela: telaAjuda, tab: 'ajuda', mais: true },
 };
 
 function lerHash() {
@@ -105,11 +107,12 @@ function montarShell() {
       ${tab('clientes', 'clientes', 'Clientes')}
       ${tab('mais', 'more', 'Mais', 'tab-mobile')}
       ${tab('painel', 'chart', 'Meu mês', 'tab-desktop')}
+      ${tab('simulador', 'home', 'Simulador MCMV', 'tab-desktop')}
       ${tab('captura', 'user-plus', 'Colar conversa', 'tab-desktop')}
       ${tab('lote', 'send', 'Mensagem em lote', 'tab-desktop')}
       ${tab('reativacao', 'reativacao', 'Reativação', 'tab-desktop')}
       ${tab('lancamentos', 'lancamentos', 'Lançamentos', 'tab-desktop')}
-      <div class="tabbar-foot">${tab('conta', 'conta', 'Conta')}</div>
+      <div class="tabbar-foot">${tab('ajuda', 'info', 'Ajuda')}${tab('conta', 'conta', 'Conta')}</div>
     </nav>
     <header class="appbar">
       <button type="button" class="btn-icon" data-voltar aria-label="Voltar" hidden>${icon('back')}</button>
@@ -146,6 +149,8 @@ function marcarTab(rota) {
 
 /** Barra superior: título, subtítulo, voltar e ações [{icone,label,onClick,id,dot}]. */
 function appbar({ titulo = '', sub = '', voltar = null, acoes = [] } = {}) {
+  const aqui = lerHash().nome;
+  if (!voltar && aqui !== 'mais' && ROTAS[aqui]?.mais && matchMedia('(max-width: 899px)').matches) voltar = '#/mais';
   shell.titulo.textContent = titulo;
   shell.sub.textContent = sub;
   shell.sub.hidden = !sub;
@@ -173,7 +178,10 @@ async function rotear() {
   }
   if (!api.emDemo()) {
     const s = await api.sessao().catch(() => null);
-    if (!s) { location.replace('#/login'); return; }
+    if (!s) {
+      if (nome === 'ajuda') { shell = null; await telaAjuda.render(app, { publico: true }); return; }
+      location.replace('#/login'); return;
+    }
   }
   if (!corretor) {
     try { corretor = await api.meuCorretor(); } catch (e) { erro(e); }

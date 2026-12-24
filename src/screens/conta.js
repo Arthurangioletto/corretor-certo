@@ -19,6 +19,7 @@ export async function render(root, ctx) {
   c = c || {};
   const pref = { qualificado: true, visita_amanha: true, sem_resposta: true, resumo_diario: true, ...(c.avisos_pref || {}) };
   const tema = ctx.tema.atual();
+  root.classList.add('main-estreita');
   root.innerHTML = `
     <form class="card stack" data-form novalidate>
       <h2 class="card-title">Seus dados</h2>
@@ -47,7 +48,7 @@ export async function render(root, ctx) {
     <section class="card stack-sm" aria-labelledby="h-protecao">
       <h2 class="card-title" id="h-protecao">${icon('shield-check', { size: 18 })}Proteção do seu WhatsApp</h2>
       <ul class="text-sm muted lote-dicas-lista">
-        <li>O app nunca envia nada sozinho: você toca em enviar, uma conversa por vez.</li>
+        <li>No app, é você quem envia cada mensagem, uma conversa por vez. O robô, quando contratado, só responde a quem escreve.</li>
         <li>Há um limite diário (até ${LIMITE_REATIVACAO_MAX}) e uma pausa entre os envios em lote.</li>
         <li>Só recebe oferta quem autorizou. Quem pediu para parar nunca entra em fila.</li>
         <li>Toda mensagem em massa leva o aviso para parar de receber.</li>

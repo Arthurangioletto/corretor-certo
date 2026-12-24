@@ -18,7 +18,7 @@ export async function render(root, ctx) {
       </div>
       <button type="button" class="btn btn-primary" data-agendar>${icon('calendar-plus', { size: 18 })}<span class="so-desktop">Agendar visita</span><span class="so-mobile">Agendar</span></button>
     </div>
-    <div data-lista class="stack-lg">${skeletons(3, 'visita')}</div>`;
+    <div data-lista class="stack-lg agenda-lista">${skeletons(3, 'visita')}</div>`;
 
   let visitas = [], clientes = [], lancs = [];
   const carregar = async () => {

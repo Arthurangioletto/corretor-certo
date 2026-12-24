@@ -9,7 +9,7 @@
   /* Marca */
   --c-primary: #0F5F6E;         /* Petróleo */
   --c-primary-strong: #0A4853;  /* hover/pressionado */
-  --c-primary-soft: #DCEEF1;    /* fundo de destaque suave */
+  --c-primary-soft: #D4E9ED;    /* fundo de destaque suave */
   --c-on-primary: #FFFFFF;
   --c-primary-text: #0F5F6E;    /* links, ícones ativos */
   --c-accent: #D9622B;          /* Terracota — pontos, indicadores, detalhes */
@@ -20,16 +20,16 @@
   --c-on-wa: #FFFFFF;
 
   /* Neutros (frios e limpos) */
-  --c-bg: #F5F7F8;
+  --c-bg: #EDF2F2;
   --c-surface: #FFFFFF;
-  --c-surface-2: #F8FAFB;       /* áreas rebaixadas, inputs */
-  --c-surface-3: #ECEFF1;       /* trilhos, skeleton */
-  --c-sunken: #ECEFF1;          /* fundo das colunas do funil */
-  --c-border: #E3E7EA;
-  --c-border-strong: #8A97A1;   /* ~3:1 sobre branco (campos e botões) */
+  --c-surface-2: #F6F9F9;       /* áreas rebaixadas, inputs */
+  --c-surface-3: #E2E9EA;       /* trilhos, skeleton */
+  --c-sunken: #E0E8E9;          /* fundo das colunas do funil */
+  --c-border: #D6DFE1;
+  --c-border-strong: #75848D;   /* ~3:1 sobre branco (campos e botões) */
   --c-text: #0F1B24;            /* Grafite */
   --c-text-2: #3E4C58;
-  --c-text-3: #55626E;          /* AA sobre bg e surface */
+  --c-text-3: #515E69;          /* AA sobre bg e surface */
   --c-overlay: rgba(14, 22, 28, .48);
 
   /* Hero (bloco de destaque do Hoje) */
@@ -107,7 +107,7 @@
     --c-on-primary: #06262C; --c-primary-text: #7ACCD8;
     --c-accent: #F0875A; --c-accent-soft: #3A2419; --c-accent-text: #F4A27D;
     --c-wa: #107F41; --c-wa-strong: #0C6B36; --c-on-wa: #FFFFFF;
-    --c-bg: #0E1518; --c-surface: #162024; --c-surface-2: #121B1F; --c-surface-3: #1F2B30; --c-sunken: #10181B;
+    --c-bg: #0E1518; --c-surface: #162024; --c-surface-2: #121B1F; --c-surface-3: #233137; --c-sunken: #0A1012;
     --c-border: #26353B; --c-border-strong: #62767C;
     --c-text: #E9EFF0; --c-text-2: #B7C4C8; --c-text-3: #94A3A8;
     --c-overlay: rgba(0, 0, 0, .6);
@@ -137,7 +137,7 @@
   --c-on-primary: #06262C; --c-primary-text: #7ACCD8;
   --c-accent: #F0875A; --c-accent-soft: #3A2419; --c-accent-text: #F4A27D;
   --c-wa: #107F41; --c-wa-strong: #0C6B36; --c-on-wa: #FFFFFF;
-  --c-bg: #0E1518; --c-surface: #162024; --c-surface-2: #121B1F; --c-surface-3: #1F2B30; --c-sunken: #10181B;
+  --c-bg: #0E1518; --c-surface: #162024; --c-surface-2: #121B1F; --c-surface-3: #233137; --c-sunken: #0A1012;
   --c-border: #26353B; --c-border-strong: #62767C;
   --c-text: #E9EFF0; --c-text-2: #B7C4C8; --c-text-3: #94A3A8;
   --c-overlay: rgba(0, 0, 0, .6);

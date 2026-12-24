@@ -13,19 +13,23 @@ export async function render(root, ctx) {
       ${marca(44)}
       <div class="grow"><p class="card-title">${esc(primeiroNome(ctx.corretor?.nome) || 'Corretor')}</p><p class="card-sub">${ctx.corretor?.creci ? `CRECI ${esc(ctx.corretor.creci)}` : 'Corretor Certo'}${ctx.api.emDemo() ? ' · demonstração' : ''}</p></div>
     </div>
-    <div class="list">
-      ${item('#/painel', 'chart', 'Meu mês', 'Comissão prevista, meta e financiamentos')}
-      ${item('#/simulador', 'home', 'Simulador MCMV', 'Faixa do cliente e teto do imóvel')}
+    <section class="section"><h2 class="section-title">Atender</h2><div class="list">
       ${item('#/captura', 'user-plus', 'Colar conversa', 'O app lê o WhatsApp e cria o cliente')}
       ${item('#/lote', 'send', 'Mensagem em lote', 'Uma mensagem para vários clientes')}
       ${item('#/reativacao', 'reativacao', 'Reativação', 'Chame clientes frios, um por um')}
+    </div></section>
+    <section class="section"><h2 class="section-title">Negócios</h2><div class="list">
+      ${item('#/painel', 'chart', 'Meu mês', 'Comissão, meta e financiamentos')}
+      ${item('#/simulador', 'home', 'Simulador MCMV', 'Faixa do cliente e teto do imóvel')}
       ${item('#/lancamentos', 'lancamentos', 'Lançamentos', 'Tabelas, books e quem combina')}
-      ${item('#/conta', 'conta', 'Conta', 'Seus dados, avisos e privacidade')}
-    </div>
-    <div class="list">
+    </div></section>
+    <section class="section"><h2 class="section-title">Aplicativo</h2><div class="list">
+      ${item('#/conta', 'conta', 'Conta', 'Seus dados, avisos e segurança')}
+      ${item('#/ajuda', 'info', 'Ajuda', 'Dúvidas e contato')}
+      ${item('/sobre.html', 'home', 'Sobre o Corretor Certo', 'Quem somos, missão e valores')}
       <button type="button" class="list-item" data-tema><span class="list-lead">${icon(ctx.tema.efetivo() === 'dark' ? 'moon' : 'sun')}</span><div class="list-body"><p class="list-title">Tema</p><p class="list-sub" data-tema-nome>${nomeTema}</p></div><span class="list-trail">Trocar</span></button>
       <button type="button" class="list-item" data-sair><span class="list-lead">${icon('log-out')}</span><div class="list-body"><p class="list-title">Sair</p><p class="list-sub">${ctx.api.emDemo() ? 'Fechar a demonstração' : 'Encerrar a sessão neste aparelho'}</p></div></button>
-    </div>`;
+    </div></section>`;
   root.addEventListener('click', async (e) => {
     if (e.target.closest('[data-tema]')) {
       const ordem = ['sistema', 'light', 'dark'];

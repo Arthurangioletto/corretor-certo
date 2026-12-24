@@ -12,6 +12,7 @@ const FRASE_IMOVEL = {
 
 export async function render(root, ctx) {
   ctx.appbar({ titulo: 'Simulador MCMV', sub: 'Faixa e teto do imóvel' });
+  root.classList.add('main-estreita');
   root.innerHTML = `
     <form class="card stack-sm" data-form novalidate>
       <div class="field"><label class="field-label" for="sim-renda">Renda familiar bruta por mês</label>
@@ -20,14 +21,14 @@ export async function render(root, ctx) {
       <div class="field"><label class="field-label" for="sim-valor">Valor do imóvel (opcional)</label>
         <input id="sim-valor" class="input" inputmode="text" autocomplete="off" placeholder="280 mil">
         <p class="field-error" data-erro-valor hidden></p></div>
-      <button type="submit" class="btn btn-primary btn-block">${icon('check', { size: 18 })}Ver enquadramento</button>
+      <button type="submit" class="btn btn-primary btn-block">${icon('check', { size: 18 })}Ver faixa e teto</button>
     </form>
     <div data-saida aria-live="polite"></div>
     <p class="text-xs muted">Regras de ${esc(FONTE.conferido)}: ${esc(FONTE.texto)}. Não calcula parcela, juros finais nem subsídio, e não é aprovação de crédito: tudo sujeito à análise de crédito da Caixa. Mudanças aprovadas em 17/12/2026 só valem a partir de 2027; estas são as regras de hoje.</p>`;
 
   const saida = root.querySelector('[data-saida]');
   const campo = (id) => root.querySelector(id);
-  const erro = (sel, txt) => { const el = campo(sel); el.textContent = txt || ''; el.hidden = !txt; };
+  const erro = (sel, txt) => { const el = campo(sel); el.textContent = txt || ''; el.hidden = !txt; const i = el.closest('.field').querySelector('input'); if (txt) i.setAttribute('aria-invalid', 'true'); else i.removeAttribute('aria-invalid'); };
 
   root.querySelector('[data-form]').addEventListener('submit', (e) => {
     e.preventDefault();

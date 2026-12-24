@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sobre · Corretor Certo</title>
+  <meta name="description" content="Quem somos, missão, visão, valores e contato do Corretor Certo, o CRM de celular para corretor de imóveis autônomo.">
+  <meta name="theme-color" content="#0D4F5C" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#123E47" media="(prefers-color-scheme: dark)">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="icon" href="/icons/favicon-32.png" sizes="32x32">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&family=Sora:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    /* Mesmos valores de src/styles/tokens.css */
+    :root {
+      color-scheme: light;
+      --bg: #EDF2F2; --sup: #FFFFFF; --sup2: #E2E9EA; --borda: #D6DFE1; --borda-forte: #75848D;
+      --texto: #0F1B24; --texto2: #3E4C58; --texto3: #515E69;
+      --petroleo: #0F5F6E; --petroleo-forte: #0A4853; --petroleo-suave: #D4E9ED; --sobre-petroleo: #FFFFFF;
+      --terracota: #D9622B; --terracota-texto: #A9461A;
+      --hero-a: #0D4F5C; --hero-b: #0A3C46; --hero-texto2: #CFE3E6;
+      --sombra: 0 12px 40px -8px rgba(16, 42, 52, .28);
+      --display: "Sora", "Segoe UI", Roboto, "Helvetica Neue", Arial, system-ui, sans-serif;
+      --corpo: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        color-scheme: dark;
+        --bg: #0E1518; --sup: #162024; --sup2: #1F2B30; --borda: #26353B; --borda-forte: #62767C;
+        --texto: #E9EFF0; --texto2: #B7C4C8; --texto3: #94A3A8;
+        --petroleo: #7ACCD8; --petroleo-forte: #A5DEE7; --petroleo-suave: #173840; --sobre-petroleo: #06262C;
+        --terracota: #F0875A; --terracota-texto: #F4A27D;
+        --hero-a: #123E47; --hero-b: #0F2F36; --hero-texto2: #BFD8DC;
+        --sombra: 0 16px 48px -8px rgba(0, 0, 0, .7);
+      }
+    }
+    * { box-sizing: border-box; min-width: 0; }
+    html { -webkit-text-size-adjust: 100%; scroll-padding-top: 16px; }
+    body { margin: 0; background: var(--bg); color: var(--texto); font: 400 1.0625rem/1.6 var(--corpo); overflow-x: clip; }
+    h1, h2, h3, p, ul, ol, dl, dd { margin: 0; }
+    h1, h2, h3 { font-family: var(--display); font-weight: 700; line-height: 1.2; letter-spacing: -.02em; text-wrap: balance; }
+    h2 { font-size: clamp(1.5rem, 1.2rem + 1.3vw, 2rem); }
+    h3 { font-size: 1.125rem; letter-spacing: -.01em; }
+    p, dd { color: var(--texto2); text-wrap: pretty; }
+    a { color: var(--petroleo); font-weight: 600; text-underline-offset: 3px; }
+    a:focus-visible { outline: 3px solid var(--terracota); outline-offset: 3px; border-radius: 6px; }
+    .largura { width: min(1080px, 100% - 40px); margin-inline: auto; }
+    .pular { position: absolute; left: 16px; top: -80px; z-index: 5; background: var(--sup); padding: 12px 16px; border-radius: 10px; }
+    .pular:focus { top: 12px; }
+
+    /* Topo */
+    .topo {
+      position: relative; overflow: hidden; isolation: isolate; color: #fff;
+      padding: calc(16px + env(safe-area-inset-top)) 0 112px;
+      background: linear-gradient(150deg, var(--hero-a), var(--hero-b));
+    }
+    .topo a:focus-visible, .contato a:focus-visible { outline-color: #fff; }
+    .obra { position: absolute; z-index: -1; right: -8px; bottom: 0; width: 300px; opacity: .13; }
+    .barra { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; }
+    .marca { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: #fff; font: 700 1.0625rem/1 var(--display); letter-spacing: -.01em; text-decoration: none; }
+    .marca svg { border-radius: 9px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .18); }
+    .barra nav { display: flex; gap: 24px; }
+    .barra nav a { display: none; align-items: center; min-height: 44px; color: #fff; text-decoration: none; font-size: 1rem; }
+    .barra nav a:last-child { display: inline-flex; }
+    .barra nav a:hover { text-decoration: underline; }
+    .topo-grade { padding-top: 40px; }
+    h1 { font-size: clamp(2rem, 1.4rem + 2.9vw, 3.25rem); line-height: 1.12; letter-spacing: -.03em; }
+    .topo .promessa { margin-top: 16px; color: var(--hero-texto2); max-width: 46ch; }
+    .botoes { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+    .botao {
+      display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 24px;
+      border: 1.5px solid transparent; border-radius: 14px; font-size: 1.0625rem; font-weight: 700; text-decoration: none;
+    }
+    .botao-claro { background: #fff; color: #0A4853; }
+    .botao-claro:hover { background: #DCEEF1; }
+    .botao-linha { border-color: rgba(255, 255, 255, .6); color: #fff; }
+    .botao-linha:hover { background: rgba(255, 255, 255, .1); border-color: #fff; }
+    .topo .botao { flex: 1 1 auto; }
+
+    /* Exemplo: o cartão que o corretor vê no app */
+    .exemplo { position: relative; z-index: 1; margin: -72px auto 0; }
+    .cartao { background: var(--sup); border: 1px solid var(--borda); border-radius: 20px; box-shadow: var(--sombra); padding: 20px; }
+    .cartao-topo { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+    .cartao-topo strong { font: 700 1.0625rem/1.3 var(--display); }
+    .cartao-topo span { font-size: .875rem; font-weight: 600; color: var(--terracota-texto); }
+    .cartao .motivo { font-size: .9375rem; margin-top: 2px; }
+    .recado { margin-top: 14px; padding: 14px 16px; border-radius: 4px 16px 16px 16px; background: var(--petroleo-suave); color: var(--texto); font-size: 1rem; }
+    .toque { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; margin-top: 14px; border-radius: 12px; background: #107F41; color: #fff; font-weight: 700; font-size: 1rem; }
+    .exemplo figcaption { margin-top: 12px; font-size: .875rem; color: var(--texto3); text-align: center; }
+
+    /* Seções */
+    .secao { padding: 64px 0 0; }
+    .par { display: grid; gap: 16px; }
+    .texto { display: grid; gap: 16px; max-width: 62ch; }
+    .texto .abre { color: var(--texto); font: 600 1.25rem/1.45 var(--display); letter-spacing: -.01em; }
+
+    .rumo { display: grid; margin-top: 64px; border-radius: 28px; overflow: hidden; background: var(--sup); border: 1px solid var(--borda); }
+    .rumo > div { padding: 28px 24px; }
+    .rumo .missao { background: var(--petroleo-suave); }
+    .rumo p { margin-top: 12px; }
+    .rumo .missao p { color: var(--texto); font: 600 1.25rem/1.45 var(--display); letter-spacing: -.01em; }
+
+    .valores > div { padding: 18px 0; border-top: 1px solid var(--borda); }
+    .valores > div:first-child { border-top: 0; padding-top: 0; }
+    .valores dt { font: 700 1.125rem/1.35 var(--display); letter-spacing: -.01em; }
+    .valores dd { margin-top: 4px; }
+
+    .passos { list-style: none; padding: 0; margin-top: 28px; display: grid; }
+    .passos li { position: relative; display: grid; grid-template-columns: 44px 1fr; column-gap: 16px; padding-bottom: 28px; }
+    .passos li:last-child { padding-bottom: 0; }
+    .passos li:not(:last-child)::before { content: ""; position: absolute; left: 21px; top: 44px; bottom: 0; width: 2px; background: var(--borda); }
+    .num { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: var(--petroleo); color: var(--sobre-petroleo); font: 700 1.125rem/1 var(--display); }
+    .passos h3 { padding-top: 10px; }
+    .passos p { margin-top: 6px; }
+
+    .seguro { list-style: none; padding: 0; display: grid; gap: 14px; }
+    .seguro li { display: grid; grid-template-columns: 24px 1fr; gap: 12px; color: var(--texto2); }
+    .seguro strong { color: var(--texto); }
+    .seguro svg { margin-top: 3px; color: var(--terracota); }
+    .seguranca .link { display: inline-flex; align-items: center; min-height: 44px; margin-top: 12px; }
+
+    /* Contato e rodapé */
+    .contato { margin-top: 72px; color: #fff; background: linear-gradient(150deg, var(--hero-a), var(--hero-b)); padding: 56px 0; }
+    .contato p { color: var(--hero-texto2); margin-top: 12px; max-width: 52ch; }
+    .contato .email { display: inline-block; margin-top: 16px; padding: 10px 0; color: #fff; font: 700 clamp(1.125rem, .7rem + 2vw, 1.75rem)/1.3 var(--display); letter-spacing: -.02em; overflow-wrap: anywhere; text-decoration-color: #F08A57; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+    .assuntos { list-style: none; padding: 0; align-self: end; }
+    .assuntos a { display: flex; flex-direction: column; justify-content: center; min-height: 64px; padding: 10px 0; color: #fff; text-decoration: none; border-top: 1px solid rgba(255, 255, 255, .2); }
+    .assuntos a:hover b { text-decoration: underline; }
+    .assuntos span { font-size: .9375rem; font-weight: 400; color: var(--hero-texto2); }
+    footer { padding: 24px 0 calc(28px + env(safe-area-inset-bottom)); font-size: .9375rem; color: var(--texto3); }
+    footer .largura { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 24px; }
+    footer nav { display: flex; flex-wrap: wrap; gap: 0 24px; }
+    footer nav a { display: inline-flex; align-items: center; min-height: 44px; }
+
+    @media (min-width: 860px) {
+      .topo { padding-bottom: 88px; }
+      .barra nav a { display: inline-flex; }
+      .topo-grade { width: 100%; padding-top: 64px; padding-right: 460px; }
+      .topo .botao { flex: 0 0 auto; }
+      .obra { width: 330px; right: max(20px, calc(50% - 540px)); bottom: 246px; opacity: .22; }
+      .exemplo { height: 0; margin-top: 0; }
+      .exemplo > div { position: absolute; right: 0; bottom: -56px; width: 400px; }
+      .secao { padding-top: 104px; }
+      .primeira { padding-top: 128px; }
+      .par { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 48px; }
+      .rumo { grid-template-columns: 7fr 5fr; margin-top: 88px; }
+      .rumo > div { padding: 44px 40px; }
+      .rumo .missao p { font-size: 1.5rem; line-height: 1.4; }
+      .passos { grid-template-columns: repeat(3, 1fr); gap: 32px; }
+      .passos li { grid-template-columns: 1fr; padding: 0; align-content: start; }
+      .passos li:not(:last-child)::before { left: 56px; right: -20px; top: 21px; bottom: auto; width: auto; height: 2px; }
+      .passos h3 { padding-top: 18px; }
+      .contato { margin-top: 104px; padding: 72px 0; }
+      .contato .par { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+    }
+  </style>
+</head>
+<body>
+  <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+  <header class="topo">
+    <svg class="obra" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 90" fill="none" stroke="#fff" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M40 90V10M16 16h104M40 4 16 16M40 4l72 12M104 16v14M100 30h8v6h-8zM34 90h12"/><path d="M70 90V46h24v44M100 90V44h30v46M134 90V56h22v34M100 44l4-6h22l4 6"/><path d="M76 54h4m6 0h2M76 64h4m6 0h2M76 74h4m6 0h2M106 52h4m8 0h4M106 62h4m8 0h4M106 72h4m8 0h4M140 64h4m4 0h2M140 74h4m4 0h2"/></svg>
+    <div class="largura">
+      <div class="barra">
+        <a class="marca" href="/#/login"><svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="16" fill="#0F5F6E"/><path d="M16 31 32 18l16 13" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 30v14a3 3 0 0 0 3 3h18a3 3 0 0 0 3-3V30" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="m25.5 36 5 5 9-9" fill="none" stroke="#F08A57" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>Corretor Certo</a>
+        <nav aria-label="Nesta página">
+          <a href="#quem-somos">Quem somos</a>
+          <a href="#como-funciona">Como funciona</a>
+          <a href="#contato">Contato</a>
+        </nav>
+      </div>
+      <div class="topo-grade">
+        <h1>Saiba quem chamar hoje, com a mensagem pronta.</h1>
+        <p class="promessa">O Corretor Certo organiza seus clientes, visitas e retornos no celular, para você cuidar da venda e não da planilha.</p>
+        <div class="botoes">
+          <a class="botao botao-claro" href="/#/login">Entrar</a>
+          <a class="botao botao-linha" href="/?demo=1#/hoje">Ver demonstração</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="conteudo" tabindex="-1">
+    <figure class="exemplo largura">
+      <div>
+        <div class="cartao">
+          <div class="cartao-topo"><strong>Cliente de exemplo</strong><span>Retorno para hoje</span></div>
+          <p class="motivo">Visitou o decorado e pediu a tabela.</p>
+          <p class="recado">Oi! Ficou alguma dúvida depois da visita? Se quiser, te explico a tabela e as condições de entrada.</p>
+          <div class="toque"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>Enviar no WhatsApp</div>
+        </div>
+        <figcaption>Exemplo ilustrativo de um retorno no app.</figcaption>
+      </div>
+    </figure>
+
+    <section class="secao primeira largura par" id="quem-somos" aria-labelledby="t-quem">
+      <h2 id="t-quem">Quem somos</h2>
+      <div class="texto">
+        <p class="abre">Somos o CRM de celular do corretor de imóveis que trabalha por conta própria.</p>
+        <p>Quem é autônomo atende, visita, negocia e ainda precisa lembrar de cada retorno. O Corretor Certo junta essa rotina em um só lugar: contatos, funil, agenda de visitas e lançamentos, com o WhatsApp no centro.</p>
+        <p>Começamos por quem trabalha com lançamentos e Minha Casa Minha Vida em São Paulo. O app cuida da organização. O relacionamento com o cliente continua sendo seu.</p>
+      </div>
+    </section>
+
+    <div class="largura">
+      <div class="rumo">
+        <div class="missao">
+          <h2>Missão</h2>
+          <p>Ajudar o corretor autônomo a não perder cliente por falta de resposta, de retorno ou de organização.</p>
+        </div>
+        <div>
+          <h2>Visão</h2>
+          <p>Ser o aplicativo que o corretor autônomo abre primeiro no dia, começando por São Paulo e chegando a todo o Brasil.</p>
+        </div>
+      </div>
+    </div>
+
+    <section class="secao largura par" aria-labelledby="t-valores">
+      <h2 id="t-valores">Valores</h2>
+      <dl class="valores">
+        <div><dt>Respeito a quem recebe</dt><dd>Sem autorização registrada, o app só prepara o pedido de permissão. Quem pede para parar sai das listas de contato.</dd></div>
+        <div><dt>Cuidado com o seu WhatsApp</dt><dd>As mensagens em lote têm limite por dia e pausa entre envios, e cada uma sai com o seu toque.</dd></div>
+        <div><dt>Verdade com o cliente</dt><dd>Tabela vencida vai sem preço, e crédito é sempre sujeito à análise da Caixa.</dd></div>
+        <div><dt>O corretor decide</dt><dd>A carteira é sua. Você baixa seus contatos em planilha e assume a conversa do robô quando quiser.</dd></div>
+        <div><dt>Simples de usar</dt><dd>Letras legíveis, botões grandes e palavras do dia a dia. Cole uma conversa e o app monta o cadastro.</dd></div>
+      </dl>
+    </section>
+
+    <section class="secao largura" id="como-funciona" aria-labelledby="t-como">
+      <h2 id="t-como">Como funciona</h2>
+      <ol class="passos">
+        <li><span class="num" aria-hidden="true">1</span><div><h3>Traga seus clientes</h3><p>Importe uma planilha, cole uma conversa do WhatsApp ou cadastre na mão.</p></div></li>
+        <li><span class="num" aria-hidden="true">2</span><div><h3>Abra a tela Hoje</h3><p>Ela mostra as visitas do dia e quem está esperando retorno, com uma sugestão de mensagem.</p></div></li>
+        <li><span class="num" aria-hidden="true">3</span><div><h3>Revise e envie</h3><p>O WhatsApp abre com o texto preenchido. Você ajusta, envia e segue para o próximo cliente.</p></div></li>
+      </ol>
+    </section>
+
+    <section class="secao seguranca largura par" id="seguranca" aria-labelledby="t-seg">
+      <h2 id="t-seg">Segurança e privacidade</h2>
+      <div>
+        <ul class="seguro">
+          <li><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg><span><strong>Cada conta vê só os próprios clientes.</strong> Essa separação é feita no banco de dados, não apenas na tela.</span></li>
+          <li><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg><span><strong>Você decide o que é enviado.</strong> O app prepara a mensagem e você toca em enviar. O atendimento automático no WhatsApp é opcional e só funciona se for ativado.</span></li>
+          <li><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg><span><strong>A autorização fica registrada.</strong> A ficha guarda quando e como o cliente aceitou receber mensagens, como pede a LGPD.</span></li>
+          <li><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg><span><strong>Não vendemos dados.</strong> Também não usamos seus contatos para publicidade.</span></li>
+        </ul>
+        <a class="link" href="/privacidade.html">Ler a política de privacidade</a>
+      </div>
+    </section>
+
+    <section class="contato" id="contato" aria-labelledby="t-contato">
+      <div class="largura par">
+        <div>
+          <h2 id="t-contato">Fale com quem resolve</h2>
+          <p>O responsável pelo Corretor Certo é <strong style="color:#fff">Arthur Angioletto</strong>, corretor de imóveis em São Paulo e criador do aplicativo. Dúvida, problema ou pedido sobre seus dados chega direto a ele.</p>
+          <a class="email" href="mailto:arthurangioletto@gmail.com">arthurangioletto@gmail.com</a>
+        </div>
+        <ul class="assuntos" aria-label="Escrever já com o assunto preenchido">
+          <li><a href="mailto:arthurangioletto@gmail.com?subject=Corretor%20Certo%3A%20preciso%20de%20ajuda"><b>Preciso de ajuda</b><span>Conte o que aconteceu e em qual tela</span></a></li>
+          <li><a href="mailto:arthurangioletto@gmail.com?subject=Corretor%20Certo%3A%20quero%20usar%20o%20app"><b>Quero usar o app</b><span>Tire dúvidas antes de começar</span></a></li>
+          <li><a href="mailto:arthurangioletto@gmail.com?subject=Corretor%20Certo%3A%20pedido%20sobre%20meus%20dados"><b>Pedido sobre meus dados</b><span>Acesso, correção ou exclusão</span></a></li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="largura">
+      <span>Corretor Certo · São Paulo, SP</span>
+      <nav aria-label="Rodapé">
+        <a href="/sobre.html" aria-current="page">Sobre</a>
+        <a href="/privacidade.html">Privacidade</a>
+        <a href="/#/ajuda">Ajuda</a>
+        <a href="/#/login">Entrar</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,7 +1,8 @@
 // Formulários em sheet usados por várias telas: cliente, visita, etapa, autorização; e o "um toque" no WhatsApp.
 import { icon } from './icons.js';
 import { esc, phone, fmtTelefone, ETAPAS, ETAPA_NOME, paraInputDataHora, deInputDataHora, fmtMoeda } from './util.js';
-import { abrirSheet, toast, erro } from './ui.js';
+import { abrirSheet, toast, erro, confirmar } from './ui.js';
+import { enviadasHoje, limiteDia, somarEnviada } from './limite.js';
 import { linkPara } from './mensagens.js';
 
 const ORIGENS = ['Indicação', 'Instagram', 'Facebook', 'Portal', 'Stand', 'Feirão', 'Robô WhatsApp', 'Planilha'];
@@ -48,7 +49,7 @@ export async function abrirCliente(ctx, { cliente = null, aoSalvar } = {}) {
       <label class="check"><input type="checkbox" name="autorizou" data-autorizou> Cliente autorizou receber mensagens (LGPD)</label>
       <div class="field" data-como hidden>
         <label class="field-label" for="cl-como">Como autorizou?</label>
-        <input id="cl-como" name="consentimento_origem" class="input" placeholder="Ex.: pediu informações no stand">
+        <input id="cl-como" name="consentimento_origem" class="input" placeholder="Ex.: pediu informações no stand"><p class="field-error" hidden></p>
       </div>
       <p class="field-hint">Sem autorização, o app só deixa mandar o pedido de permissão.</p>
     </div>` : ''}`;
@@ -58,6 +59,11 @@ export async function abrirCliente(ctx, { cliente = null, aoSalvar } = {}) {
     onSubmit: async (d, { form: f }) => {
       if (!phone(d.telefone)) return erroCampo(f, 'telefone', 'Número incompleto. Use DDD + número.');
       if (d.autorizou && !String(d.consentimento_origem || '').trim()) return erroCampo(f, 'consentimento_origem', 'Diga como o cliente autorizou.');
+      if (novo) {
+        const tel = phone(d.telefone);
+        const ja = (await ctx.api.listarClientes()).find((x) => phone(x.telefone) === tel);
+        if (ja) return erroCampo(f, 'telefone', ja.etapa === 'nao_contatar' ? `${ja.nome} pediu para não ser contatado.` : `${ja.nome} já está cadastrado com este número.`);
+      }
       const dados = { ...d, id: c.id, quartos: d.quartos || null };
       if (!dados.lancamento_id) dados.lancamento_id = null;
       const salvo = await ctx.api.salvarCliente(dados);
@@ -91,6 +97,7 @@ export async function abrirVisita(ctx, { clienteId = null, visita = null, aoSalv
     onSubmit: async (d) => {
       const q = deInputDataHora(d.quando);
       if (!q) return erroCampo(form, 'quando', 'Escolha data e hora.');
+      if (!v.id && q < new Date()) return erroCampo(form, 'quando', 'Essa data já passou. Escolha outra.');
       const salvo = await ctx.api.salvarVisita({ ...d, id: v.id, quando: q.toISOString(), lancamento_id: d.lancamento_id || null });
       // cliente avança para "visita" se estava antes no funil
       const c = clientes.find((x) => x.id === d.cliente_id);
@@ -105,6 +112,7 @@ export async function abrirVisita(ctx, { clienteId = null, visita = null, aoSalv
     const l = lancs.find((x) => x.id === form.elements.lancamento_id.value);
     if (l && !form.elements.local.value) form.elements.local.value = `${l.nome}${l.bairro ? ` · ${l.bairro}` : ''}`;
   });
+  if (!v.id && clienteSel?.lancamento_id) form.elements.lancamento_id.dispatchEvent(new Event('change'));
   form.elements.cliente_id.addEventListener('change', () => {
     const c = clientes.find((x) => x.id === form.elements.cliente_id.value);
     if (c?.lancamento_id && !form.elements.lancamento_id.value) { form.elements.lancamento_id.value = c.lancamento_id; form.elements.lancamento_id.dispatchEvent(new Event('change')); }
@@ -130,6 +138,7 @@ export function abrirEtapas(ctx, cliente, aoMudar) {
 }
 
 export async function mudarEtapaComDesfazer(ctx, cliente, etapa, aoMudar) {
+  if (etapa === 'nao_contatar' && !(await confirmar(`${cliente.nome} sai de todas as filas e não terá mais botão de WhatsApp.`, { titulo: 'Não contatar mais?', ok: 'Não contatar' }))) return;
   const antes = cliente.etapa;
   try {
     if (etapa === 'nao_contatar') await ctx.api.naoContatar(cliente.id);
@@ -169,12 +178,20 @@ export function ligarWhatsApp(root, ctx, { aoRegistrar, tipoPadrao = 'followup' 
     if (!a) return;
     const id = a.dataset.waCliente;
     const tipo = a.dataset.waTipo || tipoPadrao;
+    const conta = a.hasAttribute('data-wa-limite'); // frio/perdido/vendido: iniciativa do corretor, entra no limite do dia
+    if (conta) {
+      if (enviadasHoje() >= limiteDia()) { e.preventDefault(); toast(`Limite de ${limiteDia()} mensagens de hoje atingido. Continue amanhã para proteger seu número.`, 'alerta'); return; }
+      somarEnviada(1);
+    }
     try {
       const antes = await ctx.api.registrarContato(id, { tipo });
       aoRegistrar?.(id, tipo);
-      toast('Contato registrado', 'sucesso', {
-        desfazer: async () => { await ctx.api.desfazerContato(id, antes); aoRegistrar?.(id, 'desfeito'); },
+      const avisar = () => toast('Contato registrado. Não enviou?', 'sucesso', {
+        duracao: 10000,
+        desfazer: async () => { await ctx.api.desfazerContato(id, antes); if (conta) somarEnviada(-1); aoRegistrar?.(id, 'desfeito'); },
       });
+      // se o WhatsApp abriu por cima, o "Desfazer" espera o corretor voltar
+      setTimeout(() => { if (document.hidden) document.addEventListener('visibilitychange', avisar, { once: true }); else avisar(); }, 800);
     } catch (err) { erro(err); }
   });
 }
@@ -184,7 +201,7 @@ export const precoLanc = (l) => (l?.preco_a_partir ? `a partir de ${fmtMoeda(l.p
 
 
 /** Depois de marcar uma visita como realizada ou faltou: o que fazer em seguida (um toque). */
-export function abrirPosVisita(ctx, { cliente, status, aoMudar } = {}) {
+export function abrirPosVisita(ctx, { cliente, status, aoMudar, desfazer } = {}) {
   if (!cliente || !['realizada', 'faltou'].includes(status)) return;
   const nome = String(cliente.nome || 'cliente').split(' ')[0];
   const corpoItem = (ic, titulo, sub) => `<span class="list-lead">${icon(ic)}</span><div class="list-body"><p class="list-title">${esc(titulo)}</p><p class="list-sub">${esc(sub)}</p></div><span class="list-trail">${icon('chevron-right', { size: 18 })}</span>`;
@@ -198,6 +215,7 @@ export function abrirPosVisita(ctx, { cliente, status, aoMudar } = {}) {
     const wa = cliente.etapa === 'nao_contatar' ? null : linkPara(cliente, 'followup', { corretor: ctx.corretor });
     if (wa) itens.push(`<a class="list-item" href="${esc(wa)}" target="_blank" rel="noopener" data-pos="msg">${corpoItem('whatsapp', 'Mandar mensagem', `Perguntar se ${nome} ainda tem interesse`)}</a>`);
   }
+  if (desfazer) itens.push(botao('desfazer', 'refresh', 'Marquei errado', 'Voltar a visita como estava'));
   const { dialog, fechar } = abrirSheet(`<div class="list">${itens.join('')}</div>`, {
     titulo: status === 'realizada' ? `Como foi com ${nome}?` : `${nome} faltou`,
     rodape: '<div class="sheet-foot"><button type="button" class="btn" data-fechar>Agora não</button></div>',
@@ -207,6 +225,7 @@ export function abrirPosVisita(ctx, { cliente, status, aoMudar } = {}) {
     if (!b) return;
     const acao = b.dataset.pos;
     fechar();
+    if (acao === 'desfazer') { try { await desfazer(); } catch (err) { erro(err); } }
     if (acao === 'proposta') await mudarEtapaComDesfazer(ctx, cliente, 'proposta', aoMudar);
     if (acao === 'agendar') abrirVisita(ctx, { clienteId: cliente.id, aoSalvar: () => aoMudar?.() });
   });

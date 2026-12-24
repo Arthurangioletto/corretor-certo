@@ -9,7 +9,7 @@
  *  - ícones, manifest, outras páginas estáticas → stale-while-revalidate
  * Atualização: troque VERSAO ao mudar este arquivo. O app pode mandar {type:'SKIP_WAITING'}.
  */
-const VERSAO = 'v4';
+const VERSAO = 'v5';
 const CACHE_CASCA = `cc-casca-${VERSAO}`;
 const CACHE_ASSETS = `cc-assets-${VERSAO}`;
 const CACHE_FONTES = `cc-fontes-${VERSAO}`;
@@ -68,7 +68,8 @@ async function navegacao(event) {
   try {
     const preload = await event.preloadResponse;
     const resp = preload || (await fetch(event.request));
-    if (resp && resp.ok && resp.type === 'basic') {
+    // só o app: Sobre, Privacidade e Formulário não podem virar a tela aberta sem internet
+    if (resp && resp.ok && resp.type === 'basic' && ['/', '/index.html'].includes(new URL(event.request.url).pathname)) {
       const copia = resp.clone();
       event.waitUntil(caches.open(CACHE_CASCA).then((c) => c.put('/index.html', copia)));
     }

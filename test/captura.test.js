@@ -95,3 +95,9 @@ describe('captura: casos de borda da revisão', () => {
     expect(lerLead('não quero investir, quero morar', { corretor }).campos.objetivo).toBe('Morar');
   });
 });
+
+describe('formatos de mensagem copiada do WhatsApp', () => {
+  it.each(['[24/12, 10:15] Maria Silva: oi', '[13:23, 24/12/2026] Maria Silva: oi', '24/12/2026 14:03 - Maria Silva: oi', '[12/12/26, 14:03:11] Maria Silva: oi'])('%s', (l) => {
+    expect(lerMensagens(l)).toEqual([{ quem: 'Maria Silva', texto: 'oi' }]);
+  });
+});

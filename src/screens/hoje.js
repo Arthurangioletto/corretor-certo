@@ -1,6 +1,6 @@
 // Hoje: resumo do dia, visitas de hoje e quem chamar agora (um toque abre o WhatsApp).
 import { icon } from '../lib/icons.js';
-import { esc, fmtMoeda, diaChave, diasEntre, fmtData, fmtHora, fmtDataLonga, saudacao, primeiroNome, toqueTexto, STATUS_VISITA } from '../lib/util.js';
+import { esc, fmtMoeda, diaChave, diasEntre, fmtData, fmtHora, fmtDataLonga, saudacao, primeiroNome, STATUS_VISITA } from '../lib/util.js';
 import { mensagemPara, linkPara, filtrarFila } from '../lib/mensagens.js';
 import { avatar, skeletons, vazio, erro, toast, abrirSheet } from '../lib/ui.js';
 import { ligarWhatsApp, abrirVisita, abrirPosVisita } from '../lib/formularios.js';
@@ -64,9 +64,10 @@ export function cardVisita(v, { cliente, lancamento, corretor, acoes = true, mod
   const nome = cliente?.nome || 'Cliente';
   const aberta = ['marcada', 'confirmada'].includes(v.status);
   const vespera = diasEntre(new Date(), v.quando) === 1 && v.status === 'marcada';
-  const wa = cliente && aberta ? linkPara(cliente, vespera ? 'vespera' : 'lembrete', { corretor, lancamento, visita: v }) : null;
+  const passou = aberta && new Date(v.quando).getTime() < Date.now() - 36e5; // já era: o que falta é dizer se aconteceu
+  const wa = cliente && aberta && !passou ? linkPara(cliente, vespera ? 'vespera' : 'lembrete', { corretor, lancamento, visita: v }) : null;
   const rotuloWa = !cliente?.autorizou ? 'Pedir autorização' : vespera ? 'Confirmar' : 'Lembrete';
-  const rota = v.local ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(v.local + ', São Paulo')}` : null;
+  const rota = v.local && !passou ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(v.local + ', São Paulo')}` : null;
   const sub = [lancamento?.nome, cliente?.quartos ? `${Number(cliente.quartos) || ''} dorm${cliente.quartos > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
   return `<article class="card card-visita${aberta ? '' : ' is-fechada'}" data-visita="${esc(v.id)}">
     <div class="visita-quando"><time class="visita-hora" datetime="${esc(v.quando)}">${fmtHora(v.quando)}</time><span class="visita-dia">${esc(v._dia || 'Hoje')}</span></div>
@@ -79,36 +80,33 @@ export function cardVisita(v, { cliente, lancamento, corretor, acoes = true, mod
       ${wa ? `<a class="btn btn-wa btn-sm" href="${esc(wa)}" target="_blank" rel="noopener" data-wa-cliente="${esc(v.cliente_id)}" data-wa-tipo="${cliente.autorizou ? 'visita' : 'autorizacao'}">${icon('whatsapp', { size: 18 })}${rotuloWa}</a>` : ''}
       ${rota ? `<a class="btn btn-sm" href="${esc(rota)}" target="_blank" rel="noopener">${icon('map-pin', { size: 18 })}Rota</a>` : ''}
       ${modo === 'hoje' ? `<div class="visita-status">
-        <button type="button" class="btn btn-ghost btn-sm" data-status="realizada">${icon('check', { size: 18 })}Realizada</button>
+        <button type="button" class="btn ${passou ? 'btn-primary' : 'btn-ghost'} btn-sm" data-status="realizada">${icon('check', { size: 18 })}Realizada</button>
         <button type="button" class="btn btn-ghost btn-sm btn-ghost-perigo" data-status="faltou">${icon('x', { size: 18 })}Faltou</button>
-      </div>` : `<button type="button" class="btn-icon btn-outline" data-opcoes aria-label="Mais opções da visita">${icon('more')}</button>`}
+      </div>` : passou ? `<button type="button" class="btn btn-primary btn-sm" data-opcoes>${icon('check', { size: 18 })}Dizer se aconteceu</button>`
+      : `<button type="button" class="btn-icon btn-outline" data-opcoes aria-label="Mais opções da visita">${icon('more')}</button>`}
     </div>` : ''}
     ${acoes && !aberta && modo !== 'hoje' ? `<div class="card-foot visita-acoes"><button type="button" class="btn btn-ghost btn-sm" data-opcoes>${icon('edit', { size: 16 })}Mudar status</button></div>` : ''}
   </article>`;
 }
 
-function cardChamar(c, corretor) {
+function cardChamar(c, corretor, destaque = false) {
   const tipo = c.autorizou ? 'followup' : 'autorizacao';
-  const msg = mensagemPara(c, 'followup', { corretor });
   const href = linkPara(c, 'followup', { corretor });
-  const robo = c.resumo_robo && !c.tentativas;
-  const meta = [
-    `<span class="chip" data-etapa="${esc(c.etapa)}">${esc(ETAPA_CURTA[c.etapa])}</span>`,
-    robo ? `<span class="chip chip-info">${icon('bot', { size: 14 })}Robô</span>` : '',
-    (() => { const e = esperaLead(c); return e ? `<span class="chip chip-espera${e.urgente ? ' is-urgente' : ''}">${icon('clock', { size: 14 })}${esc(e.texto)}</span>` : ''; })(),
-    !c.autorizou ? '<span class="chip chip-alerta">Pedir autorização</span>' : robo ? '' : `<span>${esc(toqueTexto(c.tentativas, { curto: true }))}</span>`,
-    c.regiao ? `<span>${esc(c.regiao)}</span>` : '',
-  ].join('');
-  return `<div class="card card-cliente card-chamar" data-cliente="${esc(c.id)}">
+  const e = esperaLead(c);
+  const etapa = `<span class="chip" data-etapa="${esc(c.etapa)}">${esc(ETAPA_CURTA[c.etapa])}</span>`;
+  const espera = e ? `<span class="chip chip-espera${e.urgente ? ' is-urgente' : ''}">${icon('clock', { size: 14 })}${esc(e.texto)}</span>` : '';
+  const adiar = `<button type="button" class="btn btn-sm${destaque ? '' : ' btn-ghost chamar-adiar'}" data-adiar>${icon('clock', { size: 16 })}Adiar</button>`;
+  const rotulo = !c.autorizou ? 'Pedir autorização' : c.tentativas ? 'Chamar' : 'Responder';
+  const wa = href ? `<a class="${destaque ? 'btn' : 'btn-icon'} btn-wa" href="${esc(href)}" target="_blank" rel="noopener" data-wa-cliente="${esc(c.id)}" data-wa-tipo="${tipo}" aria-label="${rotulo} no WhatsApp: ${esc(c.nome)}">${icon('whatsapp')}${destaque ? rotulo : ''}</a>` : '';
+  return `<div class="card card-cliente card-chamar${destaque ? ' card-primeiro' : ''}" data-cliente="${esc(c.id)}">
     ${avatar(c.nome)}
     <div class="grow">
       <a class="cliente-nome cliente-link" href="#/clientes/${esc(c.id)}">${esc(c.nome)}</a>
-      <div class="cliente-meta">${meta}</div>
-      <p class="chamar-motivo">${icon('clock', { size: 14 })}${esc(motivoHoje(c))}</p>
-      <p class="cliente-msg">${esc(msg)}</p>
-      <button type="button" class="btn btn-ghost btn-sm chamar-adiar" data-adiar>${icon('clock', { size: 16 })}Adiar</button>
+      ${destaque ? `<div class="cliente-meta">${etapa}${espera}</div>` : ''}
+      <p class="chamar-motivo">${esc(motivoHoje(c))}</p>
+      ${destaque ? `<p class="cliente-msg">${esc(mensagemPara(c, 'followup', { corretor }))}</p>` : `<div class="chamar-pe">${espera || etapa}${adiar}</div>`}
     </div>
-    ${href ? `<a class="btn-icon btn-wa" href="${esc(href)}" target="_blank" rel="noopener" data-wa-cliente="${esc(c.id)}" data-wa-tipo="${tipo}" aria-label="Enviar no WhatsApp para ${esc(c.nome)}">${icon('whatsapp')}</a>` : ''}
+    ${destaque ? `<div class="primeiro-acoes">${wa}${adiar}</div>` : wa}
   </div>`;
 }
 
@@ -125,30 +123,26 @@ export async function render(root, ctx) {
   const nome = primeiroNome(ctx.corretor?.nome);
   root.innerHTML = `
     <section class="hero" aria-label="Resumo do dia">
-      <div><p class="hero-greet">${saudacao(agora)}${nome ? `, ${esc(nome)}` : ''}</p><p class="hero-sub">Carregando seu dia…</p></div>
+      <div><p class="hero-greet">${saudacao(agora)}${nome ? `, ${esc(nome)}` : ''}</p></div>
       <div class="hero-stats">${'<span class="stat"><span class="stat-num">–</span><span class="stat-label">&nbsp;</span></span>'.repeat(3)}</div>
     </section>
-    <a class="card atalho atalho-destaque" href="#/captura">
-      <span class="atalho-icone">${icon('user-plus')}</span>
-      <span class="grow"><strong class="atalho-titulo">Colar conversa</strong><span class="card-sub">Cole o WhatsApp do cliente e o app cria o cadastro sozinho</span></span>
-      ${icon('chevron-right', { size: 18 })}
-    </a>
-    <a class="card atalho atalho-destaque" href="#/lote">
-      <span class="atalho-icone">${icon('send')}</span>
-      <span class="grow"><strong class="atalho-titulo">Mensagem em lote</strong><span class="card-sub">Escreva uma vez e mande para vários clientes, com um toque cada</span></span>
-      ${icon('chevron-right', { size: 18 })}
-    </a>
+    <section class="section" data-sec-primeiro aria-labelledby="h-primeiro">
+      <h2 class="section-title" id="h-primeiro">Comece por aqui</h2>
+      <div data-primeiro>${skeletons(1)}</div>
+    </section>
+    <nav class="atalhos" aria-label="Atalhos">${[['captura', 'user-plus', 'Colar conversa'], ['lote', 'send', 'Mensagem em lote'], ['simulador', 'home', 'Simulador MCMV'], ['painel', 'chart', 'Meu mês']]
+      .map(([r, i, t]) => `<a class="atalho-mini" href="#/${r}">${icon(i, { size: 22 })}<span>${t}</span></a>`).join('')}</nav>
     <section class="section" data-sec-atrasadas hidden aria-labelledby="h-atrasadas">
       <div class="section-head"><h2 class="section-title" id="h-atrasadas">Visitas sem resultado</h2></div>
       <p class="text-sm muted">Estas visitas já passaram. Marque se aconteceu ou se o cliente faltou.</p>
       <div class="card-grid" data-atrasadas></div>
     </section>
-    <section class="section" aria-labelledby="h-visitas">
+    <section class="section" data-sec-visitas aria-labelledby="h-visitas">
       <div class="section-head"><h2 class="section-title" id="h-visitas">Visitas de hoje</h2><a class="section-link" href="#/agenda">Ver agenda</a></div>
       <div class="card-grid" data-visitas>${skeletons(2, 'visita')}</div>
     </section>
-    <section class="section" aria-labelledby="h-chamar">
-      <div class="section-head"><h2 class="section-title" id="h-chamar">Chamar hoje</h2><a class="section-link" href="#/clientes">Ver todos</a></div>
+    <section class="section" data-sec-chamar aria-labelledby="h-chamar">
+      <div class="section-head"><h2 class="section-title" id="h-chamar">Depois, chame estes</h2><a class="section-link" href="#/clientes?f=hoje">Ver todos</a></div>
       <div class="card-grid" data-chamar>${skeletons(3)}</div>
     </section>
     <section class="section" data-sec-atencao hidden aria-labelledby="h-atencao">
@@ -188,12 +182,8 @@ export async function render(root, ctx) {
     const semAut = filtrarFila(clientes).filter((c) => !c.autorizou && !['vendido'].includes(c.etapa));
     const frios = filtrarFila(clientes).filter((c) => ['frio', 'perdido'].includes(c.etapa)).length;
 
-    const partes = [];
-    partes.push(abertas.length ? `${abertas.length} visita${abertas.length > 1 ? 's' : ''}` : 'nenhuma visita');
-    partes.push(fila.length ? `${fila.length} retorno${fila.length > 1 ? 's' : ''}` : 'nenhum retorno');
     root.querySelector('.hero').innerHTML = `
-      <div><p class="hero-greet">${saudacao(agora)}${nome ? `, ${esc(nome)}` : ''}</p>
-      <p class="hero-sub">${esc(partes.join(' e '))} para hoje.${fila.length + abertas.length ? ' Bora vender!' : ''}</p></div>
+      <div><p class="hero-greet">${saudacao(agora)}${nome ? `, ${esc(nome)}` : ''}</p></div>
       <div class="hero-stats">
         <a class="stat" href="#/agenda"><span class="stat-num">${abertas.length}</span><span class="stat-label">Visitas hoje</span></a>
         <a class="stat" href="#/clientes?f=hoje"><span class="stat-num">${fila.length}</span><span class="stat-label">Retornos</span></a>
@@ -217,13 +207,19 @@ export async function render(root, ctx) {
       ? visitas.map((v) => cardVisita(v, { cliente: porId[v.cliente_id], lancamento: lancPorId[v.lancamento_id], corretor: ctx.corretor })).join('')
       : `<div class="card card-vazio-mini">${icon('calendar', { size: 20 })}<span class="grow">Nenhuma visita hoje.</span><button type="button" class="btn btn-soft btn-sm" data-agendar>${icon('calendar-plus', { size: 18 })}Agendar</button></div>`;
 
-    const cEl = root.querySelector('[data-chamar]');
+    const [primeiro, ...resto] = fila;
     const LIMITE_FILA = 5;
-    const visiveis = verTodos ? fila : fila.slice(0, LIMITE_FILA);
-    cEl.innerHTML = fila.length
-      ? visiveis.map((c) => cardChamar(c, ctx.corretor)).join('') + (fila.length > LIMITE_FILA ? `<button type="button" class="btn btn-soft btn-block" data-ver-todos>${verTodos ? 'Mostrar menos' : `Ver mais ${fila.length - LIMITE_FILA}`}</button>` : '')
-      : !clientes.length ? vazio({ icone: 'user-plus', titulo: 'Vamos começar', texto: 'Cole uma conversa do WhatsApp e o app cria o primeiro cliente sozinho. Depois é só seguir a lista do dia.', acao: `<a class="btn btn-primary" href="#/captura">${icon('user-plus', { size: 18 })}Colar uma conversa</a><a class="btn btn-ghost" href="#/clientes">${icon('upload', { size: 18 })}Importar planilha</a>` })
+    const visiveis = verTodos ? resto : resto.slice(0, LIMITE_FILA);
+    root.querySelector('[data-primeiro]').innerHTML = primeiro ? cardChamar(primeiro, ctx.corretor, true)
+      : !clientes.length ? vazio({ icone: 'user-plus', titulo: 'Cadastre seu primeiro cliente', texto: 'Cole uma conversa do WhatsApp e o app preenche o cadastro. Depois é só seguir a lista do dia.', acao: `<a class="btn btn-primary" href="#/captura">${icon('user-plus', { size: 18 })}Colar uma conversa</a><a class="btn btn-ghost" href="#/reativacao?importar=1">${icon('upload', { size: 18 })}Importar planilha</a>` })
       : vazio({ icone: 'check-circle', titulo: 'Dia limpo', texto: 'Ninguém para chamar agora. Bom momento para reativar clientes antigos ou colar uma conversa nova.', acao: `<a class="btn btn-primary" href="#/reativacao">${icon('reativacao', { size: 18 })}Abrir reativação</a>` });
+    root.querySelector('[data-sec-chamar]').hidden = !resto.length;
+    root.querySelector('[data-chamar]').innerHTML = visiveis.map((c) => cardChamar(c, ctx.corretor)).join('')
+      + (resto.length > LIMITE_FILA ? `<button type="button" class="btn btn-soft btn-block" data-ver-todos>${verTodos ? 'Mostrar menos' : `Ver mais ${resto.length - LIMITE_FILA}`}</button>` : '');
+    // visita entre 1h atrás e 2h à frente passa na frente de tudo
+    const secV = root.querySelector('[data-sec-visitas]');
+    const jaja = abertas.some((v) => { const t = new Date(v.quando) - Date.now(); return t > -36e5 && t < 72e5; });
+    if (jaja) root.querySelector('[data-sec-primeiro]').before(secV); else root.querySelector('[data-sec-atrasadas]').after(secV);
 
     const na = precisaAtencao(clientes, agora, new Set(fila.map((c) => c.id)));
     root.querySelector('[data-sec-atencao]').hidden = !na.length;
@@ -238,10 +234,10 @@ export async function render(root, ctx) {
 
     const mes = resumoMes(clientes, lancs, ymDe(agora), agora);
     const dinheiro = mes.fechado + mes.previsto;
-    root.querySelector('[data-mes]').innerHTML = `
+    root.querySelector('[data-mes]').innerHTML = !dinheiro ? '' : `
       <a class="card atalho" href="#/painel">
         <span class="atalho-icone">${icon('chart')}</span>
-        <span class="grow"><strong class="atalho-titulo">Meu mês</strong><span class="card-sub">${dinheiro ? `${esc(fmtMoeda(dinheiro))} de comissão entre fechado e previsto` : 'Preencha valor e financiamento dos negócios e veja sua comissão prevista'}</span></span>
+        <span class="grow"><strong class="atalho-titulo">Meu mês</strong><span class="card-sub">${esc(fmtMoeda(dinheiro))} de comissão entre fechado e previsto</span></span>
         ${icon('chevron-right', { size: 18 })}
       </a>`;
 
@@ -313,11 +309,12 @@ export async function render(root, ctx) {
       ctx.api.registrarEvento(v.cliente_id, 'visita', b.dataset.status === 'realizada' ? 'Visita realizada' : 'Cliente faltou à visita').catch(() => {});
       desenhar();
       ctx.indicadores();
+      const voltarVisita = async () => { await ctx.api.mudarStatusVisita(id, antes); v.status = antes; if (eraAtrasada) atrasadas = [v, ...atrasadas]; if (ctx.vivo()) desenhar(); };
       toast(b.dataset.status === 'realizada' ? 'Visita realizada' : 'Marcado: faltou', 'sucesso', {
-        desfazer: async () => { await ctx.api.mudarStatusVisita(id, antes); v.status = antes; if (eraAtrasada) atrasadas = [v, ...atrasadas]; if (ctx.vivo()) desenhar(); },
+        desfazer: voltarVisita,
       });
       abrirPosVisita(ctx, {
-        cliente: porId[v.cliente_id], status: b.dataset.status,
+        cliente: porId[v.cliente_id], status: b.dataset.status, desfazer: voltarVisita,
         aoMudar: async () => {
           try { const c = await ctx.api.obterCliente(v.cliente_id); porId[v.cliente_id] = c; const i = clientes.findIndex((x) => x.id === c.id); if (i >= 0) clientes[i] = c; } catch { /* */ }
           if (ctx.vivo()) ctx.rerender();
