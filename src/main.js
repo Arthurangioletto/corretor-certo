@@ -149,7 +149,8 @@ function appbar({ titulo = '', sub = '', voltar = null, acoes = [] } = {}) {
   shell.titulo.textContent = titulo;
   shell.sub.textContent = sub;
   shell.sub.hidden = !sub;
-  document.title = titulo ? `${titulo} · Corretor Certo` : 'Corretor Certo';
+  // sem nome de cliente no título da aba (fica no histórico do navegador)
+  document.title = titulo && lerHash().nome !== 'cliente' ? `${titulo} · Corretor Certo` : 'Corretor Certo';
   shell.voltar.hidden = !voltar;
   if (voltar) shell.voltar.dataset.alvo = voltar;
   const padrao = [{ id: 'tema', icone: temaEfetivo() === 'dark' ? 'sun' : 'moon', label: temaEfetivo() === 'dark' ? 'Usar tema claro' : 'Usar tema escuro', tema: true, onClick: () => aplicarTema(temaEfetivo() === 'dark' ? 'light' : 'dark') }];
@@ -289,7 +290,10 @@ async function vigiarLeads() {
     if (document.hidden) {
       document.title = '● Novo lead esperando resposta';
       // sem o nome na notificação: ela aparece na tela bloqueada
-      if (notificacoes) new Notification('Corretor Certo', { body: novos.length === 1 ? 'Novo lead esperando resposta.' : `${novos.length} leads novos esperando resposta.`, tag: 'cc-lead' });
+      if (notificacoes) {
+        const corpo = { body: novos.length === 1 ? 'Novo lead esperando resposta.' : `${novos.length} leads novos esperando resposta.`, tag: 'cc-lead' };
+        try { const reg = await navigator.serviceWorker?.ready; if (reg) await reg.showNotification('Corretor Certo', corpo); else new Notification('Corretor Certo', corpo); } catch { /* aviso é só um extra */ }
+      }
     } else if (lerHash().nome === 'hoje' && !document.querySelector('dialog[open]')) {
       rotear(); // não recarrega com um formulário aberto
     }

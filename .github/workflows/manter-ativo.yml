@@ -1,4 +1,5 @@
 # Evita que o banco gratuito do Supabase pause por falta de uso: uma leitura de 1 linha a cada 2 dias.
+# Obs.: o GitHub desativa agendamentos após 60 dias sem atividade no repositório; qualquer commit reativa.
 # Usa só a chave pública (publishable) do app, a mesma que já vai no site. Remova este arquivo se migrar para o plano Pro.
 name: Manter banco ativo
 on:
@@ -15,7 +16,8 @@ jobs:
       - name: Consulta leve ao banco
         run: |
           KEY=$(grep -oE "sb_publishable_[A-Za-z0-9_-]+" src/config.js | head -1)
-          CODE=$(curl -sS -o /dev/null -w "%{http_code}" "https://tzwrfzgtndarwqbssgtv.supabase.co/rest/v1/corretores?select=id&limit=1" -H "apikey: $KEY")
+          [ -n "$KEY" ] || { echo "chave publica nao encontrada em src/config.js"; exit 1; }
+          CODE=$(curl -sS --max-time 20 --retry 2 -o /dev/null -w "%{http_code}" "https://tzwrfzgtndarwqbssgtv.supabase.co/rest/v1/corretores?select=id&limit=1" -H "apikey: $KEY")
           echo "HTTP $CODE"
           # 200/401/403: o banco respondeu (sem login a leitura é negada de propósito). Outro código = banco fora do ar.
           case "$CODE" in 200|401|403) exit 0 ;; *) exit 1 ;; esac

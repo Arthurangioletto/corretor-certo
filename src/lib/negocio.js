@@ -7,7 +7,7 @@ export const FIN_ETAPAS = [
   { id: 'pre_analise', nome: 'Pré-análise', peso: 0.3 },
   { id: 'documentacao', nome: 'Documentação', peso: 0.5 },
   { id: 'em_analise', nome: 'Em análise na Caixa', peso: 0.7 },
-  { id: 'aprovado', nome: 'Aprovado pela Caixa', peso: 0.9 },
+  { id: 'aprovado', nome: 'Aprovado (confirmado pela Caixa)', peso: 0.9 },
   { id: 'assinatura', nome: 'Assinatura', peso: 0.95 },
   { id: 'repasse', nome: 'Repasse', peso: 1 },
 ];
