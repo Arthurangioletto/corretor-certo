@@ -28,8 +28,10 @@ function ok({ data, error }) {
 
 // ---------- Sessão ----------
 export async function sessao() {
-  const { data } = await sb.auth.getSession();
-  return data.session;
+  const { data, error } = await sb.auth.getSession();
+  // sem internet com o acesso para renovar: não é "deslogado"
+  if (!data?.session && error?.name === 'AuthRetryableFetchError') throw new ErroApp('Sem conexão. Confira a internet e tente de novo.', error);
+  return data?.session || null;
 }
 export function aoMudarSessao(cb) {
   const { data } = sb.auth.onAuthStateChange((ev, s) => cb(ev, s));

@@ -87,7 +87,7 @@ function ficha(ctx, l, clientes, recarregar) {
     ${links ? `<div class="btn-group">${links}</div>` : ''}
     ${wa ? `<a class="btn btn-wa btn-block" href="${esc(wa)}" target="_blank" rel="noopener">${icon('whatsapp')}Pedir tabela ao gerente</a>` : ''}
     <div class="card combina-card">
-      <div class="row-between"><div><p class="card-title">${res.length} cliente${res.length === 1 ? '' : 's'} combinam</p><p class="card-sub">${aut} autorizaram · ${res.length - aut} recebem pedido de permissão</p></div>
+      <div class="row-between"><div><p class="card-title">${res.length} cliente${res.length === 1 ? ' combina' : 's combinam'}</p><p class="card-sub">${aut} ${aut === 1 ? 'autorizou' : 'autorizaram'} · ${res.length - aut} só com pedido de permissão</p></div>
       ${res.length ? `<a class="btn btn-primary btn-sm" href="#/reativacao?lanc=${esc(l.id)}&fila=1" data-fechar>${icon('send', { size: 16 })}Abrir fila</a>` : ''}</div>
       ${res.length ? `<p class="text-sm muted">${esc(res.slice(0, 5).map((r) => r.cliente.nome.split(' ')[0]).join(', '))}${res.length > 5 ? ` e mais ${res.length - 5}` : ''}</p>` : ''}
     </div>`;

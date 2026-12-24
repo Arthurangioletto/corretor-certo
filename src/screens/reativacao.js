@@ -96,7 +96,7 @@ export async function render(root, ctx) {
       </div>
 
       ${seg === 'imovel' && filaImovel ? `
-        <div class="notice notice-info">${icon('lancamentos')}<div class="notice-body"><p class="notice-title">Fila do ${esc(lancImovel()?.nome || 'imóvel novo')}</p><p class="notice-text">${filaImovel.length} cliente${filaImovel.length === 1 ? '' : 's'} combinam.</p><div class="notice-actions"><button type="button" class="btn btn-sm" data-sair-imovel>Voltar aos segmentos</button></div></div></div>`
+        <div class="notice notice-info">${icon('lancamentos')}<div class="notice-body"><p class="notice-title">Fila do ${esc(lancImovel()?.nome || 'imóvel novo')}</p><p class="notice-text">${filaImovel.length} cliente${filaImovel.length === 1 ? ' combina' : 's combinam'}.</p><div class="notice-actions"><button type="button" class="btn btn-sm" data-sair-imovel>Voltar aos segmentos</button></div></div></div>`
       : `<div class="tabs" role="tablist" aria-label="Segmento">${SEGMENTOS.map(([k, n]) => `<button type="button" class="tabs-item" role="tab" aria-selected="${seg === k}" data-seg="${k}">${esc(n)}${contagem[k] != null ? ` <span class="badge">${contagem[k]}</span>` : ''}</button>`).join('')}</div>
         ${seg === 'regiao' ? `<div class="field"><label class="field-label" for="re-reg">Região</label><select id="re-reg" class="select" data-regiao>${['<option value="">Escolha a região</option>', ...regioes.map((r) => `<option ${norm(r) === norm(regiao) ? 'selected' : ''}>${esc(r)}</option>`)].join('')}</select></div>` : ''}`}
 
@@ -147,7 +147,7 @@ export async function render(root, ctx) {
       </div>
       ${l ? `
         <div class="card row-between wrap reat-match-topo">
-          <div><p class="card-title">${res.length} cliente${res.length === 1 ? '' : 's'} combinam</p><p class="card-sub">${esc([l.bairro, precoLanc(l), l.tipologias].filter(Boolean).join(' · '))}</p><p class="text-xs muted">${aut} autorizaram · ${res.length - aut} recebem pedido de permissão</p></div>
+          <div><p class="card-title">${res.length} cliente${res.length === 1 ? ' combina' : 's combinam'}</p><p class="card-sub">${esc([l.bairro, precoLanc(l), l.tipologias].filter(Boolean).join(' · '))}</p><p class="text-xs muted">${aut} ${aut === 1 ? 'autorizou' : 'autorizaram'} · ${res.length - aut} só com pedido de permissão</p></div>
           ${res.length ? `<button type="button" class="btn btn-primary" data-fila-imovel>${icon('send', { size: 18 })}Começar fila</button>` : ''}
         </div>
         ${res.length ? `<div class="card-grid">${res.map(({ cliente: c, motivos }) => `

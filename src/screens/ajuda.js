@@ -76,7 +76,7 @@ export function linkEmail(tipo = 'duvida') {
   const linhas = problema
     ? ['Olá! Encontrei um problema no Corretor Certo.', '', 'Em que tela eu estava: ', 'O que eu toquei: ', 'O que aconteceu: ', '']
     : ['Olá! Tenho uma dúvida sobre o Corretor Certo.', '', 'Minha dúvida: ', ''];
-  linhas.push(`Aparelho: ${aparelho()}`, '', '(Não coloque aqui senha, nem nome, telefone ou documento de cliente.)');
+  linhas.push(`Aparelho: ${aparelho()}`, `Versão: ${__VERSAO__}`, '', '(Não coloque aqui senha, nem nome, telefone ou documento de cliente.)');
   return `mailto:${EMAIL_SUPORTE}?subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(linhas.join('\r\n'))}`;
 }
 
@@ -126,7 +126,7 @@ export async function render(root, ctx) {
       <a class="btn btn-primary btn-lg btn-block" href="${esc(linkEmail('duvida'))}">${icon('send', { size: 18 })}Tirar uma dúvida</a>
       <a class="btn btn-block" href="${esc(linkEmail('problema'))}">${icon('alerta', { size: 18 })}Contar um problema</a>
       <button type="button" class="btn btn-ghost btn-block" data-copiar-email>${icon('copy', { size: 18 })}Copiar e-mail do suporte</button>
-      <p class="text-xs muted">Não mande senha nem dados de clientes. Em prints, cubra nomes e telefones.</p>
+      <p class="text-xs muted">Não mande senha nem dados de clientes. Em prints, cubra nomes e telefones. Versão do app: ${__VERSAO__}.</p>
     </section>`;
 
   // Sem login, a raiz é o #app, que não é trocado a cada tela: os ouvintes ficam no <main> daqui.

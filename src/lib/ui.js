@@ -27,7 +27,8 @@ export function toast(msg, tipo = '', { desfazer, duracao = 3500 } = {}) {
 /** Toast de erro amigável (mensagem do ErroApp, ou genérica). */
 export function erro(e, padrao = 'Não deu certo agora. Tente de novo.') {
   console.error(e);
-  const m = e?.message && e.message.length < 120 && /[áéíóúãõç ]/i.test(e.message) ? e.message : padrao;
+  const tecnico = e instanceof TypeError || e instanceof ReferenceError || e instanceof SyntaxError || e instanceof RangeError;
+  const m = !tecnico && e?.message && e.message.length < 120 && /[áéíóúãõç ]/i.test(e.message) ? e.message : padrao;
   toast(m, 'erro', { duracao: 5000 });
 }
 

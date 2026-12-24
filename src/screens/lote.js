@@ -292,7 +292,7 @@ export async function render(root, ctx) {
         el.querySelector('[data-colar]').value = '';
         el.querySelector('[data-busca]').value = '';
         pintarFiltros(); pintarLista(); pintarResumo();
-        toast(`${achados} já estavam no CRM · ${criados.length} novo${criados.length === 1 ? '' : 's'} (sem autorização)${bloqueados ? ` · ${bloqueados} pediu${bloqueados === 1 ? '' : 'ram'} para não ser contatado${bloqueados === 1 ? '' : 's'} e ficou${bloqueados === 1 ? '' : 'ram'} de fora` : ''}`, 'sucesso');
+        toast(`${achados} já ${achados === 1 ? 'estava' : 'estavam'} no CRM · ${criados.length} novo${criados.length === 1 ? '' : 's'} (sem autorização)${bloqueados ? ` · ${bloqueados} ${bloqueados === 1 ? 'pediu para não ser contatado e ficou' : 'pediram para não ser contatados e ficaram'} de fora` : ''}`, 'sucesso');
       } catch (err) { erro(err); } finally { b.disabled = false; }
       return;
     }

@@ -34,7 +34,7 @@ function exportarCSV(lista) {
   document.body.append(a);
   a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
-  toast(`${lista.length} clientes exportados`, 'sucesso');
+  toast(`${lista.length} cliente${lista.length === 1 ? ' exportado' : 's exportados'}`, 'sucesso');
 }
 
 export async function render(root, ctx) {

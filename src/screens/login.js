@@ -194,5 +194,7 @@ export async function render(root, { aoEntrar }) {
     aoEntrar();
   });
 
-  if (email) telaCodigo(); else telaEmail();
+  let aviso = '';
+  try { aviso = sessionStorage.getItem('cc-aviso-login') || ''; sessionStorage.removeItem('cc-aviso-login'); } catch { /* */ }
+  if (aviso) telaEmail(aviso); else if (email) telaCodigo(); else telaEmail();
 }

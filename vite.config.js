@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 
 export default defineConfig({
+  define: { __VERSAO__: JSON.stringify((process.env.RENDER_GIT_COMMIT || 'local').slice(0, 7)) }, // aparece na Ajuda, para o suporte
   build: {
     target: 'es2020',
     sourcemap: false,

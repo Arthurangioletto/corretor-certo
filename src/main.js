@@ -177,7 +177,15 @@ async function rotear() {
     return;
   }
   if (!api.emDemo()) {
-    const s = await api.sessao().catch(() => null);
+    let s;
+    try { s = await api.sessao(); } catch (e) {
+      if (minha !== geracao) return;
+      shell = null;
+      app.innerHTML = `<div class="empty"><span class="empty-art">${icon('alerta', { size: 34 })}</span><p class="empty-title">Sem conexão</p><p class="empty-text">Seus dados estão guardados. Confira a internet e tente de novo.</p><button type="button" class="btn btn-primary">${icon('refresh', { size: 18 })}Tentar de novo</button></div>`;
+      app.querySelector('button').addEventListener('click', () => rotear());
+      console.error(e);
+      return;
+    }
     if (!s) {
       if (nome === 'ajuda') { shell = null; await telaAjuda.render(app, { publico: true }); return; }
       location.replace('#/login'); return;
@@ -187,6 +195,7 @@ async function rotear() {
     try { corretor = await api.meuCorretor(); } catch (e) { erro(e); }
   }
   if (!shell) montarShell();
+  if (!ROTAS[nome] && !/[=&]/.test(nome)) { toast('Essa página não existe. Abrimos a tela Hoje.'); location.replace('#/hoje'); return; }
   const rota = ROTAS[nome] ? nome : 'hoje';
   marcarTab(rota);
   // <main> novo a cada tela: os ouvintes da tela anterior não se acumulam
@@ -215,7 +224,8 @@ async function rotear() {
   } catch (e) {
     if (minha !== geracao) return;
     console.error(e);
-    shell.main.innerHTML = `<div class="empty"><span class="empty-art">${icon('alerta', { size: 34 })}</span><p class="empty-title">Não carregou</p><p class="empty-text">${esc(e?.message && e.message.length < 120 && /[áéíóúãõç]/i.test(e.message) ? e.message : 'Confira a internet e tente de novo.')}</p><button class="btn btn-primary" data-tentar>${icon('refresh', { size: 18 })}Tentar de novo</button></div>`;
+    shell.main.innerHTML = `<div class="empty"><span class="empty-art">${icon('alerta', { size: 34 })}</span><p class="empty-title">Não carregou</p><p class="empty-text">${esc(e?.message && e.message.length < 120 && /[áéíóúãõç]/i.test(e.message) ? e.message : 'Confira a internet e tente de novo.')}</p><button class="btn btn-primary" data-tentar>${icon('refresh', { size: 18 })}Tentar de novo</button>${/sessão expirou/i.test(e?.message || '') ? '<button type="button" class="btn" data-reentrar>Entrar de novo</button>' : ''}</div>`;
+    shell.main.querySelector('[data-reentrar]')?.addEventListener('click', async () => { await api.sair().catch(() => {}); location.hash = '#/login'; });
     shell.main.querySelector('[data-tentar]').addEventListener('click', () => rotear());
   }
   if (!primeiraTela && minha === geracao) shell.titulo.focus({ preventScroll: true });
@@ -308,10 +318,14 @@ async function vigiarLeads() {
   } catch { /* offline: tenta no próximo minuto */ } finally { vigiaEmVoo = false; }
 }
 setInterval(vigiarLeads, 60e3);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { document.title = 'Corretor Certo'; vigiarLeads(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (document.title.startsWith('●')) document.title = 'Corretor Certo'; vigiarLeads(); } });
 
 (async function iniciar() {
   try {
+    if (/[#&]error(_code)?=/.test(location.hash)) {
+      try { sessionStorage.setItem('cc-aviso-login', 'Esse link venceu ou já foi usado. Peça outro.'); } catch { /* */ }
+      history.replaceState(null, '', `${location.pathname}#/login`);
+    }
     if (!api.emDemo()) {
       api.aoMudarSessao((ev) => {
         if (ev === 'SIGNED_OUT') { corretor = null; shell = null; location.hash = '#/login'; }
