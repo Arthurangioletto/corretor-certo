@@ -102,6 +102,8 @@ export async function abrirVisita(ctx, { clienteId = null, visita = null, aoSalv
       // cliente avança para "visita" se estava antes no funil
       const c = clientes.find((x) => x.id === d.cliente_id);
       if (!v.id && c && ['novo', 'qualificado', 'frio', 'perdido'].includes(c.etapa)) await ctx.api.mudarEtapa(c.id, 'visita', 'Visita').catch(() => {});
+      // o próximo retorno passa a ser o dia seguinte à visita (o lembrete da visita fica na Agenda)
+      if (!v.id && c) await ctx.api.salvarCliente({ id: c.id, proximo_followup: new Date(`${paraInputDataHora(new Date(q.getTime() + 864e5)).slice(0, 10)}T09:00:00-03:00`).toISOString() }).catch(() => {});
       toast(v.id ? 'Visita atualizada' : 'Visita agendada', 'sucesso');
       ctx.indicadores?.();
       aoSalvar?.(salvo);

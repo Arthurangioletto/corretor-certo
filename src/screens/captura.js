@@ -13,6 +13,7 @@ export async function render(root, ctx) {
   if (!ctx.vivo()) return;
 
   let inicial = String(ctx.query.texto || '').slice(0, 20000);
+  if (inicial) history.replaceState(null, '', `${location.pathname}${location.search}#/captura`); // não deixa a conversa no histórico
   try { // texto vindo do "Compartilhar" do celular (guardado só na sessão, fora da URL)
     const comp = sessionStorage.getItem('cc-compartilhado');
     if (comp) { inicial = inicial || comp; sessionStorage.removeItem('cc-compartilhado'); }
@@ -60,9 +61,11 @@ export async function render(root, ctx) {
     }
     achou.dataset.campos = JSON.stringify(campos);
     achou.querySelector('[data-abrir]')?.focus({ preventScroll: true });
+    if (/\bn[ãa]o (?:quero|queria|me) (?:mais )?(?:receb|mand|contat|perturb)|me tir[ae] da lista|par[ae] de (?:me )?(?:mandar|enviar)/i.test(t)) achou.insertAdjacentHTML('afterbegin', `<div class="notice notice-alerta">${icon('ban')}<div class="notice-body"><p class="notice-title">Parece um pedido para parar</p><p class="notice-text">Se o cliente pediu para não receber mensagens, não cadastre para oferta. Se ele já está no app, marque "Não contatar" na ficha.</p></div></div>`);
     achou.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
 
+  txt.addEventListener('input', () => { achou.innerHTML = ''; delete achou.dataset.campos; }); // texto mudou: ler de novo
   root.addEventListener('click', async (e) => {
     if (e.target.closest('[data-ler]')) { ler(); return; }
     if (e.target.closest('[data-colar]')) {

@@ -166,3 +166,5 @@ describe('proteção do número: aviso para parar de receber', () => {
     expect(mensagemLote({ ...c, autorizou: false }, 'Compre!', { corretor })).not.toMatch(/Compre/);
   });
 });
+
+it('"se não quiser perder a condição" não é aviso de saída', () => { expect(temAvisoDeSaida('Se não quiser perder a condição, responda hoje.')).toBe(false); expect(temAvisoDeSaida('Se não quiser mais receber, me avise.')).toBe(true); });

@@ -19,6 +19,7 @@ export function toast(msg, tipo = '', { desfazer, duracao = 3500 } = {}) {
   let timer;
   const fechar = () => { clearTimeout(timer); t.remove(); };
   if (desfazer) t.querySelector('button').addEventListener('click', async () => { fechar(); try { await desfazer(); } catch (e) { erro(e); } });
+  if (desfazer) { wrap.querySelectorAll('[data-desfazer]').forEach((x) => x.remove()); t.dataset.desfazer = ''; } // um "Desfazer" por vez
   wrap.append(t);
   while (wrap.children.length > 3) wrap.firstElementChild.remove();
   timer = setTimeout(fechar, desfazer ? Math.max(duracao, 6000) : duracao);

@@ -75,6 +75,8 @@ export async function salvarCliente(dados) {
     // Registro de consentimento só muda numa concessão (registrarAutorizacao).
     for (const k of COLS_CONSENT) delete d[k];
     delete d.autorizou;
+    if (d.etapa === 'nao_contatar') { d.autorizou = false; d.proximo_followup = null; }
+    if (d.etapa === 'vendido') d.negocio = await carimbarVenda(m, dados.id, d.negocio);
     const c = await m.atualizarCliente(dados.id, d);
     return c;
   }
@@ -89,10 +91,17 @@ export async function salvarCliente(dados) {
   return c;
 }
 
+/** Guarda o dia da venda uma vez só: senão a comissão muda de mês a cada edição. */
+async function carimbarVenda(m, id, negocio) {
+  const n = { ...((await m.obterCliente(id)).negocio || {}), ...(negocio || {}) };
+  return n.vendido_em ? n : { ...n, vendido_em: new Date().toISOString() };
+}
+
 export async function mudarEtapa(id, etapa, nomeEtapa) {
   const m = await impl();
   const campos = { etapa };
   if (etapa === 'nao_contatar') { campos.autorizou = false; campos.proximo_followup = null; }
+  if (etapa === 'vendido') campos.negocio = await carimbarVenda(m, id);
   const c = await m.atualizarCliente(id, campos);
   await m.inserirEvento({ cliente_id: id, tipo: 'etapa', detalhe: `Etapa: ${nomeEtapa || etapa}` }).catch(() => {});
   return c;
@@ -118,21 +127,28 @@ export async function registrarContato(id, { tipo = 'followup', detalhe } = {}) 
     campos.proximo_followup = null; // pediu permissão: espera a resposta, sem insistir
   }
   await m.atualizarCliente(id, campos);
-  const txt = detalhe || { followup: `Follow-up no WhatsApp (toque ${campos.tentativas})`, reativacao: 'Reativação no WhatsApp', autorizacao: 'Pedido de autorização no WhatsApp', imovel: 'Imóvel novo enviado no WhatsApp', documentos: 'Cobrança de documentos no WhatsApp' }[tipo] || 'Mensagem no WhatsApp';
+  const txt = detalhe || { followup: `Follow-up no WhatsApp (toque ${campos.tentativas})`, reativacao: 'Reativação no WhatsApp', posvenda: 'Pós-venda no WhatsApp', autorizacao: 'Pedido de autorização no WhatsApp', imovel: 'Imóvel novo enviado no WhatsApp', documentos: 'Cobrança de documentos no WhatsApp' }[tipo] || 'Mensagem no WhatsApp';
   await m.inserirEvento({ cliente_id: id, tipo: 'whatsapp', detalhe: txt }).catch(() => {});
   return antes;
 }
 
 export async function desfazerContato(id, antes) {
   const m = await impl();
-  await m.atualizarCliente(id, antes);
+  const c = await m.obterCliente(id);
+  if (c.etapa === 'nao_contatar') return; // pediu para parar depois do toque: um "Desfazer" antigo não reabre o contato
+  const { etapa, ...resto } = antes;
+  await m.atualizarCliente(id, c.etapa === 'frio' ? { ...resto, etapa } : resto); // só volta a etapa se a cadência é que mudou
   await m.inserirEvento({ cliente_id: id, tipo: 'nota', detalhe: 'Registro de contato desfeito' }).catch(() => {});
 }
 
 /** Concede consentimento (LGPD): o banco carimba a data. */
 export async function registrarAutorizacao(id, { origem, texto } = {}) {
   const m = await impl();
-  const c = await m.atualizarCliente(id, { autorizou: true, consentimento_em: new Date().toISOString(), consentimento_origem: origem || 'Informado pelo corretor', consentimento_texto: texto || null });
+  const atual = await m.obterCliente(id);
+  // aceitou agora: entra na lista de Hoje (frio importado volta para o funil)
+  const retomar = ['novo', 'qualificado', 'visita', 'proposta', 'frio'].includes(atual.etapa)
+    ? { proximo_followup: new Date().toISOString(), ...(atual.etapa === 'frio' ? { etapa: 'qualificado' } : {}) } : {};
+  const c = await m.atualizarCliente(id, { ...retomar, autorizou: true, consentimento_em: new Date().toISOString(), consentimento_origem: origem || 'Informado pelo corretor', consentimento_texto: texto || null });
   await m.inserirEvento({ cliente_id: id, tipo: 'consentimento', detalhe: `Autorizou contato (${origem || 'informado pelo corretor'})` }).catch(() => {});
   return c;
 }
@@ -154,7 +170,7 @@ export async function importarClientes(linhas) {
   const nota = `Importado em ${hoje} — confirmar autorização`;
   const regs = (linhas || []).map((l) => ({
     ...so(l, ['nome', 'telefone', 'origem', 'regiao', 'faixa_valor', 'quartos', 'objetivo']),
-    etapa: 'frio', autorizou: false, tentativas: 0, proximo_followup: null,
+    etapa: l.etapa === 'nao_contatar' ? 'nao_contatar' : 'frio', autorizou: false, tentativas: 0, proximo_followup: null,
     observacoes: [l.observacoes, nota].filter(Boolean).join(' · '),
   }));
   if (!regs.length) return [];

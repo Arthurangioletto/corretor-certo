@@ -7,7 +7,7 @@ import { abrirCliente, ligarWhatsApp } from '../lib/formularios.js';
 import { filaHoje } from './hoje.js';
 
 const ATIVAS = new Set(['novo', 'qualificado', 'visita', 'proposta']);
-export const tipoMensagem = (c) => (!c.autorizou ? 'autorizacao' : ATIVAS.has(c.etapa) ? 'followup' : 'reativacao');
+export const tipoMensagem = (c) => (!c.autorizou ? 'autorizacao' : ATIVAS.has(c.etapa) ? 'followup' : c.etapa === 'vendido' ? 'posvenda' : 'reativacao');
 
 export function cardCliente(c, corretor) {
   const tipo = tipoMensagem(c);

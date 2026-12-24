@@ -129,7 +129,7 @@ export async function render(root, ctx) {
     }
     if (e.target.closest('[data-sair]')) {
       try { await ctx.api.sair(); } catch (err) { erro(err); }
-      location.href = location.pathname + '#/login';
+      history.replaceState(null, '', `${location.pathname}#/login`); // também tira o ?demo
       location.reload();
     }
   });

@@ -14,7 +14,7 @@ const BAIRROS = (() => {
   return [...set].sort((a, b) => b.length - a.length);
 })();
 
-const titulo = (s) => s.replace(/\b([a-zà-ú])([a-zà-ú]*)/gi, (m, a, b) => (b.length <= 1 && /^(de|da|do|e|o|a)$/i.test(m) ? m.toLowerCase() : a.toUpperCase() + b.toLowerCase()));
+const titulo = (s) => s.replace(/(?<!\p{L})(\p{L})(\p{L}*)/gu, (m, a, b) => (b.length <= 1 && /^(de|da|do|e|o|a)$/i.test(m) ? m.toLowerCase() : a.toUpperCase() + b.toLowerCase()));
 
 function nomeLimpo(s) {
   const t = String(s || '').replace(/[~\u200e\u202a-\u202e]/g, '').replace(/[^\p{L}\s'.-]/gu, ' ').replace(/\s+/g, ' ').trim();
@@ -28,25 +28,36 @@ export function lerMensagens(texto) {
   const msgs = [];
   for (const l of linhas) {
     const m = l.match(RE_LINHA);
-    if (m) msgs.push({ quem: m[1].trim(), texto: m[2] });
+    if (m) msgs.push({ quem: m[1].replace(/[\u200e\u200f\u202a-\u202e]/g, '').trim(), texto: m[2] });
     else if (msgs.length && l.trim()) msgs[msgs.length - 1].texto += `\n${l.trim()}`;
   }
   return msgs;
 }
+
+// Trecho da mesma frase antes de uma posição ("não quero", "moro", "minha esposa" só valem dentro dela)
+const clausula = (t, i) => t.slice(0, i).split(/[,;.!?\n]|\b(?:mas|porem|agora)\b/).pop();
+const NEGA = /\b(?:nao|nem|sem|nunca)\b/;
+const ATUAL = /\b(?:moro|mora|moramos|morava|trabalho|hoje|atual)\b/;
+const QUER = /\b(?:quer|queria|procur|busc|precis|prefir|gostaria)/;
+const TERCEIRO = /espos|marido|mulher|\bmae\b|\bpai\b|irma|filh|amig|stand|plantao|corretor|\bcpf\b|\brg\b/;
 
 function achaTelefone(texto) {
   const re = /(?<![\d-])(?:\+?\s?55[\s.-]*)?\(?\d{2}\)?[\s.-]*9?\d{4}[\s.-]?\d{4}(?![\d-])/g;
   const validos = [];
   for (const m of String(texto).matchAll(re)) {
     const p = phone(m[0]);
-    if (p) validos.push(p);
+    const dep = norm(String(texto).slice(m.index + m[0].length)).split(/[,;.\n]|\bo meu\b/)[0].slice(0, 30);
+    if (p && !TERCEIRO.test(norm(clausula(String(texto), m.index))) && !/^\W*(?:e|eh) d[ao]\b/.test(dep)) validos.push(p);
   }
   // celular (13 dígitos com o 55) vale mais que fixo
   return validos.find((p) => p.length === 13) || validos[0] || null;
 }
 
 function achaQuartos(t) {
-  const m = norm(t).match(/\b(\d|um|uma|dois|duas|tres|quatro)\s*(?:quartos?|dorms?|dormitorios?)\b/);
+  const s = norm(String(t).replace(/\n/g, '; '));
+  const ms = [...s.matchAll(/\b(\d|um|uma|dois|duas|tres|quatro)\s*(?:quartos?|qtos?|qts?|dorms?|dormitorios?)\b/g)]
+    .filter((x) => { const a = clausula(s, x.index); return !NEGA.test(a) && (!ATUAL.test(a) || QUER.test(a)); });
+  const m = ms[0];
   if (!m) return null;
   const n = /^\d$/.test(m[1]) ? Number(m[1]) : NUM_PALAVRA[m[1]];
   return n >= 1 && n <= 6 ? Math.min(n, 4) : null;
@@ -55,16 +66,18 @@ function achaQuartos(t) {
 function achaValor(t) {
   const re = /(?:at[eé]|or[cç]amento(?:\s+de)?|valor(?:\s+m[aá]ximo)?(?:\s+de)?|no\s+m[aá]ximo)\s*:?\s*(?:uns?\s*)?(?:r\$\s*)?(\d[\d.,]*\s*(?:milh[aã]o|milh[oõ]es|mil|k|mi)?)/gi;
   const txt = String(t);
+  let ultimo = null; // vale o último valor dito
   for (const m of txt.matchAll(re)) {
     // "entrada de até 30 mil" não é o valor do imóvel
     const frase = txt.slice(0, m.index).split(/[,;.\n]/).pop();
-    if (/entrada|sinal/i.test(frase)) continue;
+    const depois = norm(txt.slice(m.index + m[0].length)).split(/[,;.]/)[0].slice(0, 40);
+    if (/entrada|sinal|renda|parcela|presta|mensal/i.test(frase) || /^\W*(?:de |pra |para )?(?:entrada|sinal|guardad|juntad|por mes|mensa|\/ ?mes|de renda|de fgts)/.test(depois)) continue;
     const bruto = m[1].trim().replace(/[.,]+$/, '');
     const tem = /milh|mil|k|mi$/i.test(bruto) || /\d{3}[.,]\d{3}/.test(bruto) || bruto.replace(/\D/g, '').length >= 5;
     const v = tem ? parseValor(bruto) : null;
-    if (v && v >= 80000 && v <= 5000000) return `até ${bruto}`;
+    if (v && v >= 80000 && v <= 5000000) ultimo = `até ${bruto}`;
   }
-  return null;
+  return ultimo;
 }
 
 function achaRenda(t) {
@@ -95,15 +108,17 @@ function achaRegiao(t) {
   // 1) rótulo explícito ("Bairro: Tatuapé") vale mais que qualquer palavra solta ("Vivaz Mooca" é o empreendimento)
   const lab = String(t).match(/(?:bairro|regi[aã]o|local)[ \t]*(?:de interesse)?[ \t]*:[ \t]*([^\n,;]{3,40})/i);
   if (lab) return titulo(lab[1].trim());
-  const n = ` ${norm(t).replace(/[^a-z0-9]+/g, ' ')} `;
+  const n = ` ${norm(String(t).replace(/\n/g, '; ')).replace(/[^a-z0-9,;.!?]+/g, ' ').replace(/([,;.!?])/g, ' $1 ')} `;
   const achados = [];
   for (const m of n.matchAll(RE_BAIRRO)) {
     const antes = n.slice(Math.max(0, m.index - 30), m.index);
     if (AMBIGUOS.has(m[1]) && !/\b(na|no|em|bairro|regiao) $/.test(antes)) continue;
-    achados.push({ b: m[1], intencao: INTENCAO.test(antes) });
+    const cl = clausula(n, m.index);
+    if (NEGA.test(cl) || (ATUAL.test(cl) && !QUER.test(cl))) continue; // bairro recusado, ou onde mora/trabalha hoje
+    achados.push({ b: m[1], intencao: INTENCAO.test(cl) });
   }
   // "moro na Lapa mas quero na Mooca": vale o bairro perto de uma frase de intenção; senão, o primeiro citado
-  const escolhido = achados.find((a) => a.intencao) || achados[0];
+  const escolhido = achados.findLast((a) => a.intencao) || achados[0];
   if (escolhido) return comAcento(t, escolhido.b);
   const z = n.match(/\bzona (sul|norte|leste|oeste)\b/);
   if (z) return `Zona ${z[1][0].toUpperCase()}${z[1].slice(1)}`;
@@ -139,16 +154,17 @@ export function lerLead(texto, { corretor = null, lancamentos = [] } = {}) {
     const autores = [...contagem.keys()];
     const outros = autores.filter((q) => !ehCorretor(q)).sort((a, b) => contagem.get(b) - contagem.get(a));
     const comNumero = outros.find((q) => achaTelefone(q));
-    if (autores.some(ehCorretor) || autores.length === 1) remetente = comNumero || outros[0] || '';
-    else remetente = comNumero || '';
+    if (autores.some(ehCorretor) || autores.length === 1) remetente = outros.length > 1 ? '' : outros[0] || ''; // grupo: não chuta quem é o cliente
+    else remetente = autores.length === 2 ? comNumero || '' : '';
     desconhecido = !remetente;
     corpo = msgs.filter((m) => !remetente || m.quem === remetente).map((m) => m.texto).join('\n');
+    if (desconhecido) corpo = ''; // sem saber quem é o cliente, não grava dados de outra pessoa
   }
 
   // 1) campos rotulados ("Nome: João", "Telefone: ...")
-  const rot = (re) => { const m = bruto.match(re); return m ? m[1].trim() : ''; };
-  let nome = nomeLimpo(rot(/(?:^|\n)[ \t]*(?:nome(?:[ \t]+completo)?|cliente|lead)[ \t]*:[ \t]*([^\n]*)/i));
-  let tel = achaTelefone(rot(/(?:^|\n)[ \t]*(?:telefone|celular|whats(?:app)?|tel|contato|fone)[ \t]*:[ \t]*([^\n]*)/i));
+  const rot = (re) => { const m = corpo.match(re); return m ? m[1].trim() : ''; };
+  let nome = nomeLimpo(rot(/(?:^|\n)[ \t]*(?:nome(?:[ \t]+(?:completo|do[ \t]+cliente))?|cliente|lead)[ \t]*:[ \t]*([^\n]*)/i));
+  let tel = achaTelefone(rot(/(?:^|\n)[ \t]*(?:telefone|celular|whats(?:app)?|tel|contato|fone)(?:[ \t]+do[ \t]+cliente)?[ \t]*:[ \t]*([^\n]*)/i));
 
   // 2) conversa: nome do remetente (se for número, é o telefone)
   if (remetente) {
@@ -163,9 +179,11 @@ export function lerLead(texto, { corretor = null, lancamentos = [] } = {}) {
   const regiao = achaRegiao(corpo); if (regiao) { campos.regiao = regiao; achados.push('Região'); }
   const faixa = achaValor(corpo); if (faixa) { campos.faixa_valor = faixa; achados.push('Valor'); }
   const q = achaQuartos(corpo); if (q) { campos.quartos = q; achados.push('Quartos'); }
-  if (/fgts/i.test(corpo)) { campos.fgts = true; achados.push('FGTS'); }
+  // só marca FGTS quando o cliente afirma: "não tenho", "já usei" e "aceita FGTS?" não contam
+  const temFgts = norm(corpo.replace(/\n/g, '; ')).split(/(?<=[?;.!,])/).some((f) => /fgts/.test(f) && !/\?/.test(f) && !/\b(?:nao|sem|nunca|nem|zerad\w*|ja (?:usei|saquei|gastei))\b/.test(f));
+  if (temFgts) { campos.fgts = true; achados.push('FGTS'); }
   const n = norm(corpo);
-  const semNegar = n.replace(/nao (?:quero|vou|pretendo|busco) invest\w*/g, '');
+  const semNegar = n.replace(/\bnao\b[^,;.]{0,20}\binvest\w*/g, '');
   if (/\binvest/.test(semNegar)) { campos.objetivo = 'Investir'; achados.push('Objetivo'); }
   else if (/\b(morar|moradia|primeiro imovel|casa propria|meu apartamento)\b/.test(n)) { campos.objetivo = 'Morar'; achados.push('Objetivo'); }
 
@@ -179,7 +197,7 @@ export function lerLead(texto, { corretor = null, lancamentos = [] } = {}) {
   }
   const renda = achaRenda(corpo); if (renda) { notas.push(`Renda informada: ${renda}`); achados.push('Renda'); }
   if (/aut[oô]nom|mei\b|por conta propria|conta própria|informal/i.test(corpo)) notas.push('Perfil: autônomo');
-  else if (/clt|carteira assinada|registrad/i.test(corpo)) notas.push('Perfil: CLT');
+  else if (/\bclt|carteira assinada|registrad/i.test(corpo) && !/(?:nao|sem)\b[^,;.]{0,15}(?:clt|carteira|registrad)/.test(n)) notas.push('Perfil: CLT');
   if (/casad|uniao estavel|união estável|esposa|marido|namorad|conjuge|cônjuge/i.test(corpo)) notas.push('Compra em conjunto');
   const quando = new Date().toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
   campos.observacoes = [...notas, `Capturado do WhatsApp em ${quando} — confirmar autorização`].join(' · ');

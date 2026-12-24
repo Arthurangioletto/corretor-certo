@@ -9,7 +9,7 @@
  *  - ícones, manifest, outras páginas estáticas → stale-while-revalidate
  * Atualização: troque VERSAO ao mudar este arquivo. O app pode mandar {type:'SKIP_WAITING'}.
  */
-const VERSAO = 'v5';
+const VERSAO = 'v6';
 const CACHE_CASCA = `cc-casca-${VERSAO}`;
 const CACHE_ASSETS = `cc-assets-${VERSAO}`;
 const CACHE_FONTES = `cc-fontes-${VERSAO}`;
@@ -111,6 +111,14 @@ async function staleWhileRevalidate(event, nome) {
 }
 
 self.addEventListener('fetch', (event) => {
+  // Compartilhar do celular → Colar conversa. O texto vai depois do # (não chega ao servidor).
+  if (event.request.method === 'POST' && new URL(event.request.url).pathname === '/compartilhar') {
+    event.respondWith(event.request.formData().then((f) => {
+      const t = [...['title', 'text', 'url'].map((k) => f.get(k)).filter(Boolean).join('\n')].slice(0, 8000).join('');
+      return Response.redirect(`/#/captura?texto=${encodeURIComponent(t)}`, 303);
+    }));
+    return;
+  }
   const req = event.request;
   if (req.method !== 'GET') return; // POST/PATCH/DELETE: nunca
   if (req.headers.has('range')) return;
@@ -151,7 +159,7 @@ self.addEventListener('push', (event) => {
       icon: '/icons/icon-192.png',
       badge: '/icons/favicon-32.png',
       tag: typeof d.tag === 'string' ? d.tag : undefined,
-      data: { url: typeof d.url === 'string' && d.url.startsWith('/') ? d.url : '/#/hoje' },
+      data: { url: typeof d.url === 'string' && /^\/(?!\/)/.test(d.url) ? d.url : '/#/hoje' },
     }),
   );
 });

@@ -35,6 +35,7 @@ export function negocioDe(cliente) {
     comissao_pct: Number.isFinite(pct) && pct > 0 && pct <= 30 ? pct : null,
     split_pct: Number.isFinite(split) && split > 0 && split < 100 ? split : 0,
     previsao: /^\d{4}-(0[1-9]|1[0-2])$/.test(n.previsao || '') ? n.previsao : '',
+    ...(n.vendido_em ? { vendido_em: n.vendido_em } : {}),
   };
 }
 
@@ -61,7 +62,7 @@ export function resumoMes(clientes, lancamentos = [], ym = ymDe(), agora = new D
     if (!comissao) continue;
     const vendido = c.etapa === 'vendido';
     // vendido sem previsão conta no mês em que foi marcado (não reaparece todo mês)
-    const mesDele = n.previsao || (vendido ? ymDe(c.atualizado_em || agora) : ['assinatura', 'repasse'].includes(n.fin) ? atual : '');
+    const mesDele = n.previsao || (vendido ? ymDe(n.vendido_em || c.atualizado_em || agora) : ['assinatura', 'repasse'].includes(n.fin) ? atual : '');
     if (mesDele !== ym) continue;
     const peso = vendido ? 1 : (FIN_ETAPAS.find((e) => e.id === n.fin)?.peso ?? 0.2);
     itens.push({ c, n, comissao, peso, vendido });

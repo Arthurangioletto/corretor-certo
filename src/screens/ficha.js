@@ -104,10 +104,10 @@ export async function render(root, ctx) {
         <div class="robo-head">
           <span class="robo-icon">${icon('bot', { size: 18 })}</span>
           <p class="robo-titulo">Resumo do robô${c.resumo_robo_em ? `<small>Atualizado ${esc(fmtRelativo(c.resumo_robo_em))}</small>` : ''}</p>
-          <span class="robo-status" data-ativo="${!c.robo_pausado}">${c.robo_pausado ? 'Pausado' : 'Ativo'}</span>
+          ${nao ? '' : `<span class="robo-status" data-ativo="${!c.robo_pausado}">${c.robo_pausado ? 'Pausado' : 'Ativo'}</span>`}
         </div>
         <p class="robo-texto">${esc(c.resumo_robo || 'O robô está conversando com este cliente.')}</p>
-        <div class="robo-acoes">${c.robo_pausado
+        <div class="robo-acoes">${nao ? '' : c.robo_pausado
           ? `<button type="button" class="btn" data-robo="devolver">${icon('play', { size: 18 })}Devolver ao robô</button>`
           : `<button type="button" class="btn btn-primary" data-robo="assumir">${icon('hand', { size: 18 })}Assumir conversa</button>`}</div>
       </div>` : ''}
@@ -273,6 +273,7 @@ export async function render(root, ctx) {
     if (t.closest('[data-doc-casado]')) return gravarDoc({ casado: t.closest('[data-doc-casado]').checked }, '[data-doc-casado]');
     if (t.closest('[data-etapas]')) return abrirEtapas(ctx, c, recarregar);
     const av = t.closest('[data-avancar]');
+    if (av?.dataset.avancar === 'vendido') abertas.negocio = true; // hora de conferir valor e comissão
     if (av) return mudarEtapaComDesfazer(ctx, c, av.dataset.avancar, recarregar);
     if (t.closest('[data-autorizar]')) {
       return abrirAutorizacao(ctx, c, async () => {

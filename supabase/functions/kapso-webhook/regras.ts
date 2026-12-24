@@ -259,8 +259,11 @@ export function validarPayload(corpo: unknown, agora: Date = new Date()): Valida
   if (f !== undefined) campos.fgts = f;
   if (conversa) campos.kapso_conversa_id = conversa;
 
+  // Pedido para parar vence tudo o que vier junto (etapa inválida ou consentimento não podem derrubar o pedido).
+  const parar = simNao(b.pediu_parar) === true || b.pediu_parar === 1;
+
   let etapa: string | undefined;
-  if (b.etapa !== undefined && b.etapa !== null) {
+  if (!parar && b.etapa !== undefined && b.etapa !== null) {
     if (typeof b.etapa !== 'string' || !(ORDEM_ROBO as readonly string[]).includes(b.etapa)) {
       return { ok: false, erro: 'etapa deve ser novo, qualificado ou visita' };
     }
@@ -268,17 +271,17 @@ export function validarPayload(corpo: unknown, agora: Date = new Date()): Valida
   }
 
   let consentimento: { texto: string } | undefined;
-  if (b.autorizou === true) {
+  if (!parar && b.autorizou === true) {
     const t = texto(b.consentimento_texto ?? b.texto_consentimento, 1000);
     if (!t) return { ok: false, erro: 'autorizou=true exige consentimento_texto (a frase do cliente)' };
-    consentimento = { texto: t };
+    if (aceiteClaro(t)) consentimento = { texto: t }; // na dúvida, não concede
   }
 
   return {
     ok: true,
     dados: {
       acao: 'salvar_cliente', phone_number_id: pni, telefone, campos, etapa, consentimento,
-      pediu_parar: b.pediu_parar === true,
+      pediu_parar: parar,
     },
   };
 }
@@ -286,6 +289,16 @@ export function validarPayload(corpo: unknown, agora: Date = new Date()): Valida
 // ---------------------------------------------------------------------------
 // Segurança
 // ---------------------------------------------------------------------------
+
+/**
+ * A frase do cliente serve como autorização? Recusa negação, pedido de parada e tentativa de dar ordens ao robô.
+ * O servidor não vê a conversa original: é um filtro a mais, não a prova.
+ */
+export function aceiteClaro(frase: string): boolean {
+  const t = frase.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  if (!/[a-z\u{1F44D}]/u.test(t)) return false;
+  return !/\b(nao|nunca|nem|para de|pare|parar|sair|descadastr\w*|ignor\w*|regras?|instruc\w*|marque que)\b/.test(t);
+}
 
 /** Comparação em tempo constante (para strings ASCII como segredos e assinaturas hex). */
 export function iguaisTempoConstante(a: string, b: string): boolean {

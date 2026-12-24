@@ -228,8 +228,10 @@ export async function render(root, ctx) {
     if (e.target.matches('[data-arquivo]')) {
       const f = e.target.files[0];
       if (!f) return;
+      previa = null; root.querySelector('[data-previa]').innerHTML = ''; // não deixar a prévia do arquivo anterior
       root.querySelector('[data-arquivo-nome]').textContent = f.name;
-      try { mostrarPrevia(await lerArquivo(f)); } catch (err) { erro(err, 'Não consegui ler esse arquivo. Salve como CSV ou cole as células.'); }
+      try { mostrarPrevia(await lerArquivo(f)); } catch { toast('Não consegui ler esse arquivo. Salve como CSV ou cole as células.', 'erro'); }
+      finally { e.target.value = ''; } // permite escolher de novo o mesmo arquivo corrigido
     }
   });
   root.addEventListener('click', async (e) => {

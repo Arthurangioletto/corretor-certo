@@ -22,7 +22,7 @@ function amigavel(error) {
   return 'Não deu certo agora. Tente de novo.';
 }
 function ok({ data, error }) {
-  if (error) { console.error('[supabase]', error); throw new ErroApp(amigavel(error), error); }
+  if (error) { console.error('[supabase]', error.code || error.message); throw new ErroApp(amigavel(error), error); }
   return data;
 }
 
@@ -92,13 +92,21 @@ export async function definirSenha(senha) {
 }
 export async function sair() {
   corretorCache = null;
-  await sb.auth.signOut();
+  const { error } = await sb.auth.signOut().catch((e) => ({ error: e }));
+  // sem internet o Supabase não apaga o acesso do aparelho: apaga aqui, para "Sair" sempre sair
+  if (error) for (const k of Object.keys(localStorage)) if (/^sb-.*auth-token/.test(k)) localStorage.removeItem(k);
 }
 
 // ---------- Corretor ----------
 let corretorCache = null;
-export async function meuCorretor() {
-  if (corretorCache) return corretorCache;
+sb.auth.onAuthStateChange((_ev, s) => { if (corretorCache && s?.user?.id !== corretorCache.user_id) corretorCache = null; }); // trocou de conta em outra aba
+let corretorEmVoo = null; // duas telas pedindo ao mesmo tempo não criam dois cadastros
+export function meuCorretor() {
+  if (corretorCache) return Promise.resolve(corretorCache);
+  corretorEmVoo ||= buscarCorretor().finally(() => { corretorEmVoo = null; });
+  return corretorEmVoo;
+}
+async function buscarCorretor() {
   const s = await sessao();
   if (!s) throw new ErroApp('Entre para continuar.');
   const uid = s.user.id;

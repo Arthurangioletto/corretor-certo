@@ -13,14 +13,14 @@ const ETAPA_CURTA = { novo: 'Novo', qualificado: 'Qualificado', visita: 'Visita'
 /** Por que este cliente está na lista de hoje: uma frase curta e objetiva. */
 export function motivoHoje(c, agora = new Date()) {
   if (c.resumo_robo && !c.tentativas) return 'O robô já conversou. Responda primeiro.';
-  if (!c.autorizou) return 'Falta a autorização dele para mandar mensagens.';
+  if (!c.autorizou) return 'Falta a autorização do cliente.';
   if (c.proximo_followup) {
     const atraso = diasEntre(c.proximo_followup, agora);
     if (atraso >= 2) return `Retorno atrasado há ${atraso} dias.`;
     if (atraso === 1) return 'Retorno era para ontem.';
   }
   if (c.etapa === 'proposta') return 'Proposta em aberto. Não deixe esfriar.';
-  if (c.etapa === 'visita') return 'Visitou ou vai visitar. Pergunte como foi.';
+  if (c.etapa === 'visita') return 'Está na etapa de visita. Veja o próximo passo.';
   if (c.ultimo_contato) {
     const d = diasEntre(c.ultimo_contato, agora);
     if (d >= 1) return d === 1 ? 'Último contato foi ontem.' : `Último contato há ${d} dias.`;
@@ -126,6 +126,7 @@ export async function render(root, ctx) {
       <div><p class="hero-greet">${saudacao(agora)}${nome ? `, ${esc(nome)}` : ''}</p></div>
       <div class="hero-stats">${'<span class="stat"><span class="stat-num">–</span><span class="stat-label">&nbsp;</span></span>'.repeat(3)}</div>
     </section>
+    <div data-dados></div>
     <section class="section" data-sec-primeiro aria-labelledby="h-primeiro">
       <h2 class="section-title" id="h-primeiro">Comece por aqui</h2>
       <div data-primeiro>${skeletons(1)}</div>
@@ -189,6 +190,9 @@ export async function render(root, ctx) {
         <a class="stat" href="#/clientes?f=hoje"><span class="stat-num">${fila.length}</span><span class="stat-label">Retornos</span></a>
         <a class="stat" href="#/funil"><span class="stat-num${leads ? ' is-accent' : ''}">${leads}</span><span class="stat-label">Leads novos</span></a>
       </div>`;
+
+    root.querySelector('[data-dados]').innerHTML = ctx.corretor && !ctx.corretor.creci && !ctx.api.emDemo() ? `
+      <a class="card atalho" href="#/conta"><span class="atalho-icone">${icon('user')}</span><span class="grow"><strong class="atalho-titulo">Confira seu nome e CRECI</strong><span class="card-sub">Suas mensagens saem como "${esc(nome || 'seu corretor')}". Ajuste antes do primeiro envio.</span></span>${icon('chevron-right', { size: 18 })}</a>` : '';
 
     root.querySelector('[data-aviso]').innerHTML = semAut.length ? `
       <div class="notice notice-alerta">${icon('shield-check')}

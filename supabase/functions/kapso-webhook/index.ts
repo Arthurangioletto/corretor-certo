@@ -193,7 +193,7 @@ async function acaoLancamentos(c: Corretor) {
   const regra = cfg.preco_regra === 'tabela' || cfg.preco_regra === 'a_partir' ? cfg.preco_regra : 'nao';
 
   const { data, error } = await admin().from('lancamentos')
-    .select('id, nome, bairro, preco_a_partir, condicoes, entrega, tipologias, detalhes, link_arquivos, link_tabela')
+    .select('id, nome, bairro, preco_a_partir, condicoes, entrega, tipologias, detalhes, link_arquivos, link_tabela, tabela_validade')
     .eq('corretor_id', c.id)
     .eq('ativo', true)
     .order('nome', { ascending: true })
@@ -203,13 +203,15 @@ async function acaoLancamentos(c: Corretor) {
     return json(500, { erro: 'falha interna' });
   }
   const lancamentos = (data ?? []).map((l) => {
-    const { preco_a_partir, condicoes, link_tabela, ...resto } = l;
+    const { preco_a_partir, condicoes, link_tabela, tabela_validade, ...resto } = l;
+    // tabela vencida: sem preço, condição nem link (o corretor confirma)
+    const vencida = !!tabela_validade && new Date(`${tabela_validade}T23:59:59-03:00`).getTime() < Date.now();
     const detalhes = typeof l.detalhes === 'string' && l.detalhes.length > 600 ? l.detalhes.slice(0, 600) + '\u2026' : l.detalhes;
     return {
       ...resto,
       detalhes,
-      ...(regra !== 'nao' ? { preco_a_partir } : {}),
-      ...(regra === 'tabela' ? { condicoes, link_tabela } : {}),
+      ...(regra !== 'nao' && !vencida ? { preco_a_partir } : {}),
+      ...(regra === 'tabela' && !vencida ? { condicoes, link_tabela } : {}),
     };
   });
   const txt = (k: string) => (typeof cfg[k] === 'string' && cfg[k] ? (cfg[k] as string) : undefined);
@@ -253,7 +255,8 @@ async function acaoSalvarCliente(c: Corretor, p: Extract<Payload, { acao: 'salva
     v.consentimento_origem = ORIGEM_CONSENTIMENTO;
     v.consentimento_texto = p.consentimento!.texto;
   }
-  if (p.pediu_parar) v.robo_pausado = true;
+  // Pediu para parar: sai de todas as filas na hora (LGPD e proteção do número). O corretor pode reverter na ficha.
+  if (p.pediu_parar) Object.assign(v, { robo_pausado: true, etapa: 'nao_contatar', autorizou: false, proximo_followup: null });
 
   let clienteId: string | null;
   if (cliente) {
@@ -272,7 +275,8 @@ async function acaoSalvarCliente(c: Corretor, p: Extract<Payload, { acao: 'salva
       // outra chamada criou o mesmo cliente ao mesmo tempo: atualiza o que existe
       ({ cliente } = await buscarCliente(c.id, p.telefone));
       if (!cliente) return json(500, { erro: 'falha ao gravar' });
-      delete v.etapa;
+      if (cliente.etapa === 'nao_contatar') return json(200, { ok: true, cliente_id: cliente.id, etapa: 'nao_contatar', responder: false, ignorado: true });
+      if (!p.pediu_parar) { delete v.etapa; if (!concedeu) delete v.autorizou; }
       const r2 = await gravarCliente('update', v, { id: cliente.id, corretor_id: c.id });
       if (r2.erro) {
         log('salvar/update2', r2.erro);
@@ -295,7 +299,7 @@ async function acaoSalvarCliente(c: Corretor, p: Extract<Payload, { acao: 'salva
   if (campos.length) partes.push('campos: ' + campos.join(', '));
   if (v.etapa && v.etapa !== cliente?.etapa) partes.push(`etapa: ${cliente?.etapa ?? '—'} → ${v.etapa}`);
   if (concedeu) partes.push('consentimento registrado pelo robô');
-  if (p.pediu_parar) partes.push('cliente pediu para parar: robô pausado — confirme no app se deve marcar "não contatar"');
+  if (p.pediu_parar) partes.push('cliente pediu para parar: marcado como "não contatar" e robô pausado. Se foi engano, mude a etapa na ficha');
   await registrarEvento(c.id, clienteId, partes.join(' · '));
 
   return json(200, {

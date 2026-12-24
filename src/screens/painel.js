@@ -1,7 +1,7 @@
 // Meu mês: comissão fechada e prevista, meta e o que falta preencher. Os números são estimativas do próprio corretor.
 import { icon } from '../lib/icons.js';
 import { esc, fmtMoeda } from '../lib/util.js';
-import { FIN_NOME, negocioDe, resumoMes, ymDe, lerReais } from '../lib/negocio.js';
+import { FIN_NOME, comissaoDe, negocioDe, resumoMes, ymDe, lerReais } from '../lib/negocio.js';
 import { tempoPrimeiraResposta, fmtMinutos } from '../lib/leads.js';
 import { avatar, skeletons, abrirSheet, toast } from '../lib/ui.js';
 
@@ -35,7 +35,7 @@ export async function render(root, ctx) {
     const total = r.fechado + r.previsto;
     const pctFechado = meta ? Math.min(100, Math.round((r.fechado / meta) * 100)) : 0;
     const pctPrev = meta ? Math.min(100 - pctFechado, Math.round((r.previsto / meta) * 100)) : 0;
-    const semValor = clientes.filter((c) => ['visita', 'proposta'].includes(c.etapa) && !negocioDe(c).valor);
+    const semValor = clientes.filter((c) => (['visita', 'proposta'].includes(c.etapa) && !negocioDe(c).valor) || (c.etapa === 'vendido' && comissaoDe(c, lancs.find((l) => l.id === c.lancamento_id)) == null));
     const realizadas = visitas.filter((v) => v.status === 'realizada').length;
     const tpr = tempoPrimeiraResposta(clientes);
 
@@ -77,8 +77,8 @@ export async function render(root, ctx) {
       </section>
 
       ${semValor.length ? `<section class="notice notice-info">${icon('info')}<div class="notice-body">
-        <p class="notice-title">${semValor.length} cliente${semValor.length > 1 ? 's' : ''} em visita ou proposta sem valor</p>
-        <p class="notice-text">Preencha o valor do imóvel para entrarem na previsão: ${semValor.slice(0, 4).map((c) => `<a href="#/clientes/${esc(c.id)}">${esc(c.nome.split(' ')[0])}</a>`).join(', ')}${semValor.length > 4 ? '…' : ''}.</p>
+        <p class="notice-title">${semValor.length} cliente${semValor.length > 1 ? 's' : ''} sem valor ou comissão</p>
+        <p class="notice-text">Preencha o valor do imóvel e a sua comissão para entrarem na conta: ${semValor.slice(0, 4).map((c) => `<a href="#/clientes/${esc(c.id)}">${esc(c.nome.split(' ')[0])}</a>`).join(', ')}${semValor.length > 4 ? '…' : ''}.</p>
       </div></section>` : ''}
 
       <section class="section" aria-labelledby="h-ritmo">

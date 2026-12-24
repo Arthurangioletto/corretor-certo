@@ -41,10 +41,12 @@ export function norm(v) {
 export function phone(texto) {
   let d = String(texto ?? '').replace(/\D/g, '');
   if (!d) return null;
+  if (/^\s*\+(?!\s*55)/.test(String(texto))) return null; // número estrangeiro
+  const comZero = d[0] === '0';
   if (d.startsWith('55') && (d.length === 12 || d.length === 13)) d = d.slice(2);
   d = d.replace(/^0+/, '');
   // 0 + operadora + DDD + número (ex.: 0 15 11 98765-4321)
-  if ((d.length === 12 || d.length === 13) && !d.startsWith('55')) d = d.slice(2);
+  if (comZero && (d.length === 12 || d.length === 13)) d = d.slice(2);
   if (d.length !== 10 && d.length !== 11) return null;
   if (d[0] === '0' || d[1] === '0') return null; // DDD inválido
   if (d.length === 11 && d[2] !== '9') return null; // celular com 9 dígitos começa com 9

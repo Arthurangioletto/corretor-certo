@@ -939,3 +939,8 @@ button.list-item { font: inherit; color: inherit; background: none; }
 .notice-text a { padding: 0 2px; }
 .login-links { display: flex; justify-content: center; gap: var(--sp-5); }
 .login-links a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--sp-2); font-size: var(--fs-sm); font-weight: var(--fw-semi); color: var(--c-primary-text); }
+
+@media (max-width: 899px) { .login, .login-card { grid-template-columns: minmax(0, 1fr); } .login-card > .btn-block { white-space: normal; } }
+[data-dados]:empty { display: none; }
+
+.chip-demo { text-decoration: none; align-self: center; font-size: 12px; }

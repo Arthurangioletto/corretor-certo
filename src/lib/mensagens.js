@@ -18,6 +18,8 @@ export const MODELOS = {
     'Oi, {nome}! Ainda está procurando imóvel? Se os planos mudaram, tudo bem, só me avisa.',
     '{nome}, vou deixar de te mandar mensagem por enquanto. Quando quiser retomar, é só me chamar aqui.',
   ],
+  posvenda:
+    'Oi, {nome}! Aqui é {corretor}. Passando para saber se está tudo certo com o seu imóvel e se ficou alguma dúvida sobre documentos ou entrega. Se conhecer alguém procurando, pode me indicar.',
   lembreteVisita:
     'Oi, {nome}! Passando pra lembrar da nossa visita {dia} às {hora}{empreendimento}{local}. Qualquer coisa, me avisa por aqui.',
   confirmacaoVespera:
@@ -79,6 +81,7 @@ export function mensagemPara(cliente, tipo, { corretor, lancamento, visita } = {
       const i = Math.min(Math.max(0, Number(cliente.tentativas) || 0), MODELOS.followup.length - 1);
       return fill(MODELOS.followup[i], v);
     }
+    case 'posvenda': return fill(MODELOS.posvenda, v);
     case 'lembrete':
     case 'vespera': {
       const lanc = lancamento?.nome ? ` no ${lancamento.nome}` : '';
@@ -93,7 +96,7 @@ export function mensagemPara(cliente, tipo, { corretor, lancamento, visita } = {
         ...v,
         lancamento: lancamento?.nome || 'um lançamento novo',
         bairro: lancamento?.bairro ? `, ${emLugar(lancamento.bairro)}` : '',
-        preco: lancamento?.preco_a_partir ? `, a partir de ${fmtMoeda(lancamento.preco_a_partir, { compacto: true })}` : '',
+        preco: lancamento?.preco_a_partir && !(lancamento.tabela_validade && new Date(`${lancamento.tabela_validade}T23:59:59-03:00`) < new Date()) ? `, a partir de ${fmtMoeda(lancamento.preco_a_partir, { compacto: true })}` : '',
       });
     case 'reativacao':
     default:
@@ -137,7 +140,7 @@ export function mensagemLote(cliente, texto, { corretor } = {}) {
 
 // Toda mensagem em massa precisa deixar claro como parar de receber (protege o número e cumpre a LGPD).
 export const AVISO_SAIDA = 'Se preferir não receber mais mensagens, é só me avisar.';
-export const temAvisoDeSaida = (t) => /n[ãa]o\s+(?:quiser|quero|desej\w+)|prefer\w+\s+n[ãa]o|parar\s+de\s+(?:receber|mandar|enviar)|descadastr|responda\s+["“]?(?:sair|parar)/i.test(String(t ?? ''));
+export const temAvisoDeSaida = (t) => /(?:n[ãa]o\s+(?:quiser|quero|desej\w+)|prefer\w+\s+n[ãa]o)\s+(?:mais\s+)?(?:receb|mensag)|parar\s+de\s+(?:receber|mandar|enviar)|descadastr|respond[ae]\s+["“]?(?:sair|parar)/i.test(String(t ?? ''));
 
 /** Quantos recebem a mensagem escrita e quantos só o pedido de autorização. */
 export function resumoLote(clientes, ids) {

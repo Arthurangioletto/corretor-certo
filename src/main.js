@@ -91,6 +91,7 @@ function lerHash() {
 const app = document.getElementById('app');
 let shell = null;
 let geracao = 0;
+let diaTela = ''; // app aberto desde ontem: redesenha ao voltar
 let corretor = null;
 let primeiraTela = true;
 
@@ -160,7 +161,7 @@ function appbar({ titulo = '', sub = '', voltar = null, acoes = [] } = {}) {
   if (voltar) shell.voltar.dataset.alvo = voltar;
   const padrao = [{ id: 'tema', icone: temaEfetivo() === 'dark' ? 'sun' : 'moon', label: temaEfetivo() === 'dark' ? 'Usar tema claro' : 'Usar tema escuro', tema: true, onClick: () => aplicarTema(temaEfetivo() === 'dark' ? 'light' : 'dark') }];
   const todas = [...acoes, ...padrao];
-  shell.acoes.innerHTML = todas.map((a, i) => `<button type="button" class="btn-icon${a.dot ? ' tem-dot' : ''}" data-i="${i}" ${a.tema ? 'data-acao-tema' : ''} ${a.sino ? 'data-sino' : ''} aria-label="${esc(a.label)}">${icon(a.icone)}</button>`).join('');
+  shell.acoes.innerHTML = (api.emDemo() ? '<a class="chip chip-info chip-demo" href="#/login" aria-label="Demonstração com dados fictícios. Sair">Demonstração</a>' : '') + todas.map((a, i) => `<button type="button" class="btn-icon${a.dot ? ' tem-dot' : ''}" data-i="${i}" ${a.tema ? 'data-acao-tema' : ''} ${a.sino ? 'data-sino' : ''} aria-label="${esc(a.label)}">${icon(a.icone)}</button>`).join('');
   shell.acoes.querySelectorAll('button').forEach((b) => b.addEventListener('click', (e) => todas[Number(b.dataset.i)].onClick?.(e)));
 }
 
@@ -168,8 +169,10 @@ async function rotear() {
   const { nome, params, query } = lerHash();
   if (location.hash === '#conteudo') return;
   const minha = ++geracao;
+  diaTela = diaChave();
 
   if (nome === 'login') {
+    if (api.emDemo()) { api.sairDemo(); corretor = null; history.replaceState(null, '', `${location.pathname}#/login`); } // entrar de verdade nunca cai nos dados fictícios
     if (!api.emDemo() && (await api.sessao().catch(() => null))) { location.replace('#/hoje'); return; }
     shell = null;
     app.innerHTML = '';
@@ -278,7 +281,8 @@ function iniciarLogado() {
   corretor = null;
   let compartilhado = false;
   try { compartilhado = !!sessionStorage.getItem('cc-compartilhado'); } catch { /* */ }
-  location.hash = compartilhado ? '#/captura' : '#/hoje';
+  const alvo = compartilhado ? '#/captura' : '#/hoje';
+  if (location.hash === alvo) rotear(); else location.hash = alvo;
   if (lerHash().nome === 'hoje') rotear();
 }
 
@@ -318,7 +322,7 @@ async function vigiarLeads() {
   } catch { /* offline: tenta no próximo minuto */ } finally { vigiaEmVoo = false; }
 }
 setInterval(vigiarLeads, 60e3);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (document.title.startsWith('●')) document.title = 'Corretor Certo'; vigiarLeads(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (document.title.startsWith('●')) document.title = 'Corretor Certo'; vigiarLeads(); if (diaTela !== diaChave() && shell && !document.querySelector('dialog[open]') && ['hoje', 'agenda'].includes(lerHash().nome)) rotear(); } });
 
 (async function iniciar() {
   try {
