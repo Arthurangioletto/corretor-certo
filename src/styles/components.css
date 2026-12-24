@@ -948,3 +948,32 @@ button.list-item { font: inherit; color: inherit; background: none; }
 .lanc-card { grid-template-columns: minmax(0, 1fr); }
 .lanc-card .chip { max-width: 100%; height: auto; min-height: 24px; white-space: normal; line-height: 1.4; padding-block: 3px; overflow-wrap: anywhere; flex: 0 1 auto; }
 .ficha-agora p, .cliente-nome, .kv dd { overflow-wrap: anywhere; }
+
+/* ---------- Telas pequenas e letra grande do sistema ---------- */
+.stack, .stack-sm { grid-template-columns: minmax(0, 1fr); }
+.btn { white-space: normal; text-align: center; }
+.chip { height: auto; min-height: 24px; }
+.segmented, .ficha-etapa { flex-wrap: wrap; }
+.skip-link:not(:focus) { top: 0; transform: translateY(-110%); }
+.lote-linha { flex: none; flex-wrap: wrap; }
+.card-cliente .chip { max-width: 100%; }
+.docs-barra { background: var(--c-surface-3); }
+.chip-demo { position: relative; } .chip-demo::after { content: ""; position: absolute; inset: -10px 0; } /* alvo de 44px */
+@media (max-width: 419px) { .lote-info { flex: 1 1 calc(100% - 100px); } .lote-linha .chip { margin-left: 86px; } }
+@media (max-width: 899px) { html { scroll-padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 88px); } }
+@media (max-width: 899px) and (max-height: 500px) { .lote-rodape { position: static; } }
+/* a largura em rem encolhe quando a letra cresce: aí as colunas viram uma só */
+@media (max-width: 899px) {
+  .painel-stats:has(> :nth-child(3)) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); }
+  .ficha-acoes { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
+  .agenda-topo { flex-wrap: wrap; }
+  .login-alt { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); }
+}
+
+.toast-wrap.is-topo { top: calc(env(safe-area-inset-top) + 64px); bottom: auto; }
+
+.chip-etapa, .fin-etapas .chip { min-height: 44px; }
+@media (max-width: 899px) { .ficha-acoes { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.2rem), 1fr)); } }
+.chip { overflow-wrap: anywhere; }
+/* letra muito grande: cartões e linhas podem quebrar em vez de sair da tela */
+@media (max-width: 18rem), (max-width: 380px) { .section-head, .card > .row-between, .visita-info > .row-between { flex-wrap: wrap; } }

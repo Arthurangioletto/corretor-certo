@@ -9,7 +9,7 @@
  *  - ícones, manifest, outras páginas estáticas → stale-while-revalidate
  * Atualização: troque VERSAO ao mudar este arquivo. O app pode mandar {type:'SKIP_WAITING'}.
  */
-const VERSAO = 'v6';
+const VERSAO = 'v7';
 const CACHE_CASCA = `cc-casca-${VERSAO}`;
 const CACHE_ASSETS = `cc-assets-${VERSAO}`;
 const CACHE_FONTES = `cc-fontes-${VERSAO}`;
@@ -33,7 +33,7 @@ self.addEventListener('install', (event) => {
     caches.open(CACHE_CASCA).then((c) =>
       // um ícone que falhe não impede a instalação
       Promise.all(CASCA.map((u) => c.add(new Request(u, { cache: 'reload' })).catch(() => undefined))),
-    ),
+    ).then(guardarAssets).catch(() => undefined), // sem os arquivos agora, guarda no primeiro uso
   );
 });
 
@@ -86,7 +86,11 @@ async function cachePrimeiro(req, nome) {
   const c = await caches.open(nome);
   const achado = await c.match(req);
   if (achado) return achado;
-  const resp = await fetch(req);
+  // no meio de uma atualização o servidor pode responder a página no lugar do arquivo: isso nunca entra no cache
+  const ehHtml = (r) => (r.headers.get('content-type') || '').includes('text/html');
+  let resp = await fetch(req);
+  if (ehHtml(resp)) resp = await fetch(req.url, { cache: 'reload' });
+  if (ehHtml(resp)) return Response.error();
   if (resp.ok) {
     await c.put(req, resp.clone());
     limitarCache(nome, MAX_ASSETS);
@@ -181,3 +185,15 @@ self.addEventListener('notificationclick', (event) => {
     })(),
   );
 });
+
+/** Guarda o JS e o CSS da versão atual já na instalação, para abrir sem internet desde a primeira vez. */
+async function guardarAssets() {
+  const html = await (await fetch('/index.html', { cache: 'reload' })).text();
+  const c = await caches.open(CACHE_ASSETS);
+  for (const u of new Set([...html.matchAll(/\/assets\/[\w.-]+\.(?:js|css)/g)].map((m) => m[0]))) {
+    const r = await fetch(u);
+    if (!r.ok || (r.headers.get('content-type') || '').includes('text/html')) continue;
+    await c.put(u, r.clone());
+    if (u.endsWith('.js')) for (const m of (await r.text()).matchAll(/supabase-[\w-]+\.js/g)) await c.add(`/assets/${m[0]}`).catch(() => undefined);
+  }
+}

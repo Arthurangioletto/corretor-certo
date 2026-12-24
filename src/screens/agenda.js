@@ -24,8 +24,11 @@ export async function render(root, ctx) {
   const carregar = async () => {
     const agora = Date.now();
     const inicioHoje = new Date(`${diaChave()}T00:00:00-03:00`).getTime();
+    const doModo = modo;
     const filtro = modo === 'proximas' ? { de: new Date(inicioHoje), ate: new Date(agora + 180 * DIA) } : { de: new Date(agora - 30 * DIA), ate: new Date(agora) };
-    [visitas, clientes, lancs] = await Promise.all([ctx.api.listarVisitas(filtro), ctx.api.listarClientes(), ctx.api.listarLancamentos()]);
+    const r = await Promise.all([ctx.api.listarVisitas(filtro), ctx.api.listarClientes(), ctx.api.listarLancamentos()]);
+    if (doModo !== modo) return;
+    [visitas, clientes, lancs] = r;
     if (modo === 'passadas') visitas.reverse();
   };
   const desenhar = () => {
@@ -60,10 +63,17 @@ export async function render(root, ctx) {
     }).join('');
   };
 
+  let pedido = 0; // troca rápida de aba: só vale a última resposta
   const recarregar = async () => {
     root.querySelector('[data-lista]').innerHTML = skeletons(3, 'visita');
-    try { await carregar(); } catch (e) { erro(e); visitas = []; }
-    if (ctx.vivo()) desenhar();
+    const minha = ++pedido;
+    try { await carregar(); } catch (e) {
+      if (minha !== pedido || !ctx.vivo()) return;
+      erro(e);
+      root.querySelector('[data-lista]').innerHTML = vazio({ icone: 'alerta', titulo: 'Não carregou', texto: 'Suas visitas estão guardadas. Confira a internet e tente de novo.', acao: '<button type="button" class="btn btn-primary" data-recarregar>Tentar de novo</button>' });
+      return;
+    }
+    if (minha === pedido && ctx.vivo()) desenhar();
   };
   await carregar();
   if (!ctx.vivo()) return;
@@ -72,6 +82,7 @@ export async function render(root, ctx) {
   ligarWhatsApp(root, ctx, { tipoPadrao: 'visita' });
   root.addEventListener('click', async (e) => {
     const t = e.target;
+    if (t.closest('[data-recarregar]')) { recarregar(); return; }
     const m = t.closest('[data-modo]');
     if (m) {
       modo = m.dataset.modo;

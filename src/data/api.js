@@ -22,7 +22,7 @@ export function sairDemo() {
 
 let implPromise = null;
 function impl() {
-  if (!implPromise) implPromise = emDemo() ? import('./mock.js') : import('./supabase.js');
+  if (!implPromise) implPromise = (emDemo() ? import('./mock.js') : import('./supabase.js')).catch((e) => { implPromise = null; console.error(e); throw new Error('Sem conexão. Confira a internet e tente de novo.'); });
   return implPromise;
 }
 const chama = (nome) => async (...args) => (await impl())[nome](...args);
@@ -67,6 +67,8 @@ export async function salvarCorretor(dados) {
 // o robô cadastra quem ainda não disse o nome: as telas sempre recebem um texto (o telefone)
 const comNome = (c) => c && ({ ...c, nome: String(c.nome ?? '').trim() || fmtTelefone(c.telefone) || 'Sem nome' });
 export async function listarClientes() { return (await (await impl()).listarClientes()).map(comNome); }
+/** Só os clientes criados depois de `ts` (vigia de lead novo: não baixa a carteira toda a cada minuto). */
+export async function clientesDesde(ts) { return (await (await impl()).clientesDesde(ts)).map(comNome); }
 export async function obterCliente(id) { return comNome(await (await impl()).obterCliente(id)); }
 
 export async function salvarCliente(dados) {
@@ -125,11 +127,11 @@ export async function mudarEtapa(id, etapa, nomeEtapa) {
  * Registra um contato feito pelo WhatsApp. tipo 'followup' anda a cadência (7 toques; depois Frio).
  * Devolve o estado anterior, para desfazer.
  */
-export async function registrarContato(id, { tipo = 'followup', detalhe } = {}) {
+export async function registrarContato(id, { tipo = 'followup', detalhe, em } = {}) {
   const m = await impl();
   const c = await m.obterCliente(id);
   const antes = { tentativas: c.tentativas ?? 0, ultimo_contato: c.ultimo_contato ?? null, proximo_followup: c.proximo_followup ?? null, etapa: c.etapa };
-  const agora = new Date();
+  const agora = em ? new Date(em) : new Date();
   const campos = { ultimo_contato: agora.toISOString() };
   if (tipo === 'followup') {
     const t = (c.tentativas || 0) + 1;

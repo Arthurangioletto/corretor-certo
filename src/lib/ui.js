@@ -4,7 +4,7 @@ import { esc, iniciais, corAvatar, ETAPA_NOME, fmtTelefone, toqueTexto } from '.
 
 // ---------- Toast ----------
 let wrap;
-export function toast(msg, tipo = '', { desfazer, duracao = 3500 } = {}) {
+export function toast(msg, tipo = '', { desfazer, duracao = 3500, topo = false } = {}) {
   if (!wrap) {
     wrap = document.createElement('div');
     wrap.className = 'toast-wrap';
@@ -12,6 +12,7 @@ export function toast(msg, tipo = '', { desfazer, duracao = 3500 } = {}) {
   }
   // <dialog> aberto cobre a página: o aviso entra dentro dele para ser visto e tocado
   ([...document.querySelectorAll('dialog[open]')].pop() || document.body).append(wrap);
+  wrap.classList.toggle('is-topo', topo); // no envio em sequência, não cobre os botões
   const t = document.createElement('div');
   t.className = `toast${tipo ? ` toast-${tipo}` : ''}`;
   t.setAttribute('role', tipo === 'erro' ? 'alert' : 'status');
@@ -59,7 +60,12 @@ export function abrirSheet(corpo, { titulo = '', onSubmit, enviar = 'Salvar', ca
   const fechar = () => { if (d.open) d.close(); };
   d.addEventListener('close', () => { if (wrap && d.contains(wrap)) document.body.append(wrap); d.remove(); aoFechar?.(); });
   let salvando = false; // enquanto grava, a janela não fecha (senão grava duas vezes ou some o que foi digitado)
-  d.addEventListener('cancel', (e) => { if (salvando) e.preventDefault(); });
+  d.addEventListener('cancel', (e) => {
+    if (salvando) { e.preventDefault(); return; }
+    if (!mexeu || !onSubmit) return;
+    e.preventDefault(); // botão Voltar com o formulário preenchido: pergunta antes
+    confirmar('O que você digitou não foi salvo.', { titulo: 'Sair sem salvar?', ok: 'Sair sem salvar' }).then((sim) => { if (sim) fechar(); });
+  });
   let mexeu = false; // toque fora não apaga o que já foi digitado
   d.addEventListener('input', () => { mexeu = true; });
   d.addEventListener('click', (e) => {

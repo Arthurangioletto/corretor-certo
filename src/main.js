@@ -17,6 +17,7 @@ import * as telaLote from './screens/lote.js';
 import * as telaCaptura from './screens/captura.js';
 import * as telaPainel from './screens/painel.js';
 import * as telaSimulador from './screens/simulador.js';
+import { enviarPendentes } from './lib/pendentes.js';
 import { leadsNovos, ehLeadAutomatico, maiorCriadoEm } from './lib/leads.js';
 import * as telaLancamentos from './screens/lancamentos.js';
 import * as telaMais from './screens/mais.js';
@@ -162,7 +163,7 @@ function appbar({ titulo = '', sub = '', voltar = null, acoes = [] } = {}) {
   if (voltar) shell.voltar.dataset.alvo = voltar;
   const padrao = [{ id: 'tema', icone: temaEfetivo() === 'dark' ? 'sun' : 'moon', label: temaEfetivo() === 'dark' ? 'Usar tema claro' : 'Usar tema escuro', tema: true, onClick: () => aplicarTema(temaEfetivo() === 'dark' ? 'light' : 'dark') }];
   const todas = [...acoes, ...padrao];
-  shell.acoes.innerHTML = (api.emDemo() ? '<a class="chip chip-info chip-demo" href="#/login" aria-label="Demonstração com dados fictícios. Sair">Demonstração</a>' : '') + todas.map((a, i) => `<button type="button" class="btn-icon${a.dot ? ' tem-dot' : ''}" data-i="${i}" ${a.tema ? 'data-acao-tema' : ''} ${a.sino ? 'data-sino' : ''} aria-label="${esc(a.label)}">${icon(a.icone)}</button>`).join('');
+  shell.acoes.innerHTML = (api.emDemo() ? '<a class="chip chip-info chip-demo" href="#/login" aria-label="Demonstração com dados fictícios. Sair">Demo</a>' : '') + todas.map((a, i) => `<button type="button" class="btn-icon${a.dot ? ' tem-dot' : ''}" data-i="${i}" ${a.tema ? 'data-acao-tema' : ''} ${a.sino ? 'data-sino' : ''} aria-label="${esc(a.label)}">${icon(a.icone)}</button>`).join('');
   shell.acoes.querySelectorAll('button').forEach((b) => b.addEventListener('click', (e) => todas[Number(b.dataset.i)].onClick?.(e)));
 }
 
@@ -186,12 +187,15 @@ async function rotear() {
       if (minha !== geracao) return;
       shell = null;
       app.innerHTML = `<div class="empty"><span class="empty-art">${icon('alerta', { size: 34 })}</span><p class="empty-title">Sem conexão</p><p class="empty-text">Seus dados estão guardados. Confira a internet e tente de novo.</p><button type="button" class="btn btn-primary">${icon('refresh', { size: 18 })}Tentar de novo</button></div>`;
-      app.querySelector('button').addEventListener('click', () => rotear());
+      // recarrega: depois de falhar, a biblioteca de login espera até 1 minuto para tentar de novo
+      app.querySelector('button').addEventListener('click', () => location.reload());
+      window.addEventListener('online', () => location.reload(), { once: true });
       console.error(e);
       return;
     }
     if (!s) {
       if (nome === 'ajuda') { shell = null; await telaAjuda.render(app, { publico: true }); return; }
+      if (nome === 'captura' && query.texto) { try { sessionStorage.setItem('cc-compartilhado', query.texto); } catch { /* */ } } // compartilhou sem estar logado
       location.replace('#/login'); return;
     }
   }
@@ -289,6 +293,30 @@ function iniciarLogado() {
 
 // Links do WhatsApp só abrem pelo toque normal: clique do meio e "abrir em nova guia" pulariam limite, pausa e registro.
 for (const ev of ['auxclick', 'contextmenu']) document.addEventListener(ev, (e) => { if (e.target.closest?.('a[href*="wa.me"]')) e.preventDefault(); }, true);
+
+/** As telas redesenham o HTML a cada ação; sem isto, quem usa teclado ou leitor de tela perde o lugar. */
+document.addEventListener('click', (e) => {
+  const b = e.target.closest?.('button, a[href], input');
+  if (!b || !shell?.main.contains(b)) return;
+  const seletor = (n, comValor) => n.tagName.toLowerCase() + [...n.attributes].filter((a) => a.name.startsWith('data-')).map((a) => `[${a.name}${comValor && a.value ? `="${CSS.escape(a.value)}"` : ''}]`).join('');
+  const dono = b.closest('[data-cliente]')?.dataset.cliente;
+  const exato = seletor(b, true), parecido = seletor(b, false);
+  const voltar = () => {
+    if (document.activeElement !== document.body || document.querySelector('dialog[open]')) return;
+    const m = shell?.main;
+    const alvo = m && ((dono && m.querySelector(`[data-cliente="${CSS.escape(dono)}"] ${parecido}`)) || (parecido.includes('[') && (m.querySelector(exato) || m.querySelector(parecido))) || m.querySelector('.cliente-link') || m);
+    alvo?.focus({ preventScroll: true });
+  };
+  setTimeout(voltar, 400); setTimeout(voltar, 1300);
+}, true);
+// setas do teclado nos filtros em forma de aba
+document.addEventListener('keydown', (e) => {
+  const t = e.target.closest?.('[role=tab]');
+  if (!t || !['ArrowRight', 'ArrowLeft'].includes(e.key)) return;
+  const l = [...t.parentElement.querySelectorAll('[role=tab]')];
+  e.preventDefault();
+  l[(l.indexOf(t) + (e.key === 'ArrowRight' ? 1 : -1) + l.length) % l.length].focus();
+});
 window.addEventListener('hashchange', rotear);
 window.addEventListener('scroll', () => { shell?.appbar.classList.toggle('is-scrolled', window.scrollY > 4); }, { passive: true });
 setInterval(() => { if (shell) atualizarIndicadores(); }, 5 * 60e3);
@@ -302,9 +330,9 @@ async function vigiarLeads() {
   if (document.hidden && !notificacoes) return;
   vigiaEmVoo = true;
   try {
-    const clientes = await api.listarClientes();
-    const marca = maiorCriadoEm(clientes); // relógio do servidor, não o do aparelho
     const antes = localStorage.getItem(CHAVE_LEAD_VISTO);
+    const clientes = await api.clientesDesde(antes);
+    const marca = maiorCriadoEm(clientes); // relógio do servidor, não o do aparelho
     if (marca && (!antes || marca > antes)) localStorage.setItem(CHAVE_LEAD_VISTO, marca);
     if (!antes) return; // primeira vez: só marca a base, sem avisar por tudo que já existe
     const novos = leadsNovos(clientes, antes).filter(ehLeadAutomatico);
@@ -319,12 +347,19 @@ async function vigiarLeads() {
         const corpo = { body: novos.length === 1 ? 'Novo lead esperando resposta.' : `${novos.length} leads novos esperando resposta.`, tag: 'cc-lead' };
         try { const reg = await navigator.serviceWorker?.ready; if (reg) await reg.showNotification('Corretor Certo', corpo); else new Notification('Corretor Certo', corpo); } catch { /* aviso é só um extra */ }
       }
-    } else if (lerHash().nome === 'hoje' && !document.querySelector('dialog[open]')) {
+    } else if (lerHash().nome === 'hoje' && window.scrollY < 200 && !document.querySelector('dialog[open]')) {
       rotear(); // não recarrega com um formulário aberto
     }
   } catch { /* offline: tenta no próximo minuto */ } finally { vigiaEmVoo = false; }
 }
 setInterval(vigiarLeads, 60e3);
+const registrarPendentes = async () => {
+  if (!shell || api.emDemo() || navigator.onLine === false) return;
+  const n = await enviarPendentes(api).catch(() => 0);
+  if (n) toast(n === 1 ? 'Internet de volta: 1 contato registrado.' : `Internet de volta: ${n} contatos registrados.`, 'sucesso');
+};
+window.addEventListener('online', () => setTimeout(registrarPendentes, 1500));
+setInterval(registrarPendentes, 60e3); setTimeout(registrarPendentes, 8000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (document.title.startsWith('●')) document.title = 'Corretor Certo'; vigiarLeads(); if (diaTela !== diaChave() && shell && !document.querySelector('dialog[open]') && ['hoje', 'agenda'].includes(lerHash().nome)) rotear(); } });
 
 (async function iniciar() {

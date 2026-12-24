@@ -32,6 +32,7 @@ export async function render(root, ctx) {
     ]);
   } catch (e) {
     if (!ctx.vivo()) return;
+    if (!/não encontrado/i.test(e?.message || '')) throw e; // falha de rede não é cliente excluído
     root.innerHTML = `<div class="empty"><span class="empty-art">${icon('user', { size: 34 })}</span><p class="empty-title">Cliente não encontrado</p><p class="empty-text">Ele pode ter sido excluído.</p><a class="btn btn-primary" href="#/clientes">Ver clientes</a></div>`;
     return;
   }
@@ -186,27 +187,28 @@ export async function render(root, ctx) {
   // Documentos: grava na hora (otimista), em fila (cliques rápidos não se atropelam), e devolve o foco ao item.
   let docSalvo = c.documentos;
   let filaDoc = Promise.resolve();
+  let rodada = 0; // uma falha cancela o que já estava na fila: tela e banco voltam a dizer a mesma coisa
   const gravarDoc = (mudanca, foco) => {
     c.documentos = { ...docDe(c), ...mudanca };
     const snap = c.documentos;
+    const minha = rodada;
     desenhar();
     if (foco) root.querySelector(foco)?.focus({ preventScroll: true });
     filaDoc = filaDoc
-      .then(() => ctx.api.salvarCliente({ id: c.id, documentos: snap }))
-      .then(() => { docSalvo = snap; })
-      .catch((err) => { c.documentos = docSalvo; erro(err); if (ctx.vivo()) recarregar(); });
+      .then(async () => { if (minha !== rodada) return; await ctx.api.salvarCliente({ id: c.id, documentos: snap }); docSalvo = snap; })
+      .catch((err) => { rodada++; c.documentos = docSalvo; erro(err); if (ctx.vivo()) recarregar(); });
   };
   // Negócio (financiamento, valor, comissão, previsão): mesma gravação otimista e em fila.
   let negSalvo = c.negocio;
   const gravarNeg = (mudanca, foco) => {
     c.negocio = { ...negocioDe(c), ...mudanca };
     const snap = c.negocio;
+    const minha = rodada;
     desenhar();
     if (foco) root.querySelector(foco)?.focus({ preventScroll: true });
     filaDoc = filaDoc
-      .then(() => ctx.api.salvarCliente({ id: c.id, negocio: snap }))
-      .then(() => { negSalvo = snap; })
-      .catch((err) => { c.negocio = negSalvo; erro(err); if (ctx.vivo()) recarregar(); });
+      .then(async () => { if (minha !== rodada) return; await ctx.api.salvarCliente({ id: c.id, negocio: snap }); negSalvo = snap; })
+      .catch((err) => { rodada++; c.negocio = negSalvo; erro(err); if (ctx.vivo()) recarregar(); });
   };
   const editarNegocio = () => {
     const n = negocioDe(c);
@@ -219,7 +221,7 @@ export async function render(root, ctx) {
       </div>
       <div class="field"><label class="field-label" for="ng-prev">Assinatura prevista para</label><input id="ng-prev" name="previsao" type="month" class="input" value="${esc(n.previsao)}"></div>`, {
       titulo: `Negócio · ${c.nome.split(' ')[0]}`, enviar: 'Salvar',
-      onSubmit: (d) => {
+      onSubmit: async (d) => {
         const valor = String(d.valor || '').trim() ? lerReais(d.valor, { baixoEmMil: true }) : null;
         if (String(d.valor || '').trim() && !valor) { toast('Não entendi o valor. Exemplo: 450 mil', 'alerta'); return false; }
         const pct = String(d.comissao_pct || '').trim() ? parseFloat(String(d.comissao_pct).replace(',', '.')) : null;
@@ -227,7 +229,12 @@ export async function render(root, ctx) {
         const split = String(d.split_pct || '').trim() ? parseFloat(String(d.split_pct).replace(',', '.')) : 0;
         if (!(split >= 0 && split < 100)) { toast('Parceiro entre 0 e 99%', 'alerta'); return false; }
         if (d.previsao && !/^\d{4}-(0[1-9]|1[0-2])$/.test(d.previsao)) { toast('Use mês e ano, por exemplo 2026-12', 'alerta'); return false; }
-        gravarNeg({ valor, comissao_pct: pct, split_pct: split || 0, previsao: d.previsao || '' });
+        // espera gravar: se a rede falhar, a janela continua aberta com o que foi digitado
+        const novo = { ...negocioDe(c), valor, comissao_pct: pct, split_pct: split || 0, previsao: d.previsao || '' };
+        await ctx.api.salvarCliente({ id: c.id, negocio: novo });
+        c.negocio = novo; negSalvo = novo;
+        toast('Valores salvos', 'sucesso');
+        if (ctx.vivo()) desenhar();
       },
     });
   };

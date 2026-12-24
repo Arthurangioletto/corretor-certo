@@ -7,6 +7,7 @@ import { filtrarFila, podeContatar, MODELO_LOTE, VARIAVEIS_LOTE, mensagemLote, r
 import { parseTexto, linhasParaClientes } from '../lib/planilha.js';
 import { avatar, skeletons, toast, erro, confirmar } from '../lib/ui.js';
 import { enviadasHoje, limiteDia, somarEnviada, devolverEnviada, iniciarPausa, restaPausa, pediuHaPouco, marcarPedido } from '../lib/limite.js';
+import { registrarOuGuardar, quantosPendentes } from '../lib/pendentes.js';
 
 const CHAVE_TEXTO = 'cc-lote-texto';
 const lerTexto = () => { try { return localStorage.getItem(CHAVE_TEXTO) || MODELO_LOTE; } catch { return MODELO_LOTE; } };
@@ -196,7 +197,7 @@ export async function render(root, ctx) {
     if (!c) {
       el.innerHTML = `<div class="card stack lote-fim">
         <h2 class="card-title">Pronto!</h2>
-        <p class="text-sm">${enviados.size} mensagem${enviados.size === 1 ? '' : 's'} enviada${enviados.size === 1 ? '' : 's'}${pulados.size ? ` e ${pulados.size} pulada${pulados.size === 1 ? '' : 's'}` : ''}. Cada envio ficou registrado na ficha do cliente.</p>
+        <p class="text-sm">${enviados.size} ${enviados.size === 1 ? 'mensagem enviada' : 'mensagens enviadas'}${pulados.size ? ` e ${pulados.size} pulada${pulados.size === 1 ? '' : 's'}` : ''}. ${quantosPendentes() ? `${quantosPendentes()} ainda sem registro por falta de internet: o app registra sozinho quando a rede voltar.` : 'Cada envio ficou registrado na ficha do cliente.'}</p>
         <div class="btn-group"><a class="btn btn-primary" href="#/hoje">Voltar ao Hoje</a><button type="button" class="btn" data-novo>Novo lote</button></div>
       </div>`;
       return;
@@ -338,9 +339,11 @@ export async function render(root, ctx) {
       if (!c.autorizou) marcarPedido(c.id);
       gravarFila(fila.filter((id) => !enviados.has(id) && !pulados.has(id)));
       try {
-        const antes = await ctx.api.registrarContato(c.id, c.autorizou ? { tipo: 'lote', detalhe: 'Mensagem em lote no WhatsApp' } : { tipo: 'autorizacao' });
+        const { antes, pendente } = await registrarOuGuardar(ctx.api, c.id, c.autorizou ? { tipo: 'lote', detalhe: 'Mensagem em lote no WhatsApp' } : { tipo: 'autorizacao' });
         c.ultimo_contato = new Date().toISOString();
-        toast('Registrado · próximo', 'sucesso', {
+        if (pendente) toast('Sem conexão: o contato será registrado quando a internet voltar.', 'alerta', { duracao: 9000 });
+        else toast('Registrado · próximo', 'sucesso', {
+          topo: true,
           desfazer: async () => {
             await ctx.api.desfazerContato(c.id, antes);
             c.ultimo_contato = antes.ultimo_contato; enviados.delete(c.id); devolverEnviada(); if (!c.autorizou) marcarPedido(c.id, 0);

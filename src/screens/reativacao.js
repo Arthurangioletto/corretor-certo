@@ -5,6 +5,7 @@ import { LIMITE_REATIVACAO_PADRAO, LIMITE_REATIVACAO_MAX } from '../config.js';
 import { mensagemPara, filtrarFila, podeContatar, linkPara, prometeCredito, AVISO_CREDITO } from '../lib/mensagens.js';
 import { combinar } from '../lib/match.js';
 import { enviadasHoje, somarEnviada, limiteDia, devolverEnviada, iniciarPausa, restaPausa, pediuHaPouco, marcarPedido } from '../lib/limite.js';
+import { registrarOuGuardar } from '../lib/pendentes.js';
 import { parseTexto, lerArquivo, linhasParaClientes, ROTULOS } from '../lib/planilha.js';
 import { avatar, skeletons, vazio, toast, erro, abrirSheet, confirmar } from '../lib/ui.js';
 import { precoLanc } from '../lib/formularios.js';
@@ -270,10 +271,12 @@ export async function render(root, ctx) {
       somarEnviada(); iniciarPausa(ctx.api.emDemo());
       if (!c.autorizou) marcarPedido(c.id);
       try {
-        const antes = await ctx.api.registrarContato(c.id, { tipo });
+        const { antes, pendente } = await registrarOuGuardar(ctx.api, c.id, { tipo });
         c.ultimo_contato = new Date().toISOString();
         editadas.delete(c.id);
-        toast('Registrado · próximo', 'sucesso', {
+        if (pendente) toast('Sem conexão: o contato será registrado quando a internet voltar.', 'alerta', { duracao: 9000 });
+        else toast('Registrado · próximo', 'sucesso', {
+          topo: true,
           desfazer: async () => { await ctx.api.desfazerContato(c.id, antes); c.ultimo_contato = antes.ultimo_contato; devolverEnviada(); if (!c.autorizou) marcarPedido(c.id, 0); if (ctx.vivo() && aba === 'fila') desenharFila(); },
         });
       } catch (err) { erro(err); }
@@ -302,7 +305,17 @@ export async function render(root, ctx) {
         toast(`${novos.length} cliente${novos.length > 1 ? 's' : ''} importado${novos.length > 1 ? 's' : ''}`, 'sucesso');
         previa = null;
         aba = 'fila'; seg = 'sem_autorizacao'; idx = 0; desenhar();
-      } catch (err) { erro(err); b.disabled = false; }
+      } catch (err) {
+        erro(err);
+        // parte pode ter entrado: tira da prévia quem já está no app antes de tentar de novo
+        try {
+          clientes = await ctx.api.listarClientes();
+          const ja = new Set(clientes.map((c) => c.telefone));
+          previa.clientes = previa.clientes.filter((c) => !ja.has(c.telefone));
+          b.textContent = `Importar os ${previa.clientes.length} que faltam`;
+        } catch { /* sem rede: tenta de novo depois */ }
+        b.disabled = !previa.clientes.length;
+      }
     }
   });
 }

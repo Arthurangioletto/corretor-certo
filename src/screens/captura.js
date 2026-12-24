@@ -9,8 +9,7 @@ import { toast, erro } from '../lib/ui.js';
 export async function render(root, ctx) {
   ctx.appbar({ titulo: 'Colar conversa', sub: 'O app lê e preenche o cliente' });
   let lancs = [];
-  try { lancs = await ctx.api.listarLancamentos(); } catch { /* opcional */ }
-  if (!ctx.vivo()) return;
+  ctx.api.listarLancamentos().then((l) => { lancs = l; }).catch(() => { /* opcional: a tela não espera */ });
 
   let inicial = String(ctx.query.texto || '').slice(0, 20000);
   if (inicial) history.replaceState(null, '', `${location.pathname}${location.search}#/captura`); // não deixa a conversa no histórico
@@ -62,7 +61,7 @@ export async function render(root, ctx) {
     achou.dataset.campos = JSON.stringify(campos);
     achou.querySelector('[data-abrir]')?.focus({ preventScroll: true });
     if (/\bn[ãa]o (?:quero|queria|me) (?:mais )?(?:receb|mand|contat|perturb)|me tir[ae] da lista|par[ae] de (?:me )?(?:mandar|enviar)/i.test(t)) achou.insertAdjacentHTML('afterbegin', `<div class="notice notice-alerta">${icon('ban')}<div class="notice-body"><p class="notice-title">Parece um pedido para parar</p><p class="notice-text">Se o cliente pediu para não receber mensagens, não cadastre para oferta. Se ele já está no app, marque "Não contatar" na ficha.</p></div></div>`);
-    achou.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    achou.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
   };
 
   txt.addEventListener('input', () => { achou.innerHTML = ''; delete achou.dataset.campos; }); // texto mudou: ler de novo

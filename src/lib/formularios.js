@@ -4,6 +4,7 @@ import { esc, phone, fmtTelefone, ETAPAS, ETAPA_NOME, paraInputDataHora, deInput
 import { abrirSheet, toast, erro, confirmar } from './ui.js';
 import { enviadasHoje, limiteDia, somarEnviada, devolverEnviada, pediuHaPouco, marcarPedido } from './limite.js';
 import { linkPara } from './mensagens.js';
+import { registrarOuGuardar } from './pendentes.js';
 
 const ORIGENS = ['Indicação', 'Instagram', 'Facebook', 'Portal', 'Stand', 'Feirão', 'Robô WhatsApp', 'Planilha'];
 
@@ -23,9 +24,13 @@ function erroCampo(form, nome, msg) {
 }
 
 /** Novo cliente ou edição. aoSalvar(cliente). */
+let abrindo = false; // toques repetidos com a rede lenta não abrem várias janelas
 export async function abrirCliente(ctx, { cliente = null, aoSalvar } = {}) {
+  if (abrindo) return;
+  abrindo = true;
   let lancs = [];
-  try { lancs = await ctx.api.listarLancamentos(); } catch { /* opcional */ }
+  try { lancs = await ctx.api.listarLancamentos(); } catch { /* opcional */ } finally { abrindo = false; }
+  if (ctx.vivo && !ctx.vivo()) return;
   const c = cliente || {};
   const novo = !c.id;
   const corpo = `
@@ -77,8 +82,11 @@ export async function abrirCliente(ctx, { cliente = null, aoSalvar } = {}) {
 
 /** Agendar (ou editar) visita. */
 export async function abrirVisita(ctx, { clienteId = null, visita = null, aoSalvar } = {}) {
+  if (abrindo) return;
+  abrindo = true;
   let clientes = [], lancs = [];
-  try { [clientes, lancs] = await Promise.all([ctx.api.listarClientes(), ctx.api.listarLancamentos()]); } catch (e) { erro(e); return; }
+  try { [clientes, lancs] = await Promise.all([ctx.api.listarClientes(), ctx.api.listarLancamentos()]); } catch (e) { erro(e); return; } finally { abrindo = false; }
+  if (ctx.vivo && !ctx.vivo()) return;
   clientes = clientes.filter((c) => c.etapa !== 'nao_contatar').sort((a, b) => a.nome.localeCompare(b.nome));
   const v = visita || {};
   const cid = v.cliente_id || clienteId;
@@ -123,8 +131,8 @@ export async function abrirVisita(ctx, { clienteId = null, visita = null, aoSalv
 
 /** Sheet com todas as etapas. aoMudar(etapa). */
 export function abrirEtapas(ctx, cliente, aoMudar) {
-  const corpo = `<div class="etapas-lista" role="list">${ETAPAS.map((e) => `
-    <button type="button" class="etapa-opcao" role="listitem" data-etapa="${e.id}" ${cliente.etapa === e.id ? 'aria-current="true"' : ''}>
+  const corpo = `<div class="etapas-lista">${ETAPAS.map((e) => `
+    <button type="button" class="etapa-opcao" data-etapa="${e.id}" ${cliente.etapa === e.id ? 'aria-current="true"' : ''}>
       <span class="etapa-bola"></span><span class="grow">${esc(e.nome)}</span>${cliente.etapa === e.id ? icon('check', { size: 18 }) : ''}
     </button>`).join('')}</div>
     <p class="field-hint">"Não contatar" tira o cliente de todas as filas e do WhatsApp.</p>`;
@@ -193,7 +201,8 @@ export function ligarWhatsApp(root, ctx, { aoRegistrar, tipoPadrao = 'followup' 
     }
     if (pedido) marcarPedido(id);
     try {
-      const antes = await ctx.api.registrarContato(id, { tipo });
+      const { antes, pendente } = await registrarOuGuardar(ctx.api, id, { tipo });
+      if (pendente) { const dizer = () => toast('Sem conexão: o contato será registrado quando a internet voltar.', 'alerta', { duracao: 9000 }); if (document.hidden) document.addEventListener('visibilitychange', dizer, { once: true }); else dizer(); return; }
       aoRegistrar?.(id, tipo);
       const avisar = () => toast('Contato registrado. Não enviou?', 'sucesso', {
         duracao: 10000,

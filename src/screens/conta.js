@@ -13,8 +13,7 @@ const AVISOS = [
 
 export async function render(root, ctx) {
   ctx.appbar({ titulo: 'Conta', voltar: matchMedia('(min-width: 900px)').matches ? null : '#/mais' });
-  let c = ctx.corretor;
-  try { c = await ctx.api.meuCorretor(); } catch (e) { erro(e); }
+  let c = await ctx.api.meuCorretor(); // se falhar, a tela diz "Não carregou": formulário vazio apagaria CRECI e WhatsApp
   if (!ctx.vivo()) return;
   c = c || {};
   const pref = { qualificado: true, visita_amanha: true, sem_resposta: true, resumo_diario: true, ...(c.avisos_pref || {}) };

@@ -28,7 +28,7 @@ export async function render(root, ctx) {
 
   const saida = root.querySelector('[data-saida]');
   const campo = (id) => root.querySelector(id);
-  const erro = (sel, txt) => { const el = campo(sel); el.textContent = txt || ''; el.hidden = !txt; const i = el.closest('.field').querySelector('input'); if (txt) i.setAttribute('aria-invalid', 'true'); else i.removeAttribute('aria-invalid'); };
+  const erro = (sel, txt) => { const el = campo(sel); el.textContent = txt || ''; el.hidden = !txt; const i = el.closest('.field').querySelector('input'); if (txt) { i.setAttribute('aria-invalid', 'true'); el.id = `${i.id}-erro`; i.setAttribute('aria-describedby', el.id); } else i.removeAttribute('aria-invalid'); };
 
   root.querySelector('[data-form]').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -50,6 +50,6 @@ export async function render(root, ctx) {
           <p class="text-sm muted">Juros de referência: ${esc(JUROS_REF[r.faixa.id])}, conforme FGTS e região, sujeito à análise de crédito da Caixa.</p>
           <ul class="text-sm muted">${avisos}</ul>
         </section>`;
-    saida.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    saida.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   });
 }

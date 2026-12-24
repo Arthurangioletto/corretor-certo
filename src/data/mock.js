@@ -162,6 +162,7 @@ export async function listarEventos(clienteId) {
 }
 export async function inserirEvento(d) { eventos.push(ev(d.cliente_id, d.tipo, d.detalhe, agora().toISOString())); }
 
+export async function clientesDesde(ts) { return clone(clientes.filter((c) => !ts || c.criado_em > ts)); }
 export async function listarLancamentos({ todos = false } = {}) { await espera(); return clone(lancamentos.filter((l) => todos || l.ativo !== false)); }
 export async function inserirLancamento(d) {
   await espera();

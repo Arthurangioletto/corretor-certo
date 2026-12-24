@@ -4,6 +4,8 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY, FUNCOES_URL } from '../config.js';
 
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+  // rede que não responde: desiste em 25 s e avisa, em vez de carregar para sempre
+  global: { fetch: (url, op = {}) => fetch(url, { ...op, signal: op.signal || (AbortSignal.timeout ? AbortSignal.timeout(25000) : undefined) }) },
 });
 
 // Nunca selecionar webhook_segredo (o banco nem deixa).
@@ -15,7 +17,7 @@ class ErroApp extends Error {
 }
 function amigavel(error) {
   const m = String(error?.message || error || '');
-  if (/fetch|network|Failed to fetch|NetworkError/i.test(m)) return 'Sem conexão. Confira a internet e tente de novo.';
+  if (/abort|timeout|timed out|fetch|network|Failed to fetch|NetworkError/i.test(m)) return 'Sem conexão. Confira a internet e tente de novo.';
   if (/JWT|expired|not authenticated|401/i.test(m)) return 'Sua sessão expirou. Entre de novo.';
   if (/permission|42501|row-level/i.test(m)) return 'Sem permissão para essa ação.';
   if (/duplicate|23505/i.test(m)) return 'Esse registro já existe.';
@@ -127,8 +129,23 @@ export async function salvarCorretor(dados) {
 }
 
 // ---------- Clientes ----------
+/** O Supabase devolve no máximo 1.000 linhas por consulta: busca em páginas até o fim. */
+async function todas(consulta, pagina = 1000) {
+  const tudo = [];
+  for (let i = 0; ; i += pagina) {
+    const parte = ok(await consulta().range(i, i + pagina - 1));
+    tudo.push(...parte);
+    if (parte.length < pagina) break;
+  }
+  return [...new Map(tudo.map((x) => [x.id, x])).values()]; // linha que mudou de página no meio não aparece duas vezes
+}
 export async function listarClientes() {
-  return ok(await sb.from('clientes').select('*').order('atualizado_em', { ascending: false, nullsFirst: false }).limit(2000));
+  return todas(() => sb.from('clientes').select('*').order('atualizado_em', { ascending: false, nullsFirst: false }).order('id'));
+}
+export async function clientesDesde(ts) {
+  let q = sb.from('clientes').select('*').order('criado_em', { ascending: false }).limit(ts ? 200 : 1);
+  if (ts) q = q.gt('criado_em', ts);
+  return ok(await q);
 }
 export async function obterCliente(id) {
   const c = ok(await sb.from('clientes').select('*').eq('id', id).maybeSingle());
@@ -164,10 +181,12 @@ export async function excluirCliente(id) {
 
 // ---------- Visitas ----------
 export async function listarVisitas({ de, ate } = {}) {
-  let q = sb.from('visitas').select('*').order('quando', { ascending: true }).limit(1000);
-  if (de) q = q.gte('quando', new Date(de).toISOString());
-  if (ate) q = q.lte('quando', new Date(ate).toISOString());
-  return ok(await q);
+  return todas(() => {
+    let q = sb.from('visitas').select('*').order('quando', { ascending: true }).order('id');
+    if (de) q = q.gte('quando', new Date(de).toISOString());
+    if (ate) q = q.lte('quando', new Date(ate).toISOString());
+    return q;
+  });
 }
 export async function inserirVisita(d) {
   return ok(await sb.from('visitas').insert({ ...d, corretor_id: await cid() }).select('*').single());

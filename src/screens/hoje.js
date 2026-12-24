@@ -261,7 +261,7 @@ export async function render(root, ctx) {
     const c = clientes.find((x) => x.id === id);
     if (!c) return;
     const opcoes = [['Amanhã de manhã', 1], ['Em 3 dias', 3], ['Em 1 semana', 7]];
-    const corpo = `<div class="etapas-lista" role="list">${opcoes.map(([t, d]) => `<button type="button" class="etapa-opcao" data-dias="${d}"><span class="etapa-bola"></span><span class="grow">${t}</span></button>`).join('')}</div>
+    const corpo = `<div class="etapas-lista">${opcoes.map(([t, d]) => `<button type="button" class="etapa-opcao" data-dias="${d}">${icon('clock', { size: 18 })}<span class="grow">${t}</span></button>`).join('')}</div>
       <div class="field"><label class="field-label" for="adiar-data">Ou escolha o dia</label>
         <div class="row"><input id="adiar-data" type="date" class="input grow" max="2099-12-31" min="${diaChave(new Date(Date.now() + 864e5))}"><button type="button" class="btn btn-primary" data-data-ok>Adiar</button></div></div>`;
     const { dialog, fechar } = abrirSheet(corpo, { titulo: `Adiar · ${c.nome}` });
@@ -302,6 +302,8 @@ export async function render(root, ctx) {
     if (ad) { adiar(ad.closest('[data-cliente]')?.dataset.cliente); return; }
     const b = e.target.closest('[data-status]');
     if (!b) return;
+    if (b.disabled) return;
+    b.disabled = true;
     const card = b.closest('[data-visita]');
     const id = card.dataset.visita;
     const v = visitas.find((x) => x.id === id) || atrasadas.find((x) => x.id === id);
@@ -326,7 +328,7 @@ export async function render(root, ctx) {
           if (ctx.vivo()) ctx.rerender();
         },
       });
-    } catch (err) { erro(err); }
+    } catch (err) { b.disabled = false; erro(err); }
   });
 }
 
