@@ -1,4 +1,5 @@
 // Implementação real (Supabase). Só a anon/publishable key no front: quem protege é o RLS.
+import { criarCarteira } from '../lib/carteira.js';
 import { createClient } from '@supabase/supabase-js';
 import { diaChave } from '../lib/util.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY, FUNCOES_URL } from '../config.js';
@@ -82,6 +83,7 @@ export async function definirSenha(senha) {
 }
 export async function sair() {
   corretorCache = null;
+  carteira.limpar();
   const { error } = await sb.auth.signOut().catch((e) => ({ error: e }));
   // sem internet o Supabase não apaga o acesso do aparelho: apaga aqui, para "Sair" sempre sair
   if (error) for (const k of Object.keys(localStorage)) if (/^sb-.*auth-token/.test(k)) localStorage.removeItem(k);
@@ -144,9 +146,14 @@ async function todas(consulta) {
   }
   return [...new Map(tudo.map((x) => [x.id, x])).values()]; // linha que mudou de página no meio não aparece duas vezes
 }
-export async function listarClientes() {
-  return todas(() => sb.from('clientes').select('*', { count: 'exact' }).order('atualizado_em', { ascending: false, nullsFirst: false }).order('id'));
-}
+const carteira = criarCarteira({
+  tudo: () => todas(() => sb.from('clientes').select('*', { count: 'exact' }).order('atualizado_em', { ascending: false, nullsFirst: false }).order('id')),
+  desde: (iso) => todas(() => sb.from('clientes').select('*', { count: 'exact' }).gte('atualizado_em', iso).order('atualizado_em', { ascending: false }).order('id')),
+  total: async () => { const r = await sb.from('clientes').select('id', { count: 'exact', head: true }); ok(r); return r.count; },
+});
+let donoCarteira = null;
+sb.auth.onAuthStateChange((_ev, s) => { const u = s?.user?.id || null; if (u !== donoCarteira) { donoCarteira = u; carteira.limpar(); } });
+export function listarClientes() { return carteira.listar(); }
 export async function clientesDesde(ts) {
   let q = sb.from('clientes').select('*').order('criado_em', { ascending: false }).limit(ts ? 200 : 1);
   if (ts) q = q.gt('criado_em', ts);
@@ -154,25 +161,33 @@ export async function clientesDesde(ts) {
 }
 export async function obterCliente(id) {
   const c = ok(await sb.from('clientes').select('*').eq('id', id).maybeSingle());
-  if (!c) throw new ErroApp('Cliente não encontrado.');
+  if (!c) { carteira.tirar(id); throw new ErroApp('Cliente não encontrado.'); }
   return c;
 }
 export async function inserirCliente(d) {
-  return ok(await sb.from('clientes').insert({ ...d, corretor_id: await cid() }).select('*').single());
+  const c = ok(await sb.from('clientes').insert({ ...d, corretor_id: await cid() }).select('*').single());
+  carteira.guardar(c);
+  return c;
 }
 export async function inserirClientes(lista) {
   const c = await cid();
   const out = [];
   for (let i = 0; i < lista.length; i += 200) {
-    out.push(...ok(await sb.from('clientes').insert(lista.slice(i, i + 200).map((d) => ({ ...d, corretor_id: c }))).select('*')));
+    const parte = ok(await sb.from('clientes').insert(lista.slice(i, i + 200).map((d) => ({ ...d, corretor_id: c }))).select('*'));
+    carteira.guardar(...parte);
+    out.push(...parte);
   }
   return out;
 }
 export async function atualizarCliente(id, d) {
-  return ok(await sb.from('clientes').update({ ...d, atualizado_em: new Date().toISOString() }).eq('id', id).select('*').single());
+  const c = ok(await sb.from('clientes').update({ ...d, atualizado_em: new Date().toISOString() }).eq('id', id).select('*').single());
+  carteira.guardar(c);
+  return c;
 }
 export async function excluirCliente(id) {
+  carteira.limpar();
   const { error } = await sb.rpc('excluir_cliente', { p_id: id });
+  carteira.limpar();
   if (!error) return true;
   // Função ainda não criada no banco: apaga na mão (visitas, eventos, cliente).
   if (/PGRST202|could not find the function|does not exist/i.test(`${error.code} ${error.message}`)) {
