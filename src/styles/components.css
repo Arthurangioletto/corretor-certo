@@ -995,3 +995,11 @@ a[data-convites]:not([hidden]) { display: inline-flex; }
 
 .plano { border-color: var(--c-primary); }
 .plano-passos { display: flex; gap: 6px; } .plano-passos > span { flex: 1; height: 8px; border-radius: 4px; background: var(--c-surface-3); } .plano-passos > .is-feito { background: var(--c-primary); }
+
+.opcao-caixa { border: 1px solid var(--c-border-strong); border-radius: var(--r-md); padding: 0 var(--sp-3); min-height: 48px; } .opcao-caixa:has(:checked) { border-color: var(--c-primary); background: var(--c-primary-soft); }
+.anotar-atendeu { border: 0; padding: 0; margin: 0; } a.etapa-opcao { text-decoration: none; }
+.ficha-visita { flex-wrap: wrap; } .ficha-visita > [data-remarcar] { margin-left: auto; }
+
+.clientes-atalhos > .btn { padding-inline: 8px; font-size: var(--fs-sm); } .lanc-val, .list-sub { white-space: normal; }
+@media (max-width: 359px) { .clientes-atalhos { grid-template-columns: 1fr; } }
+@media (max-width: 899px) { .ficha-acoes > :last-child:nth-child(odd), .ficha-acoes:has(> [data-wa-tipo=autorizacao]) > :last-child:nth-child(even) { grid-column: 1 / -1; } }

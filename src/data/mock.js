@@ -160,7 +160,7 @@ export async function listarEventos(clienteId) {
   await espera(60);
   return clone(eventos.filter((e) => e.cliente_id === clienteId).sort((a, b) => b.criado_em.localeCompare(a.criado_em)));
 }
-export async function inserirEvento(d) { eventos.push(ev(d.cliente_id, d.tipo, d.detalhe, agora().toISOString())); }
+export async function inserirEvento(d) { eventos.push(ev(d.cliente_id, d.tipo, d.detalhe, d.criado_em || agora().toISOString())); }
 
 export async function clientesDesde(ts) { return clone(clientes.filter((c) => !ts || c.criado_em > ts)); }
 export async function listarLancamentos({ todos = false } = {}) { await espera(); return clone(lancamentos.filter((l) => todos || l.ativo !== false)); }

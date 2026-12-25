@@ -125,11 +125,14 @@ function achaRegiao(t) {
   return null;
 }
 
+/** "Ana Paula 11 98888-1111" (anotação simples, sem colunas). */
+export const LINHA_NOME_TEL = /^\s*(\p{L}[\p{L}' .]*?)[\s:,-]+(\(?\+?\d[\d\s().-]{8,})\s*$/u;
+
 /**
  * Lê o texto e devolve { campos, achados[], origemTexto }.
  * opcoes: { corretor, lancamentos } (nome do corretor para não confundir quem é o cliente).
  */
-export function lerLead(texto, { corretor = null, lancamentos = [] } = {}) {
+export function lerLead(texto, { corretor = null, lancamentos = [], cliente = '' } = {}) {
   const bruto = String(texto || '').trim();
   const msgs = lerMensagens(bruto);
   const campos = { origem: 'WhatsApp' };
@@ -138,6 +141,7 @@ export function lerLead(texto, { corretor = null, lancamentos = [] } = {}) {
   // quem é o cliente numa conversa exportada
   let corpo = bruto;
   let remetente = '';
+  let nomes = []; // quem fala na conversa, para perguntar "Quem é o cliente?"
   let desconhecido = false; // conversa em que não deu para saber quem é o cliente
   if (msgs.length) {
     const meuNome = norm(corretor?.nome);
@@ -156,15 +160,22 @@ export function lerLead(texto, { corretor = null, lancamentos = [] } = {}) {
     const comNumero = outros.find((q) => achaTelefone(q));
     if (autores.some(ehCorretor) || autores.length === 1) remetente = outros.length > 1 ? '' : outros[0] || ''; // grupo: não chuta quem é o cliente
     else remetente = autores.length === 2 ? comNumero || '' : '';
+    if (cliente && autores.includes(cliente)) remetente = cliente;
     desconhecido = !remetente;
+    if (desconhecido) nomes = autores.slice(0, 6);
     corpo = msgs.filter((m) => !remetente || m.quem === remetente).map((m) => m.texto).join('\n');
     if (desconhecido) corpo = ''; // sem saber quem é o cliente, não grava dados de outra pessoa
   }
+
+  // "Maria 11 97777-6666": uma linha só com nome e número
+  const simples = !msgs.length && corpo.match(LINHA_NOME_TEL);
 
   // 1) campos rotulados ("Nome: João", "Telefone: ...")
   const rot = (re) => { const m = corpo.match(re); return m ? m[1].trim() : ''; };
   let nome = nomeLimpo(rot(/(?:^|\n)[ \t]*(?:nome(?:[ \t]+(?:completo|do[ \t]+cliente))?|cliente|lead)[ \t]*:[ \t]*([^\n]*)/i));
   let tel = achaTelefone(rot(/(?:^|\n)[ \t]*(?:telefone|celular|whats(?:app)?|tel|contato|fone)(?:[ \t]+do[ \t]+cliente)?[ \t]*:[ \t]*([^\n]*)/i));
+
+  if (simples && !nome) nome = nomeLimpo(simples[1]);
 
   // 2) conversa: nome do remetente (se for número, é o telefone)
   if (remetente) {
@@ -202,8 +213,9 @@ export function lerLead(texto, { corretor = null, lancamentos = [] } = {}) {
   const quando = new Date().toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
   campos.observacoes = [...notas, `Capturado do WhatsApp em ${quando} — confirmar autorização`].join(' · ');
 
-  return { campos, achados, mensagens: msgs.length, desconhecido };
+  return { campos, achados, mensagens: msgs.length, desconhecido, nomes };
 }
 
 /** O cliente pediu para não receber mais mensagens? */
-export const pediuParar = (t) => /\bn[ãa]o (?:quero|queria|me) (?:mais )?(?:receb|mand|contat|perturb)|me tir[ae] (?:da|dessa) lista|\bpar[ae] de (?:me )?(?:mandar|enviar|chamar)/i.test(String(t ?? ''));
+export const pediuParar = (t) => String(t ?? '').split('\n').some((l) => /^\W*(?:parar|pare|para|sair|stop|remover|cancelar|descadastrar)\W*$/i.test(l)
+  || /\bn[ãa]o (?:quero|queria|gostaria de|me) (?:mais )?(?:receber? (?:mais|mensag|nada|isso|oferta|propaganda)|receber\W*$|mand|cham|contat|perturb)|\bn[ãa]o quero mais\W*$|quero parar de receber|\b(?:me )?(?:tir[ae]|remov[ae])\b[^.!?]{0,20}\b(?:lista|n[úu]mero|contato)|\bpar[ae] de (?:me )?(?:mandar|enviar|chamar)/i.test(l));

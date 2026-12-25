@@ -17,7 +17,7 @@ export async function render(root, ctx) {
       ${item('#/captura', 'user-plus', 'Colar conversa', 'O app lê o WhatsApp e cria o cliente')}
       ${item('#/conversas', 'whatsapp', 'Trazer do WhatsApp', 'Suas conversas viram clientes')}
       ${item('#/lote', 'send', 'Mensagem em lote', 'Uma mensagem para vários clientes')}
-      ${item('#/reativacao', 'reativacao', 'Reativação', 'Chame clientes frios, um por um')}
+      ${item('#/reativacao', 'reativacao', 'Clientes antigos', 'Chame quem esfriou, um por um')}
     </div></section>
     <section class="section"><h2 class="section-title">Negócios</h2><div class="list">
       ${item('#/painel', 'chart', 'Meu mês', 'Comissão, meta e financiamentos')}

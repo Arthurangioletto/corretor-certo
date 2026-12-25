@@ -6,8 +6,9 @@ import { esc, norm, phone, fmtTelefone, waLink, diaChave } from '../lib/util.js'
 import { filtrarFila, podeContatar, MODELO_LOTE, VARIAVEIS_LOTE, mensagemLote, resumoLote, interesseDe, prometeCredito, AVISO_CREDITO } from '../lib/mensagens.js';
 import { parseTexto, linhasParaClientes } from '../lib/planilha.js';
 import { avatar, skeletons, toast, erro, confirmar } from '../lib/ui.js';
-import { enviadasHoje, limiteDia, somarEnviada, devolverEnviada, iniciarPausa, restaPausa, pediuHaPouco, marcarPedido, sincronizarLimite } from '../lib/limite.js';
-import { registrarOuGuardar, quantosPendentes } from '../lib/pendentes.js';
+import { enviadasHoje, limiteDia, somarEnviada, devolverEnviada, iniciarPausa, restaPausa, pediuHaPouco, marcarPedido, sincronizarLimite, juntarPedidos } from '../lib/limite.js';
+import { pedidosValidos } from '../lib/plano.js';
+import { registrarOuGuardar, quantosPendentes, conferirCliente } from '../lib/pendentes.js';
 
 const CHAVE_TEXTO = 'cc-lote-texto';
 const lerTexto = () => { try { return localStorage.getItem(CHAVE_TEXTO) || MODELO_LOTE; } catch { return MODELO_LOTE; } };
@@ -43,6 +44,7 @@ export async function render(root, ctx) {
   root.innerHTML = `<div class="stack" data-tela>${skeletons(3)}</div>`;
   let clientes = await ctx.api.listarClientes();
   await sincronizarLimite(ctx.api).catch(() => {}); // conta também o que saiu de outro aparelho
+  juntarPedidos(pedidosValidos(clientes, await ctx.api.pedidosAutorizacao().catch(() => [])));
   if (!ctx.vivo()) return;
   const el = root.querySelector('[data-tela]');
 
@@ -76,7 +78,7 @@ export async function render(root, ctx) {
     el.innerHTML = `
       <div class="notice notice-info">${icon('send')}<div class="notice-body">
         <p class="notice-title">Escreva uma vez, mande para vários</p>
-        <p class="notice-text">O app deixa cada WhatsApp pronto e você toca em Enviar, um por vez. O envio sai do seu número. Quem ainda não autorizou recebe só o pedido de permissão.</p>
+        <p class="notice-text">Você toca em Enviar, um por vez. Quem não autorizou recebe só o pedido de permissão.</p>
       </div></div>
       ${horarioRuim() ? `<div class="notice notice-alerta">${icon('alerta')}<div class="notice-body"><p class="notice-title">Fora do horário comercial</p><p class="notice-text">Mensagem fora de hora aumenta bloqueios e denúncias. O melhor é enviar em dia útil, entre 9h e 18h.</p></div></div>` : ''}
 
@@ -105,7 +107,7 @@ export async function render(root, ctx) {
           <label class="field-label" for="lt-msg">Texto</label>
           <textarea id="lt-msg" class="textarea" rows="6" data-msg>${esc(texto)}</textarea>
           <p class="field-hint">Toque para inserir no texto:</p>
-          <div class="lote-vars">${VARIAVEIS_LOTE.map(([v, n]) => `<button type="button" class="lote-var" data-var="${esc(v)}" title="${esc(n)}">${esc(v)}</button>`).join('')}</div>
+          <div class="lote-vars">${VARIAVEIS_LOTE.map(([v, n]) => `<button type="button" class="lote-var" data-var="${esc(v)}" >${esc(n)}</button>`).join('')}</div>
         </div>
         <div data-resumo></div>
         <div data-previa></div>
@@ -114,7 +116,7 @@ export async function render(root, ctx) {
       <details class="card lote-dicas">
         <summary>${icon('shield-check', { size: 18 })}Como proteger seu número</summary>
         <ul class="lote-dicas-lista">
-          <li>No começo, mande poucas por dia (10 a 20). O limite é seu, em Reativação → Mudar limite.</li>
+          <li>No começo, mande poucas por dia (10 a 20). O limite é seu, em "Clientes antigos", "Mudar limite".</li>
           <li>O app deixa uma pausa entre os envios. Não tente acelerar.</li>
           <li>Mude o texto de um dia para o outro. Mensagem idêntica para muita gente é sinal de spam.</li>
           <li>O app inclui o aviso "é só me avisar" para quem não quiser mais receber.</li>
@@ -141,7 +143,7 @@ export async function render(root, ctx) {
     const vis = l.slice(0, MAX_LINHAS);
     el.querySelector('[data-lista]').innerHTML = vis.length
       ? vis.map((c) => `<label class="lote-linha">
-          <input type="checkbox" data-sel="${esc(c.id)}" ${sel.has(c.id) ? 'checked' : ''} aria-label="Selecionar ${esc(c.nome)}">
+          <input type="checkbox" data-sel="${esc(c.id)}" ${sel.has(c.id) ? 'checked' : ''} aria-label="Selecionar ${esc(c.nome)}, ${c.autorizou ? 'autorizou' : 'recebe só o pedido de permissão'}">
           ${avatar(c.nome)}
           <span class="lote-info"><span class="lote-nome">${esc(c.nome)}</span><span class="lote-sub">${esc([fmtTelefone(c.telefone), interesseDe(c).replace(/^ no /, '')].filter(Boolean).join(' · '))}</span></span>
           ${c.autorizou ? '<span class="chip chip-sucesso">Autorizou</span>' : '<span class="chip chip-alerta">Pedir permissão</span>'}
@@ -226,6 +228,7 @@ export async function render(root, ctx) {
         <div class="lote-bolha">${esc(final || '')}</div>
         ${cheio ? `<div class="notice notice-alerta">${icon('alerta')}<div class="notice-body"><p class="notice-title">Limite do dia atingido</p><p class="notice-text">Continue amanhã para proteger seu número. Os que faltam continuam marcados quando você voltar.</p></div></div>`
           : esperando ? `<button type="button" class="btn btn-lg btn-block" disabled data-espera>${icon('clock', { size: 18 })}Próximo libera em <span data-seg></span> s</button><p class="text-xs muted">Uma pausa entre os envios protege seu número.</p>`
+          : !conferidos.has(c.id) ? '<button type="button" class="btn btn-lg btn-block" disabled>Conferindo o cliente…</button>'
           : href ? `<a class="btn btn-wa btn-lg btn-block" href="${esc(href)}" target="_blank" rel="noopener" data-enviar>${icon('whatsapp')}Enviar no WhatsApp</a>` : ''}
         <div class="btn-group">
           <button type="button" class="btn" data-pular>${icon('chevron-right', { size: 18 })}Pular</button>
@@ -234,13 +237,12 @@ export async function render(root, ctx) {
     if (esperando) contagem();
     // o cliente pode ter pedido para parar em outro aparelho ou no robô: confere antes de liberar
     if (!conferidos.has(c.id)) {
-      conferidos.add(c.id);
-      ctx.api.obterCliente(c.id).then((novo) => {
-        const mudou = novo.etapa !== c.etapa || novo.autorizou !== c.autorizou;
-        Object.assign(c, novo);
+      conferirCliente(ctx.api, c).then(() => {
+        if (conferidos.has(c.id)) return;
+        conferidos.add(c.id);
         if (!podeContatar(c)) pulados.add(c.id);
-        if (mudou && ctx.vivo() && fase === 'enviar') desenharEnvio();
-      }).catch(() => {});
+        if (ctx.vivo() && fase === 'enviar') desenharEnvio();
+      });
     }
   }
 

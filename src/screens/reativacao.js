@@ -4,8 +4,9 @@ import { esc, norm, diaChave, diasEntre, fmtRelativo, fmtTelefone, ETAPA_NOME } 
 import { LIMITE_REATIVACAO_PADRAO, LIMITE_REATIVACAO_MAX } from '../config.js';
 import { mensagemPara, filtrarFila, podeContatar, linkPara, prometeCredito, AVISO_CREDITO } from '../lib/mensagens.js';
 import { combinar } from '../lib/match.js';
-import { enviadasHoje, somarEnviada, limiteDia, devolverEnviada, iniciarPausa, restaPausa, pediuHaPouco, marcarPedido, sincronizarLimite } from '../lib/limite.js';
-import { registrarOuGuardar } from '../lib/pendentes.js';
+import { enviadasHoje, somarEnviada, limiteDia, devolverEnviada, iniciarPausa, restaPausa, pediuHaPouco, marcarPedido, sincronizarLimite, juntarPedidos } from '../lib/limite.js';
+import { registrarOuGuardar, conferirCliente } from '../lib/pendentes.js';
+import { pedidosValidos } from '../lib/plano.js';
 import { parseTexto, lerArquivo, linhasParaClientes, ROTULOS } from '../lib/planilha.js';
 import { avatar, skeletons, vazio, toast, erro, abrirSheet, confirmar } from '../lib/ui.js';
 import { precoLanc } from '../lib/formularios.js';
@@ -44,11 +45,12 @@ export async function render(root, ctx) {
   let filaImovel = null; // [{cliente,motivos}] quando a fila vem do "imóvel novo"
   const pulados = new Set();
   const editadas = new Map();
+  const conferidos = new Set(); // relidos do servidor antes de liberar o envio
   let idx = 0;
   let relogio = null;
 
   const sub = () => `Hoje: ${enviadasHoje()} de ${limiteDia()} mensagens`;
-  ctx.appbar({ titulo: 'Reativação', sub: sub() });
+  ctx.appbar({ titulo: 'Clientes antigos', sub: sub() });
   root.innerHTML = `
     <div class="segmented" role="group" aria-label="Seção">
       <button type="button" data-aba="fila" aria-pressed="${aba === 'fila'}">${icon('send', { size: 16 })}Fila</button>
@@ -59,6 +61,7 @@ export async function render(root, ctx) {
 
   let clientes = [], lancs = [];
   [clientes, lancs] = await Promise.all([ctx.api.listarClientes(), ctx.api.listarLancamentos(), sincronizarLimite(ctx.api).catch(() => {})]);
+  juntarPedidos(pedidosValidos(clientes, await ctx.api.pedidosAutorizacao().catch(() => [])));
   if (!ctx.vivo()) return;
   const el = root.querySelector('[data-conteudo]');
 
@@ -75,7 +78,7 @@ export async function render(root, ctx) {
   const lancImovel = () => lancs.find((l) => l.id === lancSel);
 
   function desenharFila() {
-    ctx.appbar({ titulo: 'Reativação', sub: sub() });
+    ctx.appbar({ titulo: 'Clientes antigos', sub: sub() });
     const fila = filaAtual();
     if (idx >= fila.length) idx = 0;
     const c = fila[idx];
@@ -98,7 +101,7 @@ export async function render(root, ctx) {
       </div>
 
       ${seg === 'imovel' && filaImovel ? `
-        <div class="notice notice-info">${icon('lancamentos')}<div class="notice-body"><p class="notice-title">Fila do ${esc(lancImovel()?.nome || 'imóvel novo')}</p><p class="notice-text">${filaImovel.length} cliente${filaImovel.length === 1 ? ' combina' : 's combinam'}.</p><div class="notice-actions"><button type="button" class="btn btn-sm" data-sair-imovel>Voltar aos segmentos</button></div></div></div>`
+        <div class="notice notice-info">${icon('lancamentos')}<div class="notice-body"><p class="notice-title">Fila do ${esc(lancImovel()?.nome || 'imóvel novo')}</p><p class="notice-text">${filaImovel.length} cliente${filaImovel.length === 1 ? ' combina' : 's combinam'}.</p><div class="notice-actions"><button type="button" class="btn btn-sm" data-sair-imovel>Voltar aos grupos</button></div></div></div>`
       : `<div class="tabs" role="tablist" aria-label="Segmento">${SEGMENTOS.map(([k, n]) => `<button type="button" class="tabs-item" role="tab" aria-selected="${seg === k}" data-seg="${k}">${esc(n)}${contagem[k] != null ? ` <span class="badge">${contagem[k]}</span>` : ''}</button>`).join('')}</div>
         ${seg === 'regiao' ? `<div class="field"><label class="field-label" for="re-reg">Região</label><select id="re-reg" class="select" data-regiao>${['<option value="">Escolha a região</option>', ...regioes.map((r) => `<option ${norm(r) === norm(regiao) ? 'selected' : ''}>${esc(r)}</option>`)].join('')}</select></div>` : ''}`}
 
@@ -120,6 +123,7 @@ export async function render(root, ctx) {
         </div>
         ${cheio ? `<div class="notice notice-alerta">${icon('alerta')}<div class="notice-body"><p class="notice-title">Limite do dia atingido</p><p class="notice-text">Continue amanhã para proteger seu número.</p></div></div>`
           : restaPausa() ? `<button type="button" class="btn btn-lg btn-block" disabled data-espera>${icon('clock', { size: 18 })}Próximo libera em <span data-seg>${Math.ceil(restaPausa() / 1000)}</span> s</button><p class="text-xs muted">Uma pausa entre os envios protege seu número.</p>`
+          : !conferidos.has(c.id) ? '<button type="button" class="btn btn-lg btn-block" disabled>Conferindo o cliente…</button>'
           : href ? `<a class="btn btn-wa btn-lg btn-block" href="${esc(href)}" target="_blank" rel="noopener" data-enviar>${icon('whatsapp')}Enviar no WhatsApp</a>` : ''}
         <div class="btn-group">
           <button type="button" class="btn" data-pular>${icon('chevron-right', { size: 18 })}Pular</button>
@@ -127,10 +131,15 @@ export async function render(root, ctx) {
         </div>
       </article>` : vazio({
         icone: 'check-circle',
-        titulo: seg === 'regiao' && !regiao ? 'Escolha uma região' : 'Fila vazia',
-        texto: seg === 'regiao' && !regiao ? 'Mostramos quem procura imóvel nessa região.' : 'Ninguém para chamar neste segmento agora. Tente outro ou importe uma planilha.',
+        titulo: seg === 'regiao' && !regiao ? 'Escolha uma região' : 'Ninguém para chamar',
+        texto: seg === 'regiao' && !regiao ? 'Mostramos quem procura imóvel nessa região.' : 'Escolha outro grupo acima ou importe uma planilha.',
         acao: seg === 'regiao' && !regiao ? '' : `<button type="button" class="btn" data-aba="importar">${icon('upload', { size: 18 })}Importar planilha</button>`,
       })}`;
+    if (c && !conferidos.has(c.id)) conferirCliente(ctx.api, c).then(() => {
+      if (conferidos.has(c.id)) return;
+      conferidos.add(c.id);
+      if (ctx.vivo() && aba === 'fila' && el.contains(document.querySelector(`[data-cliente="${CSS.escape(c.id)}"]`))) { const foco = document.activeElement?.matches?.('[data-msg]'); if (foco) editadas.set(c.id, document.activeElement.value); desenharFila(); }
+    });
     clearInterval(relogio);
     if (el.querySelector('[data-espera]')) relogio = setInterval(() => {
       const alvo = el.querySelector('[data-seg]');
@@ -142,7 +151,7 @@ export async function render(root, ctx) {
 
   // ---------- IMÓVEL NOVO ----------
   function desenharImovel() {
-    ctx.appbar({ titulo: 'Reativação', sub: sub() });
+    ctx.appbar({ titulo: 'Clientes antigos', sub: sub() });
     if (!lancs.length) {
       el.innerHTML = vazio({ icone: 'lancamentos', titulo: 'Nenhum lançamento', texto: 'Cadastre um lançamento para ver quem combina com ele.', acao: `<a class="btn btn-primary" href="#/lancamentos">${icon('plus', { size: 18 })}Cadastrar lançamento</a>` });
       return;
@@ -173,7 +182,7 @@ export async function render(root, ctx) {
   // ---------- IMPORTAR ----------
   let previa = null;
   function desenharImportar() {
-    ctx.appbar({ titulo: 'Reativação', sub: 'Importar planilha de clientes' });
+    ctx.appbar({ titulo: 'Clientes antigos', sub: 'Importar planilha de clientes' });
     el.innerHTML = `
       <div class="card stack">
         <p class="text-sm">Aceita Excel (.xlsx) ou CSV. Colunas úteis: <strong>nome, telefone/WhatsApp, região/bairro, valor, origem, observação</strong>. Telefones repetidos são ignorados.</p>

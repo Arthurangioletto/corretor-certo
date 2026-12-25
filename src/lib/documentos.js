@@ -38,7 +38,7 @@ const FGTS = [{ id: 'fgts', nome: 'Extrato do FGTS (se for usar)' }];
 
 /** Itens do checklist para o perfil escolhido. */
 export function itensDocumentos({ perfil = 'clt', casado = false, fgts = false } = {}) {
-  return [...BASE, ...(POR_PERFIL[perfil] || POR_PERFIL.clt), ...(casado ? CONJUGE : []), ...(fgts ? FGTS : [])];
+  return [...BASE.filter((i) => !(casado && i.id === 'estado_civil')), ...(POR_PERFIL[perfil] || POR_PERFIL.clt), ...(casado ? CONJUGE : []), ...(fgts ? FGTS : [])];
 }
 
 /** Resumo: quantos chegaram, quais faltam. */
@@ -56,7 +56,7 @@ export function mensagemDocumentos(cliente, doc, { corretor } = {}) {
   const eu = primeiroNome(corretor?.nome) || 'seu corretor';
   if (!faltam.length) return `Oi, ${nome}! Aqui é ${eu}. Recebi todos os documentos da lista. Vou seguir com a análise e te aviso por aqui. A aprovação depende da análise de crédito da Caixa.`;
   const lista = faltam.map((i) => `• ${i.nome}`).join('\n');
-  return `Oi, ${nome}! Aqui é ${eu}. Para seguir com a análise, ainda preciso destes documentos:\n\n${lista}\n\nPode mandar uma foto bem nítida de cada um por aqui. A aprovação depende da análise de crédito da Caixa.`;
+  return `Oi, ${nome}! Aqui é ${eu}. Para a análise do financiamento, ${faltam.length === 1 ? 'falta este documento' : 'faltam estes documentos'}:\n\n${lista}\n\nPode mandar aos poucos, em foto nítida ou PDF. Uso só para o seu financiamento. A aprovação depende da análise de crédito da Caixa.`;
 }
 
 /** Só dá para cobrar documentos pelo WhatsApp de quem autorizou, não pediu para parar e ainda tem pendência. */

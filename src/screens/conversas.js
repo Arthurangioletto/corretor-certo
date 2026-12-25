@@ -77,12 +77,13 @@ export async function render(root, ctx) {
   const botao = () => { const b = root.querySelector('[data-trazer]'); if (b) { b.disabled = !sel.size; b.textContent = sel.size ? `Trazer ${sel.size} ${sel.size === 1 ? 'cliente' : 'clientes'}` : 'Escolha quem trazer'; } };
 
   const mostrar = (r, parcial) => {
+    const avisoParar = r.pararam?.length ? `<div class="notice notice-alerta">${icon('ban')}<div class="notice-body"><p class="notice-title">${r.pararam.length === 1 ? '1 cliente parece ter pedido' : `${r.pararam.length} clientes parecem ter pedido`} para parar</p><p class="notice-text">Abra a ficha e marque "Não contatar mais": ${r.pararam.slice(0, 10).map((c) => `<a href="#/clientes/${esc(c.id)}">${esc(c.nome)}</a>`).join(', ')}.</p></div></div>` : '';
     if (!itens.length) {
-      saida().innerHTML = vazio({ icone: 'check-circle', titulo: 'Nada novo', texto: r.jaNoApp ? `${r.jaNoApp} ${r.jaNoApp === 1 ? 'conversa já está' : 'conversas já estão'} no app.` : 'Não encontrei conversas com mensagens de clientes.' });
+      saida().innerHTML = avisoParar + vazio({ icone: 'check-circle', titulo: 'Nada novo', texto: r.jaNoApp ? `${r.jaNoApp} ${r.jaNoApp === 1 ? 'conversa já está' : 'conversas já estão'} no app.` : 'Não encontrei conversas com mensagens de clientes.' });
       return;
     }
     const sim = itens.map((x, i) => [x, i]).filter(([x]) => x.provavel), nao = itens.map((x, i) => [x, i]).filter(([x]) => !x.provavel);
-    saida().innerHTML = `
+    saida().innerHTML = `${avisoParar}
       ${parcial ? `<div class="notice notice-alerta">${icon('alerta')}<div class="notice-body"><p class="notice-text">A internet caiu no meio. Estas são as conversas lidas até aqui; depois você pode buscar de novo.</p></div></div>` : ''}
       <section class="card stack-sm">
         <h2 class="card-title">${sim.length} ${sim.length === 1 ? 'parece cliente' : 'parecem clientes'}</h2>

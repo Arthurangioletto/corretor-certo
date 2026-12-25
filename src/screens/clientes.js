@@ -25,7 +25,7 @@ export function cardCliente(c, corretor) {
 }
 
 function exportarCSV(lista) {
-  const cab = ['Nome', 'WhatsApp', 'Etapa', 'Autorizou', 'Autorizado em', 'Como autorizou', 'Região', 'Faixa de valor', 'Quartos', 'FGTS', 'Origem', 'Toques', 'Último contato', 'Observações'];
+  const cab = ['Nome', 'WhatsApp', 'Etapa', 'Autorizou', 'Autorizado em', 'Como autorizou', 'Região', 'Faixa de valor', 'Quartos', 'FGTS', 'Origem', 'Contatos', 'Último contato', 'Observações'];
   const linhas = lista.map((c) => [c.nome, fmtTelefone(c.telefone), ETAPA_NOME[c.etapa], c.autorizou ? 'sim' : 'não', c.consentimento_em ? fmtData(c.consentimento_em) : '', c.consentimento_origem, c.regiao, c.faixa_valor, c.quartos, c.fgts ? 'sim' : '', c.origem, c.tentativas, c.ultimo_contato ? fmtData(c.ultimo_contato, { day: '2-digit', month: '2-digit', year: 'numeric' }) : '', c.observacoes].map(csvCelula).join(';'));
   const blob = new Blob(['﻿' + [cab.join(';'), ...linhas].join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a');
@@ -51,12 +51,11 @@ export async function render(root, ctx) {
   root.innerHTML = `
     <div class="search">${icon('search', { size: 18 })}<input class="input" type="search" placeholder="Buscar nome, telefone ou região" aria-label="Buscar cliente" data-busca value="${esc(busca)}"></div>
     <div class="grid-2 clientes-atalhos">
-      <a class="btn btn-soft" href="#/captura">${icon('user-plus', { size: 18 })}Colar conversa</a>
-      <a class="btn btn-soft" href="#/lote">${icon('send', { size: 18 })}Em lote</a>
+      <button type="button" class="btn btn-primary" data-novo>${icon('user-plus', { size: 18 })}Novo cliente</button>
+      <a class="btn btn-soft" href="#/captura">${icon('copy', { size: 18 })}Colar conversa</a>
     </div>
     <div class="tabs" role="tablist" aria-label="Filtrar por etapa" data-filtros></div>
-    <div data-lista>${skeletons(6)}</div>
-    <button type="button" class="fab" data-novo>${icon('user-plus', { size: 22 })}<span>Novo cliente</span></button>`;
+    <div data-lista>${skeletons(6)}</div>`;
   if (ctx.query.busca) root.querySelector('[data-busca]').focus();
 
   let clientes = await ctx.api.listarClientes();

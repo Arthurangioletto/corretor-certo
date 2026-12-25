@@ -1,9 +1,9 @@
 // Meu mês: comissão fechada e prevista, meta e o que falta preencher. Os números são estimativas do próprio corretor.
 import { icon } from '../lib/icons.js';
-import { esc, fmtMoeda } from '../lib/util.js';
-import { FIN_NOME, comissaoDe, negocioDe, resumoMes, ymDe, lerReais } from '../lib/negocio.js';
+import { esc, fmtMoeda, diaChave } from '../lib/util.js';
+import { FIN_NOME, comissaoDe, negocioDe, resumoMes, aReceber, ymDe, lerReais } from '../lib/negocio.js';
 import { tempoPrimeiraResposta, fmtMinutos } from '../lib/leads.js';
-import { avatar, skeletons, abrirSheet, toast } from '../lib/ui.js';
+import { avatar, skeletons, abrirSheet, toast, erro } from '../lib/ui.js';
 
 const CHAVE_META = 'cc-meta-comissao';
 const lerMeta = () => { try { return Number(localStorage.getItem(CHAVE_META)) || 0; } catch { return 0; } };
@@ -37,6 +37,7 @@ export async function render(root, ctx) {
     const pctPrev = meta ? Math.min(100 - pctFechado, Math.round((r.previsto / meta) * 100)) : 0;
     const semValor = clientes.filter((c) => (['visita', 'proposta'].includes(c.etapa) && !negocioDe(c).valor) || (c.etapa === 'vendido' && comissaoDe(c, lancs.find((l) => l.id === c.lancamento_id)) == null));
     const realizadas = visitas.filter((v) => v.status === 'realizada').length;
+    const rec = aReceber(clientes, lancs);
     const tpr = tempoPrimeiraResposta(clientes);
 
     root.innerHTML = `
@@ -64,6 +65,16 @@ export async function render(root, ctx) {
       </div>
       <p class="text-xs muted">Previsto = comissão de cada negócio × chance pela etapa do financiamento. É uma estimativa sua, não uma garantia.</p>
 
+      ${rec.itens.length ? `<section class="section" aria-labelledby="h-receber">
+        <div class="section-head"><h3 class="section-title" id="h-receber">Comissão a receber</h3><strong class="num">${esc(fmtMoeda(rec.total))}</strong></div>
+        <div class="card-grid">${rec.itens.map(({ c, n, comissao, atrasada }) => `
+          <div class="card stack-sm" data-receber="${esc(c.id)}">
+            <div class="row-between"><a class="cliente-nome cliente-link" href="#/clientes/${esc(c.id)}">${esc(c.nome)}</a><span class="num painel-valor">${esc(fmtMoeda(comissao))}</span></div>
+            <p class="text-sm ${atrasada ? 'txt-acento' : 'muted'}">${n.receber_em ? `${atrasada ? 'Era para receber em' : 'Receber em'} ${esc(n.receber_em.split('-').reverse().join('/'))}` : 'Sem dia combinado'}</p>
+            <div class="grid-2"><button type="button" class="btn btn-soft" data-recebi>${icon('check', { size: 18 })}Recebi</button><button type="button" class="btn" data-dia-receber>${n.receber_em ? 'Mudar o dia' : 'Marcar o dia'}</button></div>
+          </div>`).join('')}</div>
+      </section>` : ''}
+
       <section class="section" aria-labelledby="h-negocios">
         <div class="section-head"><h3 class="section-title" id="h-negocios">Negócios do mês</h3></div>
         ${r.itens.length ? `<div class="card-grid">${r.itens.map(({ c, n, comissao, vendido, vencida }) => `
@@ -87,7 +98,7 @@ export async function render(root, ctx) {
           <div class="stat-card"><span class="stat-label">Visitas feitas no mês</span><span class="stat-num num">${realizadas}</span></div>
           <div class="stat-card"><span class="stat-label">Tempo até o 1º contato (aprox.)</span><span class="stat-num num">${tpr ? esc(fmtMinutos(tpr.mediana)) : '—'}</span></div>
         </div>
-        <p class="text-xs muted">${tpr ? `Mediana de ${tpr.amostra} leads dos últimos 30 dias (só quem teve um único toque). ` : 'Aparece quando houver pelo menos 3 leads respondidos. '}Meta boa: menos de 5 minutos.</p>
+        <p class="text-xs muted">${tpr ? `Mediana de ${tpr.amostra} leads dos últimos 30 dias (só quem teve um único contato). ` : 'Aparece quando houver pelo menos 3 leads respondidos. '}Meta boa: menos de 5 minutos.</p>
       </section>`;
   };
 
@@ -98,6 +109,27 @@ export async function render(root, ctx) {
   root.addEventListener('click', async (e) => {
     const mes = e.target.closest('[data-mes]');
     if (mes) { ym = somaMes(ym, Number(mes.dataset.mes)); await carregarVisitas(); if (ctx.vivo()) desenhar(); return; }
+    const rc = e.target.closest('[data-receber]');
+    const c = rc && clientes.find((x) => x.id === rc.dataset.receber);
+    if (c && e.target.closest('button')) {
+      const gravar = async (mudanca) => {
+        const antes = c.negocio;
+        const { recebido_em, ...resto } = negocioDe(c);
+        const novo = { ...resto, ...mudanca };
+        await ctx.api.salvarCliente({ id: c.id, negocio: novo });
+        c.negocio = novo; if (ctx.vivo()) desenhar();
+        return async () => { await ctx.api.salvarCliente({ id: c.id, negocio: antes }); c.negocio = antes; if (ctx.vivo()) desenhar(); };
+      };
+      if (e.target.closest('[data-recebi]')) {
+        try { const desfazer = await gravar({ recebido_em: diaChave() }); ctx.api.registrarEvento(c.id, 'nota', 'Comissão recebida').catch(() => {}); toast('Comissão recebida', 'sucesso', { desfazer }); } catch (err) { erro(err); }
+        return;
+      }
+      abrirSheet(`<div class="field"><label class="field-label" for="rc-dia">Dia de receber</label><input id="rc-dia" name="dia" type="date" class="input" max="2099-12-31" value="${esc(negocioDe(c).receber_em || '')}"><p class="field-hint">O app avisa na tela Hoje se passar do dia.</p></div>`, {
+        titulo: `Comissão · ${c.nome.split(' ')[0]}`, enviar: 'Salvar',
+        onSubmit: async (d) => { await gravar({ receber_em: d.dia || '' }); toast('Salvo', 'sucesso'); },
+      });
+      return;
+    }
     if (e.target.closest('[data-meta]')) {
       const atual = lerMeta();
       abrirSheet(`<div class="field"><label class="field-label" for="meta-v">Quanto quer ganhar de comissão por mês?</label>

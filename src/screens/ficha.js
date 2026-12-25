@@ -4,7 +4,7 @@ import { esc, fmtTelefone, fmtData, fmtRelativo, fmtHora, fmtMoeda, parseValor, 
 import { linkPara, mensagemFicha } from '../lib/mensagens.js';
 import { FIN_ETAPAS, negocioDe, comissaoDe, parsePct, lerReais } from '../lib/negocio.js';
 import { avatar, erro, toast, confirmar, skeletons, abrirSheet } from '../lib/ui.js';
-import { abrirCliente, abrirVisita, abrirEtapas, abrirAutorizacao, ligarWhatsApp, mudarEtapaComDesfazer } from '../lib/formularios.js';
+import { abrirCliente, abrirVisita, abrirAnotar, abrirEtapas, abrirAutorizacao, ligarWhatsApp, mudarEtapaComDesfazer } from '../lib/formularios.js';
 import { tipoMensagem } from './clientes.js';
 import { enviadasHoje, limiteDia, somarEnviada } from '../lib/limite.js';
 import { docDe, resumoDocumentos, mensagemDocumentos, podeCobrarDocumentos, PERFIS } from '../lib/documentos.js';
@@ -14,7 +14,7 @@ const TITULO_EVENTO = { robo: 'Robô', whatsapp: 'WhatsApp', visita: 'Visita', e
 
 function cadenciaHtml(t) {
   const n = Math.min(Number(t) || 0, CADENCIA.length);
-  return `<div class="cadencia" role="img" aria-label="${n >= CADENCIA.length ? 'Cadência concluída' : `Toque ${n + 1} de ${CADENCIA.length}`}">${CADENCIA.map((_, i) => `<span ${i < n ? 'data-feito' : i === n ? 'data-hoje' : ''}></span>`).join('')}</div>`;
+  return `<div class="cadencia" role="img" aria-label="${n >= CADENCIA.length ? '7 contatos feitos' : `Contato ${n + 1} de ${CADENCIA.length}`}">${CADENCIA.map((_, i) => `<span ${i < n ? 'data-feito' : i === n ? 'data-hoje' : ''}></span>`).join('')}</div>`;
 }
 
 export async function render(root, ctx) {
@@ -86,17 +86,18 @@ export async function render(root, ctx) {
       <section class="card stack-sm ficha-agora" aria-label="Agora">
         <p class="text-sm"><strong class="txt-acento">${esc(prazo)}</strong>${c.ultimo_contato ? ` · Último ${esc(fmtRelativo(c.ultimo_contato))}` : ''}</p>
         ${quer ? `<p class="ficha-quer">${esc(quer)}</p>` : ''}
-        ${pv ? `<p class="ficha-visita">${icon('calendar', { size: 16 })}Visita ${esc(fmtData(pv.quando, { weekday: 'short', day: '2-digit', month: '2-digit' }))} às ${fmtHora(pv.quando)} · ${esc(STATUS_VISITA[pv.status].nome)}</p>` : ''}
+        ${pv ? `<p class="ficha-visita">${icon('calendar', { size: 16 })}Visita ${esc(fmtData(pv.quando, { weekday: 'short', day: '2-digit', month: '2-digit' }))} às ${fmtHora(pv.quando)} · ${esc(STATUS_VISITA[pv.status].nome)}<button type="button" class="btn btn-ghost btn-sm" data-remarcar="${esc(pv.id)}">Remarcar</button></p>` : ''}
         ${c.observacoes ? `<p class="text-sm muted ficha-obs">${esc(c.observacoes)}</p>` : ''}
-        ${ativa ? `<div class="ficha-toques">${cadenciaHtml(feitos)}<span class="text-xs muted">${feitos >= CADENCIA.length ? 'Sequência concluída' : `Contato ${feitos + 1} de ${CADENCIA.length}`}</span></div>` : ''}
+        ${ativa ? `<div class="ficha-toques">${cadenciaHtml(feitos)}<span class="text-xs muted">${feitos >= CADENCIA.length ? '7 contatos feitos' : `Contato ${feitos + 1} de ${CADENCIA.length}`}</span></div>` : ''}
       </section>
 
       ${nao ? `<div class="notice notice-alerta">${icon('ban')}<div class="notice-body"><p class="notice-title">Não contatar</p><p class="notice-text">Pediu para não receber mensagens. Fica fora de todas as filas e sem botão de WhatsApp.</p></div></div>` : `
       <div class="ficha-acoes">
         ${wa ? `<a class="btn btn-wa" href="${esc(wa)}" target="_blank" rel="noopener" data-wa-cliente="${esc(c.id)}" data-wa-tipo="${tipo}" ${ativa ? '' : 'data-wa-limite'}>${icon('whatsapp')}${tipo === 'autorizacao' ? 'Pedir autorização' : 'WhatsApp'}</a>` : ''}
-        ${tel ? `<a class="btn" href="tel:+${tel}">${icon('phone', { size: 18 })}Ligar</a>` : ''}
+        ${tel ? `<a class="btn" href="tel:+${tel}" data-ligar>${icon('phone', { size: 18 })}Ligar</a>` : ''}
         ${c.autorizou && lancs.some((l) => l.ativo !== false) ? `<button type="button" class="btn" data-lancamento>${icon('lancamentos', { size: 18 })}Lançamento</button>` : ''}
         <button type="button" class="btn" data-agendar>${icon('calendar-plus', { size: 18 })}Agendar</button>
+        <button type="button" class="btn" data-anotar>${icon('edit', { size: 18 })}Anotar</button>
       </div>
       ${!c.autorizou ? `<div class="notice notice-alerta">${icon('shield-check')}<div class="notice-body"><p class="notice-title">Falta a autorização</p><p class="notice-text">Só dá para mandar o pedido de permissão, sem oferta.</p><div class="notice-actions"><button type="button" class="btn btn-sm" data-autorizar>Já autorizou? Registrar</button></div></div></div>` : ''}`}
 
@@ -219,7 +220,8 @@ export async function render(root, ctx) {
         <div class="field"><label class="field-label" for="ng-pct">Comissão (%)</label><input id="ng-pct" name="comissao_pct" class="input" inputmode="decimal" autocomplete="off" placeholder="${sugerido ? esc(String(sugerido).replace('.', ',')) : '4'}" value="${n.comissao_pct ? esc(String(n.comissao_pct).replace('.', ',')) : ''}"><p class="field-hint">${sugerido ? `Vazio = ${esc(String(sugerido).replace('.', ','))}% do lançamento` : 'Vazio = sem comissão na previsão'}</p></div>
         <div class="field"><label class="field-label" for="ng-split">Parceiro (%)</label><input id="ng-split" name="split_pct" class="input" inputmode="decimal" autocomplete="off" placeholder="0" value="${n.split_pct ? esc(String(n.split_pct)) : ''}"><p class="field-hint">Parte da comissão dividida</p></div>
       </div>
-      <div class="field"><label class="field-label" for="ng-prev">Assinatura prevista para</label><input id="ng-prev" name="previsao" type="month" class="input" value="${esc(n.previsao)}"></div>`, {
+      <div class="field"><label class="field-label" for="ng-prev">Assinatura prevista para</label><input id="ng-prev" name="previsao" type="month" class="input" value="${esc(n.previsao)}"></div>
+      ${c.etapa === 'vendido' ? `<div class="field"><label class="field-label" for="ng-rec">Dia de receber a comissão</label><input id="ng-rec" name="receber_em" type="date" class="input" max="2099-12-31" value="${esc(n.receber_em || '')}"><p class="field-hint">O app avisa na tela Hoje se passar do dia.</p></div>` : ''}`, {
       titulo: `Negócio · ${c.nome.split(' ')[0]}`, enviar: 'Salvar',
       onSubmit: async (d) => {
         const valor = String(d.valor || '').trim() ? lerReais(d.valor, { baixoEmMil: true }) : null;
@@ -230,7 +232,8 @@ export async function render(root, ctx) {
         if (!(split >= 0 && split < 100)) { toast('Parceiro entre 0 e 99%', 'alerta'); return false; }
         if (d.previsao && !/^\d{4}-(0[1-9]|1[0-2])$/.test(d.previsao)) { toast('Use mês e ano, por exemplo 2026-12', 'alerta'); return false; }
         // espera gravar: se a rede falhar, a janela continua aberta com o que foi digitado
-        const novo = { ...negocioDe(c), valor, comissao_pct: pct, split_pct: split || 0, previsao: d.previsao || '' };
+        const novo = { ...negocioDe(c), valor, comissao_pct: pct, split_pct: split || 0, previsao: d.previsao || '', ...(d.receber_em !== undefined ? { receber_em: d.receber_em } : {}) };
+        if (pct !== negocioDe(c).comissao_pct) delete novo.pct_auto;
         await ctx.api.salvarCliente({ id: c.id, negocio: novo });
         c.negocio = novo; negSalvo = novo;
         toast('Valores salvos', 'sucesso');
@@ -269,6 +272,10 @@ export async function render(root, ctx) {
   ligarWhatsApp(root, ctx, { aoRegistrar: () => recarregar() });
   root.addEventListener('click', async (e) => {
     const t = e.target;
+    if (t.closest('[data-ligar]')) return abrirAnotar(ctx, c, { ligou: true, aoSalvar: recarregar }); // o telefone abre por cima; ao voltar, é só anotar
+    if (t.closest('[data-anotar]')) return abrirAnotar(ctx, c, { aoSalvar: recarregar });
+    const rm = t.closest('[data-remarcar]');
+    if (rm) return abrirVisita(ctx, { visita: visitas.find((v) => v.id === rm.dataset.remarcar), aoSalvar: recarregar });
     if (t.closest('[data-agendar]')) return abrirVisita(ctx, { clienteId: c.id, aoSalvar: recarregar });
     const fin = t.closest('[data-fin]');
     if (fin) return gravarNeg({ fin: negocioDe(c).fin === fin.dataset.fin ? '' : fin.dataset.fin }, `[data-fin="${fin.dataset.fin}"]`);
@@ -281,10 +288,14 @@ export async function render(root, ctx) {
     if (t.closest('[data-etapas]')) return abrirEtapas(ctx, c, recarregar);
     const av = t.closest('[data-avancar]');
     if (av?.dataset.avancar === 'vendido') abertas.negocio = true; // hora de conferir valor e comissão
-    if (av) return mudarEtapaComDesfazer(ctx, c, av.dataset.avancar, recarregar);
+    if (av) {
+      await mudarEtapaComDesfazer(ctx, c, av.dataset.avancar, recarregar);
+      if (av.dataset.avancar === 'vendido' && !negocioDe(c).valor && ctx.vivo()) editarNegocio(); // sem valor, a comissão não entra em Meu mês
+      return;
+    }
     if (t.closest('[data-autorizar]')) {
       return abrirAutorizacao(ctx, c, async () => {
-        if (c.etapa === 'nao_contatar') await ctx.api.mudarEtapa(c.id, 'frio', 'Frio').catch(() => {});
+        if (c.etapa === 'nao_contatar') await ctx.api.mudarEtapa(c.id, 'frio', 'Frio', { reabrir: true }).catch(() => {});
         recarregar();
       });
     }

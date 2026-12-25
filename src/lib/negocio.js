@@ -36,6 +36,9 @@ export function negocioDe(cliente) {
     split_pct: Number.isFinite(split) && split > 0 && split < 100 ? split : 0,
     previsao: /^\d{4}-(0[1-9]|1[0-2])$/.test(n.previsao || '') ? n.previsao : '',
     ...(n.vendido_em ? { vendido_em: n.vendido_em } : {}),
+    ...(n.pct_auto ? { pct_auto: true } : {}),
+    ...(/^\d{4}-\d{2}-\d{2}$/.test(n.receber_em || '') ? { receber_em: n.receber_em } : {}),
+    ...(n.recebido_em ? { recebido_em: n.recebido_em } : {}),
   };
 }
 
@@ -76,6 +79,18 @@ export function resumoMes(clientes, lancamentos = [], ym = ymDe(), agora = new D
     previsto: Math.round(itens.filter((i) => !i.vendido).reduce((s, i) => s + i.comissao * i.peso, 0)),
     bruto: soma((i) => !i.vendido),
   };
+}
+
+/** Vendas com comissão ainda não recebida: vencidas primeiro, depois por data; sem data no fim. */
+export function aReceber(clientes, lancamentos = [], agora = new Date()) {
+  const lancPorId = Object.fromEntries(lancamentos.map((l) => [l.id, l]));
+  const hoje = diaChave(agora);
+  const itens = clientes.filter((c) => c.etapa === 'vendido').map((c) => {
+    const n = negocioDe(c);
+    return { c, n, comissao: comissaoDe(c, lancPorId[c.lancamento_id]), atrasada: !!n.receber_em && n.receber_em < hoje };
+  }).filter((i) => i.comissao && !i.n.recebido_em)
+    .sort((a, b) => String(a.n.receber_em || '9').localeCompare(String(b.n.receber_em || '9')) || b.comissao - a.comissao);
+  return { itens, total: itens.reduce((s, i) => s + i.comissao, 0), atrasadas: itens.filter((i) => i.atrasada).length };
 }
 
 export const brl = (v) => fmtMoeda(v);

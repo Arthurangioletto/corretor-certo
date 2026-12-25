@@ -1,4 +1,5 @@
 // Importar clientes de CSV, texto colado (Excel/Sheets) ou .xlsx (xlsx carregado só quando precisa).
+import { LINHA_NOME_TEL } from './captura.js';
 import { norm, phone, fmtTelefone } from './util.js';
 
 /** Texto (CSV, ; , ou tab) → matriz de células. Respeita aspas. */
@@ -116,7 +117,8 @@ function ehCabecalho(linha) {
  * Devolve { clientes, duplicados, invalidos, mapa }.
  */
 export function linhasParaClientes(rows, { existentes = [] } = {}) {
-  const linhas = (rows || []).filter((r) => r && r.some((c) => String(c ?? '').trim()));
+  const linhas = (rows || []).filter((r) => r && r.some((c) => String(c ?? '').trim()))
+    .map((r) => { const m = r.length === 1 && String(r[0]).match(LINHA_NOME_TEL); return m ? [m[1], m[2]] : r; });
   if (!linhas.length) return { clientes: [], duplicados: 0, invalidos: 0, mapa: {} };
   let mapa, corpo;
   const iCab = linhas.slice(0, 10).findIndex(ehCabecalho); // título ou "sep=;" pode vir antes

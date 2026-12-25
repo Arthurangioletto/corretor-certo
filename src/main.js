@@ -119,7 +119,7 @@ function montarShell() {
       ${tab('captura', 'user-plus', 'Colar conversa', 'tab-desktop')}
       ${tab('conversas', 'whatsapp', 'Trazer do WhatsApp', 'tab-desktop')}
       ${tab('lote', 'send', 'Mensagem em lote', 'tab-desktop')}
-      ${tab('reativacao', 'reativacao', 'Reativação', 'tab-desktop')}
+      ${tab('reativacao', 'reativacao', 'Clientes antigos', 'tab-desktop')}
       ${tab('lancamentos', 'lancamentos', 'Lançamentos', 'tab-desktop')}
       <div class="tabbar-foot">${tab('ajuda', 'info', 'Ajuda')}${tab('conta', 'conta', 'Conta')}</div>
     </nav>

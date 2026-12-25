@@ -3,10 +3,11 @@ import { icon } from '../lib/icons.js';
 import { esc, fmtMoeda, diaChave, diasEntre, fmtData, fmtHora, fmtDataLonga, saudacao, primeiroNome, STATUS_VISITA } from '../lib/util.js';
 import { mensagemPara, linkPara, filtrarFila } from '../lib/mensagens.js';
 import { avatar, skeletons, vazio, erro, toast, abrirSheet, confirmar } from '../lib/ui.js';
-import { ligarWhatsApp, abrirVisita, abrirPosVisita, mudarEtapaComDesfazer } from '../lib/formularios.js';
+import { abrirCliente, ligarWhatsApp, abrirVisita, abrirPosVisita, mudarEtapaComDesfazer } from '../lib/formularios.js';
 import { esperaLead } from '../lib/leads.js';
-import { resumoMes, ymDe } from '../lib/negocio.js';
-import { planoDoDia } from '../lib/plano.js';
+import { resumoMes, ymDe, aReceber } from '../lib/negocio.js';
+import { juntarPedidos } from '../lib/limite.js';
+import { planoDoDia, pedidosValidos } from '../lib/plano.js';
 
 const ATIVAS = new Set(['novo', 'qualificado', 'visita', 'proposta']);
 const ETAPA_CURTA = { novo: 'Novo', qualificado: 'Qualificado', visita: 'Visita', proposta: 'Proposta' };
@@ -70,6 +71,7 @@ export function cardVisita(v, { cliente, lancamento, corretor, acoes = true, mod
   const rotuloWa = !cliente?.autorizou ? 'Pedir autorização' : vespera ? 'Confirmar' : 'Lembrete';
   const rota = v.local && !passou ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(v.local + ', São Paulo')}` : null;
   const sub = [lancamento?.nome, cliente?.quartos ? `${Number(cliente.quartos) || ''} dorm${cliente.quartos > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
+  const passouDaHora = new Date(v.quando) <= new Date(); // antes da hora não há resultado para marcar
   return `<article class="card card-visita${aberta ? '' : ' is-fechada'}" data-visita="${esc(v.id)}">
     <div class="visita-quando"><time class="visita-hora" datetime="${esc(v.quando)}">${fmtHora(v.quando)}</time><span class="visita-dia">${esc(v._dia || 'Hoje')}</span></div>
     <div class="visita-info">
@@ -80,7 +82,7 @@ export function cardVisita(v, { cliente, lancamento, corretor, acoes = true, mod
     ${acoes && aberta ? `<div class="card-foot visita-acoes">
       ${wa ? `<a class="btn btn-wa btn-sm" href="${esc(wa)}" target="_blank" rel="noopener" data-wa-cliente="${esc(v.cliente_id)}" data-wa-tipo="${cliente.autorizou ? 'visita' : 'autorizacao'}">${icon('whatsapp', { size: 18 })}${rotuloWa}</a>` : ''}
       ${rota ? `<a class="btn btn-sm" href="${esc(rota)}" target="_blank" rel="noopener">${icon('map-pin', { size: 18 })}Rota</a>` : ''}
-      ${modo === 'hoje' ? `<div class="visita-status">
+      ${modo === 'hoje' && passouDaHora ? `<div class="visita-status">
         <button type="button" class="btn ${passou ? 'btn-primary' : 'btn-ghost'} btn-sm" data-status="realizada">${icon('check', { size: 18 })}Realizada</button>
         <button type="button" class="btn btn-ghost btn-sm btn-ghost-perigo" data-status="faltou">${icon('x', { size: 18 })}Faltou</button>
       </div>` : passou ? `<button type="button" class="btn btn-primary btn-sm" data-opcoes>${icon('check', { size: 18 })}Dizer se aconteceu</button>`
@@ -114,7 +116,7 @@ function cardChamar(c, corretor, destaque = false) {
 /** Ninguém com retorno marcado, mas há carteira parada: poucos pedidos de permissão por dia. */
 function cardPlano(p, corretor) {
   const barra = `<div class="plano-passos" role="img" aria-label="${p.feitos} de ${p.meta} pedidos feitos hoje">${Array.from({ length: p.meta }, (_, i) => `<span${i < p.feitos ? ' class="is-feito"' : ''}></span>`).join('')}</div>`;
-  if (!p.proximo) return `<div class="card stack-sm plano">${barra}<p class="card-title">Pedidos de hoje feitos</p><p class="text-sm muted">Amanhã tem mais ${Math.min(5, p.faltam) || ''}. Quando alguém responder, anote aqui na tela Hoje.</p></div>`;
+  if (!p.proximo) return `<div class="card stack-sm plano">${barra}<p class="card-title">Pedidos de hoje feitos</p><p class="text-sm muted">${p.faltam ? `Amanhã tem mais ${Math.min(5, p.faltam)}.` : 'Você já pediu a todos.'} Quando alguém responder, anote aqui na tela Hoje.</p></div>`;
   const c = p.proximo;
   const href = linkPara(c, 'autorizacao', { corretor });
   return `<div class="card stack-sm plano" data-cliente="${esc(c.id)}">
@@ -137,6 +139,7 @@ function cardEsperando(c, em, agora) {
 }
 
 export async function render(root, ctx) {
+  let verEsperando = false;
   let verTodos = false; // fila de retornos: 5 primeiros ou todos
   const agora = new Date();
   ctx.appbar({
@@ -212,9 +215,11 @@ export async function render(root, ctx) {
   let semSenha = false;
   ctx.api.precisaSenha().then((sim) => { if (sim && ctx.vivo()) { semSenha = true; desenhar(); } }).catch(() => {});
   const desenhar = () => {
+    for (const c of clientes) porId[c.id] = c; // autorizou ou pediu para parar agora: o cartão da visita muda junto
     const fila = filaHoje(clientes, agora);
     const abertas = visitas.filter((v) => ['marcada', 'confirmada'].includes(v.status));
     const leads = clientes.filter((c) => c.etapa === 'novo' || (c.etapa === 'qualificado' && c.resumo_robo && !c.tentativas)).length;
+    juntarPedidos(pedidosValidos(clientes, pedidos)); // pedido feito em outro celular também conta na trava de 7 dias
     const semAut = filtrarFila(clientes).filter((c) => !c.autorizou && !['vendido'].includes(c.etapa));
     const frios = filtrarFila(clientes).filter((c) => ['frio', 'perdido'].includes(c.etapa)).length;
 
@@ -223,7 +228,7 @@ export async function render(root, ctx) {
       <div class="hero-stats">
         <a class="stat" href="#/agenda"><span class="stat-num">${abertas.length}</span><span class="stat-label">Visitas hoje</span></a>
         <a class="stat" href="#/clientes?f=hoje"><span class="stat-num">${fila.length}</span><span class="stat-label">Retornos</span></a>
-        <a class="stat" href="#/funil"><span class="stat-num${leads ? ' is-accent' : ''}">${leads}</span><span class="stat-label">Leads novos</span></a>
+        <a class="stat" href="#/funil"><span class="stat-num${leads ? ' is-accent' : ''}">${leads}</span><span class="stat-label">Clientes novos</span></a>
       </div>`;
 
     root.querySelector('[data-dados]').innerHTML = (semSenha ? `<a class="card atalho" href="#/conta"><span class="atalho-icone">${icon('shield-check')}</span><span class="grow"><strong class="atalho-titulo">Crie sua senha</strong><span class="card-sub">Assim você entra sem esperar e-mail. Leva um minuto, em Conta.</span></span>${icon('chevron-right', { size: 18 })}</a>` : '') + (ctx.corretor && !ctx.corretor.creci && !ctx.api.emDemo() ? `
@@ -232,8 +237,8 @@ export async function render(root, ctx) {
     const plano = planoDoDia(clientes, pedidos, agora);
     const nEsp = plano.esperando.length;
     root.querySelector('[data-sec-esperando]').hidden = !nEsp;
-    root.querySelector('[data-esperando]').innerHTML = plano.esperando.slice(0, 5).map(({ c, em }) => cardEsperando(c, em, agora)).join('')
-      + (nEsp > 5 ? `<a class="btn btn-ghost btn-block" href="#/clientes?etapa=sem_autorizacao">E mais ${nEsp - 5} em Clientes</a>` : '');
+    root.querySelector('[data-esperando]').innerHTML = (verEsperando ? plano.esperando : plano.esperando.slice(0, 5)).map(({ c, em }) => cardEsperando(c, em, agora)).join('')
+      + (nEsp > 5 ? `<button type="button" class="btn btn-soft btn-block" data-ver-esperando>${verEsperando ? 'Mostrar menos' : `Ver mais ${nEsp - 5}`}</button>` : '');
 
     // o plano do dia já faz este convite: não repete
     root.querySelector('[data-aviso]').innerHTML = semAut.length && (fila.length || !plano.meta) && !nEsp ? `
@@ -257,9 +262,9 @@ export async function render(root, ctx) {
     const LIMITE_FILA = 5;
     const visiveis = verTodos ? resto : resto.slice(0, LIMITE_FILA);
     root.querySelector('[data-primeiro]').innerHTML = primeiro ? cardChamar(primeiro, ctx.corretor, true)
-      : !clientes.length ? vazio({ icone: 'user-plus', titulo: 'Cadastre seu primeiro cliente', texto: 'Cole uma conversa do WhatsApp e o app preenche o cadastro. Depois é só seguir a lista do dia.', acao: `<a class="btn btn-primary" href="#/captura">${icon('user-plus', { size: 18 })}Colar uma conversa</a><a class="btn btn-ghost" href="#/reativacao?importar=1">${icon('upload', { size: 18 })}Importar planilha</a>` })
+      : !clientes.length ? vazio({ icone: 'user-plus', titulo: 'Cadastre seu primeiro cliente', texto: 'Cole uma conversa do WhatsApp e o app preenche o cadastro. Depois é só seguir a lista do dia.', acao: `<a class="btn btn-primary" href="#/captura">${icon('user-plus', { size: 18 })}Colar uma conversa</a><a class="btn btn-ghost" href="#/reativacao?importar=1">${icon('upload', { size: 18 })}Importar planilha</a><button type="button" class="btn btn-ghost" data-novo-cliente>${icon('edit', { size: 18 })}Digitar na mão</button>` })
       : plano.meta ? cardPlano(plano, ctx.corretor)
-      : vazio({ icone: 'check-circle', titulo: 'Dia limpo', texto: 'Ninguém para chamar agora. Bom momento para reativar clientes antigos ou colar uma conversa nova.', acao: `<a class="btn btn-primary" href="#/reativacao">${icon('reativacao', { size: 18 })}Abrir reativação</a>` });
+      : vazio({ icone: 'check-circle', titulo: 'Dia limpo', texto: 'Ninguém para chamar agora. Bom momento para chamar clientes antigos ou colar uma conversa nova.', acao: `<a class="btn btn-primary" href="#/reativacao">${icon('reativacao', { size: 18 })}Chamar clientes antigos</a>` });
     root.querySelector('[data-sec-chamar]').hidden = !resto.length;
     root.querySelector('[data-chamar]').innerHTML = visiveis.map((c) => cardChamar(c, ctx.corretor)).join('')
       + (resto.length > LIMITE_FILA ? `<button type="button" class="btn btn-soft btn-block" data-ver-todos>${verTodos ? 'Mostrar menos' : `Ver mais ${resto.length - LIMITE_FILA}`}</button>` : '');
@@ -280,18 +285,19 @@ export async function render(root, ctx) {
       </a>`).join('') + (na.length > 6 ? `<p class="text-sm muted">e mais ${na.length - 6} em <a href="#/funil">Funil</a>.</p>` : '');
 
     const mes = resumoMes(clientes, lancs, ymDe(agora), agora);
+    const rec = aReceber(clientes, lancs, agora);
     const dinheiro = mes.fechado + mes.previsto;
-    root.querySelector('[data-mes]').innerHTML = !dinheiro ? '' : `
+    root.querySelector('[data-mes]').innerHTML = !dinheiro && !rec.total ? '' : `
       <a class="card atalho" href="#/painel">
         <span class="atalho-icone">${icon('chart')}</span>
-        <span class="grow"><strong class="atalho-titulo">Meu mês</strong><span class="card-sub">${esc(fmtMoeda(dinheiro))} de comissão entre fechado e previsto</span></span>
+        <span class="grow"><strong class="atalho-titulo">Meu mês</strong><span class="card-sub">${rec.atrasadas ? `<strong class="txt-acento">${rec.atrasadas} ${rec.atrasadas === 1 ? 'comissão atrasada' : 'comissões atrasadas'}</strong>. Veja quanto falta receber.` : rec.total ? `${esc(fmtMoeda(rec.total))} de comissão a receber` : `${esc(fmtMoeda(dinheiro))} de comissão entre fechado e previsto`}</span></span>
         ${icon('chevron-right', { size: 18 })}
       </a>`;
 
     root.querySelector('[data-atalho]').innerHTML = frios ? `
       <a class="card atalho" href="#/reativacao">
         <span class="atalho-icone">${icon('reativacao')}</span>
-        <span class="grow"><strong class="atalho-titulo">Reativação</strong><span class="card-sub">${frios} cliente${frios > 1 ? 's' : ''} frio${frios > 1 ? 's' : ''} ou perdido${frios > 1 ? 's' : ''} para chamar de novo</span></span>
+        <span class="grow"><strong class="atalho-titulo">Clientes antigos</strong><span class="card-sub">${frios} cliente${frios > 1 ? 's' : ''} frio${frios > 1 ? 's' : ''} ou perdido${frios > 1 ? 's' : ''} para chamar de novo</span></span>
         ${icon('chevron-right', { size: 18 })}
       </a>` : '';
   };
@@ -339,7 +345,9 @@ export async function render(root, ctx) {
     },
   });
   root.addEventListener('click', async (e) => {
+    if (e.target.closest('[data-ver-esperando]')) { verEsperando = !verEsperando; desenhar(); return; }
     if (e.target.closest('[data-ver-todos]')) { verTodos = !verTodos; desenhar(); return; }
+    if (e.target.closest('[data-novo-cliente]')) { abrirCliente(ctx, { aoSalvar: () => ctx.rerender() }); return; }
     if (e.target.closest('[data-agendar]')) { abrirVisita(ctx, { aoSalvar: () => ctx.rerender() }); return; }
     const sim = e.target.closest('[data-disse-sim]');
     if (sim) {

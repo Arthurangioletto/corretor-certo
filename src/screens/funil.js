@@ -30,7 +30,7 @@ function cardKanban(c) {
 }
 
 export async function render(root, ctx) {
-  ctx.appbar({ titulo: 'Funil', sub: 'Toque para avançar de etapa' });
+  ctx.appbar({ titulo: 'Funil', sub: 'Etapas de cada cliente' });
   root.innerHTML = `
     <div class="search">${icon('search', { size: 18 })}<input class="input" type="search" placeholder="Filtrar por nome, telefone ou região" aria-label="Filtrar funil" data-busca></div>
     <div class="tabs funil-atalhos" role="tablist" aria-label="Ir para a etapa" data-atalhos></div>
@@ -46,7 +46,7 @@ export async function render(root, ctx) {
     const lista = clientes.filter((c) => c.etapa !== 'nao_contatar' && (!q || norm(`${c.nome} ${c.regiao || ''} ${c.origem || ''}`).includes(q) || (qd.length >= 3 && String(c.telefone || '').includes(qd))));
     const k = root.querySelector('[data-kanban]');
     if (!clientes.length) {
-      k.innerHTML = vazio({ icone: 'funil', titulo: 'Funil vazio', texto: 'Cadastre seu primeiro cliente ou importe uma planilha na Reativação.', acao: `<button type="button" class="btn btn-primary" data-novo>${icon('user-plus', { size: 18 })}Novo cliente</button>` });
+      k.innerHTML = vazio({ icone: 'funil', titulo: 'Funil vazio', texto: 'Cadastre seu primeiro cliente ou importe uma planilha.', acao: `<button type="button" class="btn btn-primary" data-novo>${icon('user-plus', { size: 18 })}Novo cliente</button><a class="btn btn-ghost" href="#/reativacao?importar=1">${icon('upload', { size: 18 })}Importar planilha</a>` });
       root.querySelector('[data-atalhos]').innerHTML = '';
       return;
     }

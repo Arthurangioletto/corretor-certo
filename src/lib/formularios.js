@@ -1,12 +1,12 @@
 // Formulários em sheet usados por várias telas: cliente, visita, etapa, autorização; e o "um toque" no WhatsApp.
 import { icon } from './icons.js';
-import { esc, phone, fmtTelefone, ETAPAS, ETAPA_NOME, paraInputDataHora, deInputDataHora, fmtMoeda } from './util.js';
+import { esc, phone, fmtTelefone, ETAPAS, ETAPA_NOME, paraInputDataHora, deInputDataHora, diaChave, fmtMoeda } from './util.js';
 import { abrirSheet, toast, erro, confirmar } from './ui.js';
 import { enviadasHoje, limiteDia, somarEnviada, devolverEnviada, pediuHaPouco, marcarPedido, iniciarPausa, restaPausa } from './limite.js';
 import { linkPara } from './mensagens.js';
 import { registrarOuGuardar } from './pendentes.js';
 
-const ORIGENS = ['Indicação', 'Instagram', 'Facebook', 'Portal', 'Stand', 'Feirão', 'Robô WhatsApp', 'Planilha'];
+const ORIGENS = ['Indicação', 'Instagram', 'Facebook', 'ZAP', 'Viva Real', 'OLX', 'Outro portal', 'Stand', 'Feirão', 'Robô WhatsApp', 'Planilha'];
 
 const campo = (id, rotulo, inputHtml, dica = '') => `<div class="field"><label class="field-label" for="${id}">${rotulo}</label>${inputHtml}${dica ? `<p class="field-hint">${dica}</p>` : ''}<p class="field-error" hidden></p></div>`;
 const opt = (v, t, sel) => `<option value="${esc(v)}"${sel ? ' selected' : ''}>${esc(t)}</option>`;
@@ -69,7 +69,8 @@ export async function abrirCliente(ctx, { cliente = null, aoSalvar } = {}) {
         const ja = (await ctx.api.listarClientes()).find((x) => x.id !== c.id && phone(x.telefone) === tel);
         if (ja) return erroCampo(f, 'telefone', ja.etapa === 'nao_contatar' ? `${ja.nome} pediu para não ser contatado.` : `${ja.nome} já está cadastrado com este número.`);
       }
-      const dados = { ...d, id: c.id, quartos: d.quartos || null };
+      if (c.etapa === 'nao_contatar' && d.etapa !== 'nao_contatar' && !(await confirmar(`${c.nome} pediu para não receber mensagens. Só reabra se foi engano ou se o cliente voltou a falar com você.`, { titulo: 'Reabrir este contato?', ok: 'Reabrir' }))) return false;
+      const dados = { ...d, id: c.id, quartos: d.quartos || null, reabrir: c.etapa === 'nao_contatar' };
       if (!dados.lancamento_id) dados.lancamento_id = null;
       const salvo = await ctx.api.salvarCliente(dados);
       toast(novo ? 'Cliente salvo' : 'Alterações salvas', 'sucesso');
@@ -88,6 +89,7 @@ export async function abrirVisita(ctx, { clienteId = null, visita = null, aoSalv
   try { [clientes, lancs] = await Promise.all([ctx.api.listarClientes(), ctx.api.listarLancamentos()]); } catch (e) { erro(e); return; } finally { abrindo = false; }
   if (ctx.vivo && !ctx.vivo()) return;
   clientes = clientes.filter((c) => c.etapa !== 'nao_contatar').sort((a, b) => a.nome.localeCompare(b.nome));
+  if (!clientes.length) { toast('Primeiro cadastre o cliente. Depois marque a visita.', 'alerta'); return abrirCliente(ctx, { aoSalvar: (c) => abrirVisita(ctx, { clienteId: c.id, aoSalvar }) }); }
   const v = visita || {};
   const cid = v.cliente_id || clienteId;
   const amanha10 = new Date(Date.now() + 864e5);
@@ -100,7 +102,7 @@ export async function abrirVisita(ctx, { clienteId = null, visita = null, aoSalv
     ${campo('vi-local', 'Local', `<input id="vi-local" name="local" class="input" placeholder="Endereço do decorado ou stand" value="${esc(v.local || '')}">`, 'Usado no botão Rota e na mensagem de lembrete.')}
     ${campo('vi-obs', 'Observação', `<input id="vi-obs" name="observacao" class="input" value="${esc(v.observacao || '')}">`)}`;
   const { form } = abrirSheet(corpo, {
-    titulo: v.id ? 'Editar visita' : 'Agendar visita',
+    titulo: v.id ? 'Remarcar visita' : 'Agendar visita',
     enviar: v.id ? 'Salvar' : 'Agendar',
     onSubmit: async (d) => {
       const q = deInputDataHora(d.quando);
@@ -111,7 +113,9 @@ export async function abrirVisita(ctx, { clienteId = null, visita = null, aoSalv
       const c = clientes.find((x) => x.id === d.cliente_id);
       if (!v.id && c && ['novo', 'qualificado', 'frio', 'perdido'].includes(c.etapa)) await ctx.api.mudarEtapa(c.id, 'visita', 'Visita').catch(() => {});
       // o próximo retorno passa a ser o dia seguinte à visita (o lembrete da visita fica na Agenda)
-      if (!v.id && c) await ctx.api.salvarCliente({ id: c.id, proximo_followup: new Date(`${paraInputDataHora(new Date(q.getTime() + 864e5)).slice(0, 10)}T09:00:00-03:00`).toISOString() }).catch(() => {});
+      const remarcou = v.id && q.getTime() !== new Date(v.quando).getTime();
+      if (remarcou) ctx.api.registrarEvento(d.cliente_id, 'visita', `Visita remarcada para ${paraInputDataHora(q).slice(0, 10).split('-').reverse().join('/')} às ${paraInputDataHora(q).slice(11, 16)}`).catch(() => {});
+      if ((!v.id || remarcou) && c) await ctx.api.salvarCliente({ id: c.id, proximo_followup: new Date(`${paraInputDataHora(new Date(q.getTime() + 864e5)).slice(0, 10)}T09:00:00-03:00`).toISOString() }).catch(() => {});
       toast(v.id ? 'Visita atualizada' : 'Visita agendada', 'sucesso');
       ctx.indicadores?.();
       aoSalvar?.(salvo);
@@ -127,6 +131,35 @@ export async function abrirVisita(ctx, { clienteId = null, visita = null, aoSalv
     const c = clientes.find((x) => x.id === form.elements.cliente_id.value);
     if (c?.lancamento_id && !form.elements.lancamento_id.value) { form.elements.lancamento_id.value = c.lancamento_id; form.elements.lancamento_id.dispatchEvent(new Event('change')); }
   });
+}
+
+/** Anotar uma ligação ou conversa e, se quiser, marcar quando falar de novo. Não manda mensagem. */
+export function abrirAnotar(ctx, cliente, { ligou = false, titulo, aoSalvar } = {}) {
+  const nome = cliente.nome.split(' ')[0];
+  const comData = !['vendido', 'nao_contatar'].includes(cliente.etapa);
+  const dia = (n) => diaChave(new Date(Date.now() + n * 864e5));
+  const corpo = `
+    ${ligou ? `<fieldset class="field anotar-atendeu"><legend class="field-label">${esc(nome)} atendeu?</legend><div class="grid-2">
+      <label class="check opcao-caixa"><input type="radio" name="atendeu" value="sim" checked> Atendeu</label>
+      <label class="check opcao-caixa"><input type="radio" name="atendeu" value="nao"> Não atendeu</label></div></fieldset>` : ''}
+    ${campo('an-txt', ligou ? 'O que foi dito (opcional)' : 'Anotação', `<textarea id="an-txt" name="texto" class="textarea" rows="3" maxlength="1000" ${ligou ? '' : 'required'} placeholder="Ex.: vai falar com a esposa e me responde na sexta"></textarea>`)}
+    ${comData ? campo('an-quando', 'Falar de novo', `<select id="an-quando" name="quando" class="select">${opt('', 'Não mudar', !ligou)}${opt(dia(1), 'Amanhã')}${opt(dia(3), 'Em 3 dias', ligou)}${opt(dia(7), 'Em 1 semana')}${opt(dia(30), 'Em 1 mês')}${opt('data', 'Escolher o dia')}</select>`, 'O cliente aparece na tela Hoje nesse dia.') : ''}
+    ${comData ? `<div class="field" data-dia hidden><label class="field-label" for="an-dia">Dia</label><input id="an-dia" name="dia" type="date" class="input" min="${dia(1)}" max="2099-12-31"><p class="field-error" hidden></p></div>` : ''}`;
+  const { form } = abrirSheet(corpo, {
+    titulo: titulo || (ligou ? `Ligação para ${nome}` : `Anotar · ${nome}`), enviar: 'Salvar', cancelar: ligou ? 'Não anotar' : 'Cancelar',
+    onSubmit: async (d, { form: f }) => {
+      let quando = d.quando || '';
+      if (quando === 'data') {
+        quando = d.dia || '';
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(quando) || quando <= diaChave()) return erroCampo(f, 'dia', 'Escolha um dia depois de hoje.');
+      }
+      const novo = await ctx.api.anotar(cliente.id, { texto: d.texto, ligou, atendeu: d.atendeu !== 'nao', dia: quando });
+      toast(quando ? `Anotado. ${nome} volta em ${quando.split('-').reverse().slice(0, 2).join('/')}` : 'Anotado', 'sucesso');
+      ctx.indicadores?.();
+      aoSalvar?.(novo);
+    },
+  });
+  form.elements.quando?.addEventListener('change', (e) => { form.querySelector('[data-dia]').hidden = e.target.value !== 'data'; });
 }
 
 /** Sheet com todas as etapas. aoMudar(etapa). */
@@ -153,7 +186,7 @@ export async function mudarEtapaComDesfazer(ctx, cliente, etapa, aoMudar) {
   const antes = cliente.etapa;
   try {
     if (etapa === 'nao_contatar') await ctx.api.naoContatar(cliente.id);
-    else await ctx.api.mudarEtapa(cliente.id, etapa, ETAPA_NOME[etapa]);
+    else await ctx.api.mudarEtapa(cliente.id, etapa, ETAPA_NOME[etapa], { reabrir: cliente.etapa === 'nao_contatar' });
     aoMudar?.(etapa);
     toast(`${cliente.nome.split(' ')[0]} → ${ETAPA_NOME[etapa]}`, 'sucesso', etapa === 'nao_contatar' ? {} : {
       desfazer: async () => {
@@ -210,7 +243,7 @@ export function ligarWhatsApp(root, ctx, { aoRegistrar, tipoPadrao = 'followup' 
       aoRegistrar?.(id, tipo);
       const avisar = () => toast('Contato registrado. Não enviou?', 'sucesso', {
         duracao: 10000,
-        desfazer: async () => { await ctx.api.desfazerContato(id, antes); if (conta) devolverEnviada(); if (pedido) marcarPedido(id, 0); aoRegistrar?.(id, 'desfeito'); },
+        desfazer: async () => { emVoo.delete(id); await ctx.api.desfazerContato(id, antes); if (conta) devolverEnviada(); if (pedido) marcarPedido(id, 0); aoRegistrar?.(id, 'desfeito'); },
       });
       // se o WhatsApp abriu por cima, o "Desfazer" espera o corretor voltar
       setTimeout(() => { if (document.hidden) document.addEventListener('visibilitychange', avisar, { once: true }); else avisar(); }, 800);
@@ -231,6 +264,7 @@ export function abrirPosVisita(ctx, { cliente, status, aoMudar, desfazer } = {})
   const itens = [];
   if (status === 'realizada') {
     if (cliente.etapa === 'visita') itens.push(botao('proposta', 'funil', 'Avançar para Proposta', `${nome} gostou e vai negociar`));
+    itens.push(botao('anotar', 'edit', 'Vai pensar ou não gostou', 'Anotar e marcar quando falar de novo'));
     itens.push(botao('agendar', 'calendar-plus', 'Agendar outra visita', 'Ver de novo ou conhecer outro lançamento'));
   } else {
     itens.push(botao('agendar', 'calendar-plus', 'Reagendar a visita', `Escolher um novo dia com ${nome}`));
@@ -249,6 +283,7 @@ export function abrirPosVisita(ctx, { cliente, status, aoMudar, desfazer } = {})
     const acao = b.dataset.pos;
     fechar();
     if (acao === 'desfazer') { try { await desfazer(); } catch (err) { erro(err); } }
+    if (acao === 'anotar') abrirAnotar(ctx, cliente, { titulo: `O que ${nome} achou?`, aoSalvar: () => aoMudar?.() });
     if (acao === 'proposta') await mudarEtapaComDesfazer(ctx, cliente, 'proposta', aoMudar);
     if (acao === 'agendar') abrirVisita(ctx, { clienteId: cliente.id, aoSalvar: () => aoMudar?.() });
   });

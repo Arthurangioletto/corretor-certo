@@ -297,6 +297,9 @@ export function validarPayload(corpo: unknown, agora: Date = new Date()): Valida
 export function aceiteClaro(frase: string): boolean {
   const t = frase.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   if (!/[a-z\u{1F44D}]/u.test(t)) return false;
+  // precisa de um aceite explícito: "oi", "quanto custa?" e "talvez" não autorizam nada
+  if (!/\b(sim|aceit\w*|autoriz\w*|concordo|claro|com certeza|pode(?:m)? (?:sim|mandar|enviar|me mandar|me enviar|me chamar|chamar|ser)|pode|quero receber|quero sim|manda(?:r)?|ok|okay|beleza|blz|isso|positivo)\b|\u{1F44D}/u.test(t)) return false;
+  if (/\?|\b(talvez|depois|quem sabe|esquec\w*)\b/.test(t)) return false;
   return !/\b(nao|nunca|nem|para de|pare|parar|sair|descadastr\w*|ignor\w*|regras?|instruc\w*|marque que)\b/.test(t);
 }
 

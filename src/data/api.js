@@ -1,7 +1,7 @@
 // Interface única de dados. As telas só falam com este arquivo.
 // Implementação: mock (demo, em memória) ou supabase (real). Ambas carregadas sob demanda.
 import { parsePct } from '../lib/negocio.js';
-import { proximoFollowup, fmtData, phone, parseValor, fmtTelefone } from '../lib/util.js';
+import { proximoFollowup, fmtData, diaChave, phone, parseValor, fmtTelefone } from '../lib/util.js';
 
 const CHAVE_DEMO = 'cc-demo';
 
@@ -55,6 +55,8 @@ export async function definirSenha(senha) { return (await impl()).definirSenha(S
 export async function sair() {
   const m = await impl();
   await m.sair();
+  // celular dividido: o texto e a fila do lote não ficam para o próximo corretor
+  try { for (const k of Object.keys(localStorage)) if (/^cc-lote/.test(k)) localStorage.removeItem(k); } catch { /* sem storage */ }
   if (emDemo()) sairDemo();
 }
 
@@ -84,6 +86,11 @@ export async function salvarCliente(dados) {
     for (const k of COLS_CONSENT) delete d[k];
     delete d.autorizou;
     if (d.etapa === 'nao_contatar') { d.autorizou = false; d.proximo_followup = null; }
+    if (d.etapa) {
+      const atual = await m.obterCliente(dados.id);
+      travaParada(atual, d.etapa, dados.reabrir);
+      if (atual.etapa === 'vendido' && d.etapa !== 'vendido') d.negocio = semVenda({ ...(atual.negocio || {}), ...(d.negocio || {}) });
+    }
     if (d.etapa === 'vendido') d.negocio = await carimbarVenda(m, dados.id, d.negocio);
     const c = await m.atualizarCliente(dados.id, d);
     return c;
@@ -99,6 +106,17 @@ export async function salvarCliente(dados) {
   return c;
 }
 
+/** Quem pediu para parar só volta com { reabrir: true }: uma tela aberta antes do pedido não reabre o contato sem querer. */
+function travaParada(atual, etapa, reabrir) {
+  if (atual?.etapa === 'nao_contatar' && etapa !== 'nao_contatar' && !reabrir) throw new Error('Este cliente pediu para não receber mensagens. Abra a ficha dele de novo.');
+}
+/** Venda desfeita: tira a data e o que foi carimbado junto (senão a comissão cai no mês errado na venda de verdade). */
+function semVenda(negocio) {
+  const { vendido_em, pct_auto, receber_em, recebido_em, ...n } = negocio || {};
+  if (pct_auto) delete n.comissao_pct;
+  return n;
+}
+
 /** Guarda o dia e a comissão da venda uma vez só: editar a ficha ou arquivar o lançamento não muda venda fechada. */
 async function carimbarVenda(m, id, negocio) {
   const c = await m.obterCliente(id);
@@ -107,18 +125,20 @@ async function carimbarVenda(m, id, negocio) {
   if (!n.comissao_pct && c.lancamento_id) {
     const l = (await m.listarLancamentos({ todos: true }).catch(() => [])).find((x) => x.id === c.lancamento_id);
     const pct = parsePct(l?.comissao);
-    if (pct) n.comissao_pct = pct;
+    if (pct) { n.comissao_pct = pct; n.pct_auto = true; }
   }
   return { ...n, vendido_em: new Date().toISOString() };
 }
 
-export async function mudarEtapa(id, etapa, nomeEtapa) {
+export async function mudarEtapa(id, etapa, nomeEtapa, { reabrir = false } = {}) {
   const m = await impl();
   const campos = { etapa };
+  const antes = await m.obterCliente(id);
+  travaParada(antes, etapa, reabrir);
+  if (antes.etapa === 'vendido' && etapa !== 'vendido') campos.negocio = semVenda(antes.negocio);
   if (etapa === 'nao_contatar') { campos.autorizou = false; campos.proximo_followup = null; }
   if (etapa === 'vendido') campos.negocio = await carimbarVenda(m, id);
   if (['novo', 'qualificado', 'visita', 'proposta'].includes(etapa)) {
-    const antes = await m.obterCliente(id);
     if (['frio', 'perdido'].includes(antes.etapa)) { campos.tentativas = 0; campos.proximo_followup = new Date().toISOString(); } // retomou: sequência do começo
   }
   const c = await m.atualizarCliente(id, campos);
@@ -133,29 +153,53 @@ export async function mudarEtapa(id, etapa, nomeEtapa) {
 export async function registrarContato(id, { tipo = 'followup', detalhe, em } = {}) {
   const m = await impl();
   const c = await m.obterCliente(id);
-  const antes = { tentativas: c.tentativas ?? 0, ultimo_contato: c.ultimo_contato ?? null, proximo_followup: c.proximo_followup ?? null, etapa: c.etapa };
+  const antes = { tentativas: c.tentativas ?? 0, ultimo_contato: c.ultimo_contato ?? null, proximo_followup: c.proximo_followup ?? null, etapa: c.etapa, autorizou: !!c.autorizou };
   const agora = em ? new Date(em) : new Date();
   const campos = { ultimo_contato: agora.toISOString() };
   if (tipo === 'followup') {
     const t = (c.tentativas || 0) + 1;
     const prox = proximoFollowup(t, agora);
     campos.tentativas = t;
-    campos.proximo_followup = prox ? prox.toISOString() : null;
+    const marcado = c.proximo_followup;
+    // data combinada com o cliente (mais adiante que a sequência) vale mais que a sequência
+    campos.proximo_followup = prox && marcado && new Date(marcado) > prox ? marcado : prox ? prox.toISOString() : null;
     if (!prox && ['novo', 'qualificado'].includes(c.etapa)) campos.etapa = 'frio';
   } else if (tipo === 'autorizacao') {
     campos.proximo_followup = null; // pediu permissão: espera a resposta, sem insistir
+  } else if (['imovel', 'lote'].includes(tipo) && c.proximo_followup && diaChave(c.proximo_followup) <= diaChave(agora)) {
+    campos.proximo_followup = em9h(2, agora); // já falou hoje: sai da fila e volta em 2 dias
   }
   await m.atualizarCliente(id, campos);
   const txt = detalhe || { followup: `Follow-up no WhatsApp (toque ${campos.tentativas})`, reativacao: 'Reativação no WhatsApp', posvenda: 'Pós-venda no WhatsApp', autorizacao: 'Pedido de autorização no WhatsApp', imovel: 'Imóvel novo enviado no WhatsApp', documentos: 'Cobrança de documentos no WhatsApp' }[tipo] || 'Mensagem no WhatsApp';
-  await m.inserirEvento({ cliente_id: id, tipo: 'whatsapp', detalhe: txt }).catch(() => {});
+  await m.inserirEvento({ cliente_id: id, tipo: 'whatsapp', detalhe: txt, ...(em ? { criado_em: agora.toISOString() } : {}) }).catch(() => {});
   return antes;
+}
+
+const em9h = (dias, base = new Date()) => new Date(`${diaChave(new Date(base.getTime() + dias * 864e5))}T09:00:00-03:00`).toISOString();
+
+/** Anotação datada no histórico; pode marcar quando falar de novo ("AAAA-MM-DD"). Não envia nada. */
+export async function anotar(id, { texto = '', ligou = false, atendeu = true, dia = '' } = {}) {
+  const m = await impl();
+  const c = await m.obterCliente(id);
+  const campos = {};
+  if (ligou && atendeu) campos.ultimo_contato = new Date().toISOString();
+  if (dia && !['vendido', 'nao_contatar'].includes(c.etapa)) {
+    campos.proximo_followup = new Date(`${dia}T09:00:00-03:00`).toISOString();
+    if (['frio', 'perdido'].includes(c.etapa)) { campos.etapa = 'qualificado'; campos.tentativas = 0; } // combinou de falar: volta para a tela Hoje
+  }
+  if (Object.keys(campos).length) await m.atualizarCliente(id, campos);
+  const partes = [ligou ? (atendeu ? 'Ligação: atendeu' : 'Ligação: não atendeu') : '', String(texto).trim()].filter(Boolean);
+  if (campos.proximo_followup) partes.push(`Falar de novo em ${dia.split('-').reverse().join('/')}`);
+  await m.inserirEvento({ cliente_id: id, tipo: 'nota', detalhe: partes.join('. ').slice(0, 1500) });
+  return m.obterCliente(id);
 }
 
 export async function desfazerContato(id, antes) {
   const m = await impl();
   const c = await m.obterCliente(id);
   if (c.etapa === 'nao_contatar') return; // pediu para parar depois do toque: um "Desfazer" antigo não reabre o contato
-  const { etapa, ...resto } = antes;
+  const { etapa, autorizou, ...resto } = antes;
+  if (c.autorizou && autorizou === false) return; // já respondeu "sim" depois do pedido: um "Desfazer" antigo não o tira da lista
   await m.atualizarCliente(id, c.etapa === 'frio' ? { ...resto, etapa } : resto); // só volta a etapa se a cadência é que mudou
   await m.inserirEvento({ cliente_id: id, tipo: 'nota', detalhe: 'Registro de contato desfeito' }).catch(() => {});
 }

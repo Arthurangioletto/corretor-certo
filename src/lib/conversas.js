@@ -47,6 +47,9 @@ export function montarLista(conversas, clientes, opcoes) {
   return {
     itens: novas.sort((a, b) => Number(b.provavel) - Number(a.provavel) || b.achados.length - a.achados.length),
     jaNoApp: todas.filter((c) => ja.has(c.telefone)).length,
+    // já cadastrados que pediram para parar na conversa: a tela oferece marcar "Não contatar"
+    pararam: todas.filter((c) => ja.has(c.telefone) && pediuParar((c.mensagens || []).slice(-5).map((m) => m.texto).join('\n')))
+      .map((c) => clientes.find((x) => phone(x.telefone) === c.telefone)).filter((c) => c && c.etapa !== 'nao_contatar'),
     semTexto: todas.length - novas.length - todas.filter((c) => ja.has(c.telefone)).length,
   };
 }

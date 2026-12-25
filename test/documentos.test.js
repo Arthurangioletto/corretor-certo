@@ -9,7 +9,7 @@ describe('checklist de documentos', () => {
   });
   it('casado soma os documentos do cônjuge; FGTS só se for usar', () => {
     const a = itensDocumentos({ perfil: 'clt' }).length;
-    expect(itensDocumentos({ perfil: 'clt', casado: true }).length).toBe(a + 3);
+    expect(itensDocumentos({ perfil: 'clt', casado: true }).length).toBe(a + 2);
     expect(itensDocumentos({ perfil: 'clt', fgts: true }).length).toBe(a + 1);
   });
   it('resumo conta o que chegou e lista o que falta', () => {

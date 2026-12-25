@@ -38,6 +38,11 @@ export function marcarPedido(id, valor = Date.now()) {
   gravar(CHAVE_PEDIDOS, JSON.stringify(p));
 }
 
+/** Pedidos feitos em outro aparelho entram na mesma trava. `lista`: só os que valem (plano.js). */
+export function juntarPedidos(lista) {
+  for (const p of lista || []) { const t = new Date(p.criado_em).getTime(); if (t > (pedidos()[p.cliente_id] || 0) && Date.now() - t < 7 * 864e5) marcarPedido(p.cliente_id, t); }
+}
+
 /** Eventos do dia no servidor → quantas mensagens contam no limite. Conversa com cliente ativo e visita não contam. */
 export function contarDoServidor(eventos) {
   const fora = /^(?:Follow-up|Cobrança|Mensagem no WhatsApp)/;

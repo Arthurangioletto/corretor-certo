@@ -29,3 +29,11 @@ export async function enviarPendentes(api) {
   } finally { enviando = false; }
   return feitos;
 }
+
+/** Relê o cliente antes de liberar o WhatsApp (pode ter pedido para parar no robô ou em outro celular). Sem rede em 4 s, segue com o que tem. */
+export async function conferirCliente(api, c, espera = 4000) {
+  await Promise.race([
+    api.obterCliente(c.id).then((novo) => { Object.assign(c, novo); }).catch(() => {}),
+    new Promise((ok) => { setTimeout(ok, espera); }),
+  ]);
+}

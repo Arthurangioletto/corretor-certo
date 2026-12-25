@@ -221,8 +221,8 @@ export function corAvatar(nome) {
 /** "Toque 3 de 7" a partir de tentativas. */
 export function toqueTexto(tentativas, { curto = false } = {}) {
   const t = Number(tentativas) || 0;
-  if (t >= CADENCIA.length) return curto ? '7/7 toques' : 'Cadência concluída';
-  return curto ? `Toque ${t + 1}/${CADENCIA.length}` : `Toque ${t + 1} de ${CADENCIA.length}`;
+  if (t >= CADENCIA.length) return curto ? '7 contatos feitos' : '7 contatos feitos';
+  return curto ? `Contato ${t + 1} de ${CADENCIA.length}` : `Contato ${t + 1} de ${CADENCIA.length}`;
 }
 
 /** Saudação pela hora em SP. */

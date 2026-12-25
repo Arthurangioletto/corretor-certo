@@ -2,7 +2,7 @@
 import { icon } from '../lib/icons.js';
 import { esc, diaChave, fmtDia, fmtData, STATUS_VISITA, diasEntre } from '../lib/util.js';
 import { skeletons, vazio, abrirSheet, erro, toast } from '../lib/ui.js';
-import { abrirVisita, ligarWhatsApp } from '../lib/formularios.js';
+import { abrirVisita, abrirPosVisita, ligarWhatsApp } from '../lib/formularios.js';
 import { cardVisita } from './hoje.js';
 
 const DIA = 864e5;
@@ -95,15 +95,23 @@ export async function render(root, ctx) {
     const op = t.closest('[data-opcoes]');
     if (op) {
       const v = visitas.find((x) => x.id === op.closest('[data-visita]').dataset.visita);
-      if (v) opcoesVisita(ctx, v, recarregar);
+      if (v) opcoesVisita(ctx, v, recarregar, clientes.find((c) => c.id === v.cliente_id), lancs.find((l) => l.id === v.lancamento_id));
     }
   });
 }
 
-function opcoesVisita(ctx, v, aoMudar) {
+/** Google Agenda preenchida (abre no app do celular). Sem nome nem telefone do cliente. */
+export function linkCalendario(v, lanc) {
+  const f = (d) => new Date(d).toISOString().replace(/[-:]|\.\d{3}/g, '');
+  const q = new URLSearchParams({ action: 'TEMPLATE', text: `Visita${lanc?.nome ? ` · ${lanc.nome}` : ''}`, dates: `${f(v.quando)}/${f(new Date(v.quando).getTime() + 36e5)}`, location: v.local || '' });
+  return `https://calendar.google.com/calendar/render?${q}`;
+}
+
+function opcoesVisita(ctx, v, aoMudar, cliente, lanc) {
   const corpo = `<div class="etapas-lista">${Object.entries(STATUS_VISITA).map(([k, s]) => `
     <button type="button" class="etapa-opcao" data-st="${k}" ${v.status === k ? 'aria-current="true"' : ''}><span class="grow">${esc(s.nome === 'A confirmar' ? 'Marcada (a confirmar)' : s.nome)}</span>${v.status === k ? icon('check', { size: 18 }) : ''}</button>`).join('')}
-    <button type="button" class="etapa-opcao" data-editar>${icon('edit', { size: 18 })}<span class="grow">Editar data, local ou lançamento</span></button>
+    <button type="button" class="etapa-opcao" data-editar>${icon('edit', { size: 18 })}<span class="grow">Remarcar ou mudar o local</span></button>
+    ${new Date(v.quando) > new Date() ? `<a class="etapa-opcao" href="${esc(linkCalendario(v, lanc))}" target="_blank" rel="noopener">${icon('calendar-plus', { size: 18 })}<span class="grow">Pôr no Google Agenda</span></a>` : ''}
   </div>`;
   const { dialog, fechar } = abrirSheet(corpo, { titulo: 'Visita' });
   dialog.addEventListener('click', async (e) => {
@@ -118,6 +126,7 @@ function opcoesVisita(ctx, v, aoMudar) {
       toast('Status atualizado', 'sucesso');
       ctx.indicadores();
       aoMudar();
+      abrirPosVisita(ctx, { cliente, status: b.dataset.st, aoMudar }); // mesmo próximo passo da tela Hoje
     } catch (err) { erro(err); }
   });
 }

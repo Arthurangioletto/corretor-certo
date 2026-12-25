@@ -124,7 +124,7 @@ describe('ficha do lançamento', () => {
   it('inclui plantas, entrega, preço, tabela e book quando a tabela está válida', () => {
     const m = mensagemFicha(cli, lanc, { corretor, agora });
     expect(m).toMatch(/Oi, Maria!/);
-    expect(m).toMatch(/Vivaz Mooca, em Mooca/);
+    expect(m).toMatch(/Vivaz Mooca, na Mooca/);
     expect(m).toMatch(/A partir de R\$\s?320\.000/);
     expect(m).toMatch(/Tabela: https:\/\/x\/tabela/);
     expect(m).toMatch(/Book: https:\/\/x\/book/);
