@@ -93,4 +93,15 @@ describe('api (modo demonstração)', () => {
     await api.registrarAutorizacao(c.id, {}); await api.desfazerContato(c.id, antes);
     expect((await api.obterCliente(c.id)).proximo_followup).toBeTruthy();
   });
+  it('agendar de novo a mesma visita não duplica', async () => {
+    const c = await algum((x) => x.etapa === 'novo'); const v = { cliente_id: c.id, quando: '2099-01-10T13:00:00.000Z' };
+    const a = await api.salvarVisita(v); const b = await api.salvarVisita(v);
+    expect(b.id).toBe(a.id);
+  });
+  it('contato que já tinha gravado não conta em dobro no reenvio', async () => {
+    const c = await algum((x) => x.etapa === 'qualificado' && x.autorizou);
+    await api.registrarContato(c.id, {}); const t = (await api.obterCliente(c.id)).tentativas;
+    await api.registrarContato(c.id, { em: new Date().toISOString() });
+    expect((await api.obterCliente(c.id)).tentativas).toBe(t);
+  });
 });

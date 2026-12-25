@@ -155,6 +155,8 @@ export async function registrarContato(id, { tipo = 'followup', detalhe, em } = 
   const c = await m.obterCliente(id);
   const antes = { tentativas: c.tentativas ?? 0, ultimo_contato: c.ultimo_contato ?? null, proximo_followup: c.proximo_followup ?? null, etapa: c.etapa, autorizou: !!c.autorizou };
   const agora = em ? new Date(em) : new Date();
+  // reenvio depois de queda da internet: se a primeira tentativa já tinha gravado, não conta em dobro
+  if (em && c.ultimo_contato && Math.abs(new Date(c.ultimo_contato) - agora) < 12e4) return antes;
   const campos = { ultimo_contato: agora.toISOString() };
   if (tipo === 'followup') {
     const t = (c.tentativas || 0) + 1;
@@ -254,6 +256,9 @@ export async function salvarVisita(dados) {
   const d = so(dados, COLS_VISITA);
   if (dados.id) return m.atualizarVisita(dados.id, d);
   d.status = d.status || 'marcada';
+  // a internet pode cair depois de gravar: tocar em "Agendar" de novo não cria a visita duas vezes
+  const igual = (await m.listarVisitas({ clienteId: d.cliente_id })).find((v) => ['marcada', 'confirmada'].includes(v.status) && new Date(v.quando).getTime() === new Date(d.quando).getTime());
+  if (igual) return m.atualizarVisita(igual.id, d);
   const v = await m.inserirVisita(d);
   await m.inserirEvento({ cliente_id: d.cliente_id, tipo: 'visita', detalhe: `Visita marcada para ${fmtData(d.quando, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` }).catch(() => {});
   return v;
