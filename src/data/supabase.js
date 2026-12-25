@@ -265,6 +265,11 @@ export async function enviadasServidor() {
   return ok(await sb.from('eventos').select('tipo,detalhe').in('tipo', ['whatsapp', 'nota']).gte('criado_em', ini).limit(1000));
 }
 
+export async function pedidosAutorizacao() {
+  const desde = new Date(Date.now() - 30 * 864e5).toISOString();
+  return todas(() => sb.from('eventos').select('id,cliente_id,criado_em', { count: 'exact' }).eq('tipo', 'whatsapp').ilike('detalhe', 'Pedido de autorização%').gte('criado_em', desde).order('criado_em').order('id'));
+}
+
 // ---------- Avisos ----------
 export async function listarAvisos() {
   return ok(await sb.from('avisos').select('*').order('criado_em', { ascending: false }).limit(50));

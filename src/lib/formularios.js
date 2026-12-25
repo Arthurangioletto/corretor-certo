@@ -2,7 +2,7 @@
 import { icon } from './icons.js';
 import { esc, phone, fmtTelefone, ETAPAS, ETAPA_NOME, paraInputDataHora, deInputDataHora, fmtMoeda } from './util.js';
 import { abrirSheet, toast, erro, confirmar } from './ui.js';
-import { enviadasHoje, limiteDia, somarEnviada, devolverEnviada, pediuHaPouco, marcarPedido } from './limite.js';
+import { enviadasHoje, limiteDia, somarEnviada, devolverEnviada, pediuHaPouco, marcarPedido, iniciarPausa, restaPausa } from './limite.js';
 import { linkPara } from './mensagens.js';
 import { registrarOuGuardar } from './pendentes.js';
 
@@ -198,11 +198,12 @@ export function ligarWhatsApp(root, ctx, { aoRegistrar, tipoPadrao = 'followup' 
     const pedido = tipo === 'autorizacao';
     const conta = pedido || a.hasAttribute('data-wa-limite'); // quem ainda não autorizou, frio, perdido e vendido entram no limite do dia
     if (pedido && pediuHaPouco(id)) { e.preventDefault(); toast('Você já pediu autorização a este cliente nos últimos 7 dias. Espere a resposta dele.', 'alerta'); return; }
+    if (pedido && restaPausa()) { e.preventDefault(); emVoo.delete(id); toast(`Espere ${Math.ceil(restaPausa() / 1000)} segundos até o próximo pedido. A pausa protege seu número.`, 'alerta'); return; }
     if (conta) {
       if (enviadasHoje() >= limiteDia()) { e.preventDefault(); toast(`Limite de ${limiteDia()} mensagens de hoje atingido. Continue amanhã para proteger seu número.`, 'alerta'); return; }
       somarEnviada(1);
     }
-    if (pedido) marcarPedido(id);
+    if (pedido) { marcarPedido(id); iniciarPausa(ctx.api.emDemo()); }
     try {
       const { antes, pendente } = await registrarOuGuardar(ctx.api, id, { tipo });
       if (pendente) { const dizer = () => toast('Sem conexão: o contato será registrado quando a internet voltar.', 'alerta', { duracao: 9000 }); if (document.hidden) document.addEventListener('visibilitychange', dizer, { once: true }); else dizer(); return; }

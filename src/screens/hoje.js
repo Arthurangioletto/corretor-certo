@@ -2,10 +2,11 @@
 import { icon } from '../lib/icons.js';
 import { esc, fmtMoeda, diaChave, diasEntre, fmtData, fmtHora, fmtDataLonga, saudacao, primeiroNome, STATUS_VISITA } from '../lib/util.js';
 import { mensagemPara, linkPara, filtrarFila } from '../lib/mensagens.js';
-import { avatar, skeletons, vazio, erro, toast, abrirSheet } from '../lib/ui.js';
-import { ligarWhatsApp, abrirVisita, abrirPosVisita } from '../lib/formularios.js';
+import { avatar, skeletons, vazio, erro, toast, abrirSheet, confirmar } from '../lib/ui.js';
+import { ligarWhatsApp, abrirVisita, abrirPosVisita, mudarEtapaComDesfazer } from '../lib/formularios.js';
 import { esperaLead } from '../lib/leads.js';
 import { resumoMes, ymDe } from '../lib/negocio.js';
+import { planoDoDia } from '../lib/plano.js';
 
 const ATIVAS = new Set(['novo', 'qualificado', 'visita', 'proposta']);
 const ETAPA_CURTA = { novo: 'Novo', qualificado: 'Qualificado', visita: 'Visita', proposta: 'Proposta' };
@@ -110,6 +111,31 @@ function cardChamar(c, corretor, destaque = false) {
   </div>`;
 }
 
+/** Ninguém com retorno marcado, mas há carteira parada: poucos pedidos de permissão por dia. */
+function cardPlano(p, corretor) {
+  const barra = `<div class="plano-passos" role="img" aria-label="${p.feitos} de ${p.meta} pedidos feitos hoje">${Array.from({ length: p.meta }, (_, i) => `<span${i < p.feitos ? ' class="is-feito"' : ''}></span>`).join('')}</div>`;
+  if (!p.proximo) return `<div class="card stack-sm plano">${barra}<p class="card-title">Pedidos de hoje feitos</p><p class="text-sm muted">Amanhã tem mais ${Math.min(5, p.faltam) || ''}. Quando alguém responder, anote aqui na tela Hoje.</p></div>`;
+  const c = p.proximo;
+  const href = linkPara(c, 'autorizacao', { corretor });
+  return `<div class="card stack-sm plano" data-cliente="${esc(c.id)}">
+    ${barra}
+    <p class="card-title">${p.feitos ? `Próximo pedido (${p.feitos + 1} de ${p.meta})` : `Peça permissão a ${p.meta} ${p.meta === 1 ? 'cliente' : 'clientes'} hoje`}</p>
+    <p class="text-sm muted">Você tem ${p.faltam} ${p.faltam === 1 ? 'cliente parado' : 'clientes parados'}. Poucos por dia trazem resposta e protegem seu número.</p>
+    <div class="row">${avatar(c.nome)}<div class="grow"><a class="cliente-nome cliente-link" href="#/clientes/${esc(c.id)}">${esc(c.nome)}</a><p class="text-sm muted">${esc([c.regiao, c.faixa_valor].filter(Boolean).join(' · ') || c.origem || 'Sem detalhes')}</p></div></div>
+    <p class="cliente-msg">${esc(mensagemPara(c, 'autorizacao', { corretor }))}</p>
+    ${href ? `<a class="btn btn-wa btn-lg btn-block" href="${esc(href)}" target="_blank" rel="noopener" data-wa-cliente="${esc(c.id)}" data-wa-tipo="autorizacao">${icon('whatsapp')}Pedir permissão</a>` : ''}
+    <button type="button" class="btn btn-ghost btn-block" data-nao-quer="${esc(c.id)}">Este não quer contato</button>
+  </div>`;
+}
+
+function cardEsperando(c, em, agora) {
+  const d = diasEntre(em, agora);
+  return `<div class="card stack-sm" data-cliente="${esc(c.id)}">
+    <div><a class="cliente-nome cliente-link" href="#/clientes/${esc(c.id)}">${esc(c.nome)}</a><p class="text-sm muted">Pedido ${d <= 0 ? 'hoje' : d === 1 ? 'ontem' : `há ${d} dias`}</p></div>
+    <div class="grid-2"><button type="button" class="btn btn-soft" data-disse-sim="${esc(c.id)}">${icon('check', { size: 18 })}Disse sim</button><button type="button" class="btn" data-nao-quer="${esc(c.id)}">Não quer</button></div>
+  </div>`;
+}
+
 export async function render(root, ctx) {
   let verTodos = false; // fila de retornos: 5 primeiros ou todos
   const agora = new Date();
@@ -130,6 +156,11 @@ export async function render(root, ctx) {
     <section class="section" data-sec-primeiro aria-labelledby="h-primeiro">
       <h2 class="section-title" id="h-primeiro">Comece por aqui</h2>
       <div data-primeiro>${skeletons(1)}</div>
+    </section>
+    <section class="section" data-sec-esperando aria-labelledby="h-esperando" hidden>
+      <h2 class="section-title" id="h-esperando">Eles responderam?</h2>
+      <p class="text-sm muted">Você pediu permissão a estes clientes. Anote a resposta para o app saber o que fazer.</p>
+      <div class="stack-sm" data-esperando></div>
     </section>
     <nav class="atalhos" aria-label="Atalhos">${[['captura', 'user-plus', 'Colar conversa'], ['lote', 'send', 'Mensagem em lote'], ['simulador', 'home', 'Simulador MCMV'], ['painel', 'chart', 'Meu mês']]
       .map(([r, i, t]) => `<a class="atalho-mini" href="#/${r}">${icon(i, { size: 22 })}<span>${t}</span></a>`).join('')}</nav>
@@ -155,10 +186,10 @@ export async function render(root, ctx) {
     <div data-mes></div>
     <div data-atalho></div>`;
 
-  let clientes, visitas, atrasadas = [], lancs, comVisita = new Set();
+  let clientes, visitas, atrasadas = [], lancs, pedidos = [], comVisita = new Set();
   try {
     const ini = new Date(`${diaChave(agora)}T00:00:00-03:00`), fim = new Date(`${diaChave(agora)}T23:59:59-03:00`);
-    [clientes, visitas, lancs] = await Promise.all([ctx.api.listarClientes(), ctx.api.listarVisitas({ de: new Date(ini.getTime() - 14 * 864e5), ate: new Date(fim.getTime() + 90 * 864e5) }), ctx.api.listarLancamentos({ todos: true })]);
+    [clientes, visitas, lancs, pedidos] = await Promise.all([ctx.api.listarClientes(), ctx.api.listarVisitas({ de: new Date(ini.getTime() - 14 * 864e5), ate: new Date(fim.getTime() + 90 * 864e5) }), ctx.api.listarLancamentos({ todos: true }), ctx.api.pedidosAutorizacao().catch(() => [])]);
   } catch (e) {
     if (!ctx.vivo()) return;
     throw e;
@@ -198,7 +229,14 @@ export async function render(root, ctx) {
     root.querySelector('[data-dados]').innerHTML = (semSenha ? `<a class="card atalho" href="#/conta"><span class="atalho-icone">${icon('shield-check')}</span><span class="grow"><strong class="atalho-titulo">Crie sua senha</strong><span class="card-sub">Assim você entra sem esperar e-mail. Leva um minuto, em Conta.</span></span>${icon('chevron-right', { size: 18 })}</a>` : '') + (ctx.corretor && !ctx.corretor.creci && !ctx.api.emDemo() ? `
       <a class="card atalho" href="#/conta"><span class="atalho-icone">${icon('user')}</span><span class="grow"><strong class="atalho-titulo">Confira seu nome e CRECI</strong><span class="card-sub">Suas mensagens saem como "${esc(nome || 'seu corretor')}". Ajuste antes do primeiro envio.</span></span>${icon('chevron-right', { size: 18 })}</a>` : '');
 
-    root.querySelector('[data-aviso]').innerHTML = semAut.length ? `
+    const plano = planoDoDia(clientes, pedidos, agora);
+    const nEsp = plano.esperando.length;
+    root.querySelector('[data-sec-esperando]').hidden = !nEsp;
+    root.querySelector('[data-esperando]').innerHTML = plano.esperando.slice(0, 5).map(({ c, em }) => cardEsperando(c, em, agora)).join('')
+      + (nEsp > 5 ? `<a class="btn btn-ghost btn-block" href="#/clientes?etapa=sem_autorizacao">E mais ${nEsp - 5} em Clientes</a>` : '');
+
+    // o plano do dia já faz este convite: não repete
+    root.querySelector('[data-aviso]').innerHTML = semAut.length && (fila.length || !plano.meta) && !nEsp ? `
       <div class="notice notice-alerta">${icon('shield-check')}
         <div class="notice-body">
           <p class="notice-title">${semAut.length} cliente${semAut.length > 1 ? 's' : ''} sem autorização</p>
@@ -220,6 +258,7 @@ export async function render(root, ctx) {
     const visiveis = verTodos ? resto : resto.slice(0, LIMITE_FILA);
     root.querySelector('[data-primeiro]').innerHTML = primeiro ? cardChamar(primeiro, ctx.corretor, true)
       : !clientes.length ? vazio({ icone: 'user-plus', titulo: 'Cadastre seu primeiro cliente', texto: 'Cole uma conversa do WhatsApp e o app preenche o cadastro. Depois é só seguir a lista do dia.', acao: `<a class="btn btn-primary" href="#/captura">${icon('user-plus', { size: 18 })}Colar uma conversa</a><a class="btn btn-ghost" href="#/reativacao?importar=1">${icon('upload', { size: 18 })}Importar planilha</a>` })
+      : plano.meta ? cardPlano(plano, ctx.corretor)
       : vazio({ icone: 'check-circle', titulo: 'Dia limpo', texto: 'Ninguém para chamar agora. Bom momento para reativar clientes antigos ou colar uma conversa nova.', acao: `<a class="btn btn-primary" href="#/reativacao">${icon('reativacao', { size: 18 })}Abrir reativação</a>` });
     root.querySelector('[data-sec-chamar]').hidden = !resto.length;
     root.querySelector('[data-chamar]').innerHTML = visiveis.map((c) => cardChamar(c, ctx.corretor)).join('')
@@ -292,7 +331,9 @@ export async function render(root, ctx) {
   }
 
   ligarWhatsApp(root, ctx, {
-    aoRegistrar: async (id) => {
+    aoRegistrar: async (id, tipo) => {
+      if (tipo === 'autorizacao') pedidos.push({ cliente_id: id, criado_em: new Date(Date.now() - 1000).toISOString() });
+      if (tipo === 'desfeito') pedidos = pedidos.filter((p) => p.cliente_id !== id);
       try { const c = await ctx.api.obterCliente(id); const i = clientes.findIndex((x) => x.id === id); if (i >= 0) clientes[i] = c; } catch { /* */ }
       if (ctx.vivo()) desenhar();
     },
@@ -300,6 +341,25 @@ export async function render(root, ctx) {
   root.addEventListener('click', async (e) => {
     if (e.target.closest('[data-ver-todos]')) { verTodos = !verTodos; desenhar(); return; }
     if (e.target.closest('[data-agendar]')) { abrirVisita(ctx, { aoSalvar: () => ctx.rerender() }); return; }
+    const sim = e.target.closest('[data-disse-sim]');
+    if (sim) {
+      const c = clientes.find((x) => x.id === sim.dataset.disseSim);
+      if (!c || !(await confirmar(`${c.nome} respondeu que aceita receber suas mensagens? Isso fica registrado com a data de hoje.`, { titulo: 'Registrar a autorização', ok: 'Sim, autorizou' }))) return;
+      try {
+        await ctx.api.registrarAutorizacao(c.id, { origem: 'Respondeu ao pedido no WhatsApp' });
+        const i = clientes.findIndex((x) => x.id === c.id);
+        clientes[i] = await ctx.api.obterCliente(c.id);
+        if (ctx.vivo()) { desenhar(); ctx.indicadores?.(); }
+        toast(`${primeiroNome(c.nome) || 'Cliente'} autorizou. Já pode conversar.`, 'sucesso');
+      } catch (err) { erro(err); }
+      return;
+    }
+    const nq = e.target.closest('[data-nao-quer]');
+    if (nq) {
+      const c = clientes.find((x) => x.id === nq.dataset.naoQuer);
+      if (c) mudarEtapaComDesfazer(ctx, c, 'nao_contatar', async () => { try { const i = clientes.findIndex((x) => x.id === c.id); clientes[i] = await ctx.api.obterCliente(c.id); } catch { /* */ } if (ctx.vivo()) desenhar(); });
+      return;
+    }
     const ad = e.target.closest('[data-adiar]');
     if (ad) { adiar(ad.closest('[data-cliente]')?.dataset.cliente); return; }
     const b = e.target.closest('[data-status]');

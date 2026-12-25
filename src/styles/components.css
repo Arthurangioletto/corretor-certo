@@ -992,3 +992,6 @@ button.list-item { font: inherit; color: inherit; background: none; }
 a[data-convites]:not([hidden]) { display: inline-flex; }
 [data-dados] { display: grid; gap: var(--sp-3); }
 [data-dados]:empty { display: none; }
+
+.plano { border-color: var(--c-primary); }
+.plano-passos { display: flex; gap: 6px; } .plano-passos > span { flex: 1; height: 8px; border-radius: 4px; background: var(--c-surface-3); } .plano-passos > .is-feito { background: var(--c-primary); }

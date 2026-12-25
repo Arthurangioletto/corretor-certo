@@ -9,7 +9,7 @@ import { LIMITE_REATIVACAO_PADRAO, LIMITE_REATIVACAO_MAX, EMAIL_SUPORTE } from '
 const PASSOS = [
   ['#/conta', 'Preencha seus dados', 'Em Conta, coloque nome e CRECI. Eles aparecem nas mensagens.'],
   ['#/captura', 'Coloque seus clientes', 'Cole uma conversa do WhatsApp ou importe uma planilha.'],
-  ['#/hoje', 'Abra a tela Hoje todo dia', 'Ela mostra as visitas e quem chamar. Quem veio de planilha fica em Reativação.'],
+  ['#/hoje', 'Abra a tela Hoje todo dia', 'Ela mostra as visitas e quem chamar. Sem ninguém para chamar, sugere até 5 pedidos de permissão por dia. Quando responderem, toque em Disse sim ou Não quer.'],
 ];
 
 // [pergunta, resposta (até 3 frases), atalho opcional [rota, texto do botão]]

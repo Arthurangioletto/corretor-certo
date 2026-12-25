@@ -208,3 +208,4 @@ export async function precisaSenha() { return false; }
 export async function souAdmin() { return false; }
 export async function listarConvites() { return []; }
 export async function convidar() { await espera(); }
+export async function pedidosAutorizacao() { return clone(eventos.filter((e) => e.tipo === 'whatsapp' && /^Pedido de autorização/.test(e.detalhe || ''))); }

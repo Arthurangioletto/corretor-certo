@@ -184,6 +184,8 @@ export async function naoContatar(id) {
 export const lerConversas = chama('lerConversas');
 /** Mensagens de iniciativa do corretor já registradas hoje, em qualquer aparelho. */
 export const enviadasServidor = chama('enviadasServidor');
+/** Pedidos de autorização dos últimos 30 dias: [{ cliente_id, criado_em }]. */
+export const pedidosAutorizacao = chama('pedidosAutorizacao');
 
 export const excluirCliente = chama('excluirCliente');
 
