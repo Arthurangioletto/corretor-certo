@@ -3,13 +3,13 @@
  * chamadas ao Supabase (*.supabase.co) e qualquer método diferente de GET passam direto pela rede.
  *
  * Estratégias:
- *  - navegação (abrir o app)      → rede primeiro; sem rede, /index.html do cache
+ *  - navegação (abrir o app)      → rede primeiro; sem rede ou depois de 3 s, /index.html do cache
  *  - /assets/* (nome com hash)    → cache primeiro (o arquivo nunca muda)
  *  - fontes do Google             → stale-while-revalidate
  *  - ícones, manifest, outras páginas estáticas → stale-while-revalidate
  * Atualização: troque VERSAO ao mudar este arquivo. O app pode mandar {type:'SKIP_WAITING'}.
  */
-const VERSAO = 'v7';
+const VERSAO = 'v8';
 const CACHE_CASCA = `cc-casca-${VERSAO}`;
 const CACHE_ASSETS = `cc-assets-${VERSAO}`;
 const CACHE_FONTES = `cc-fontes-${VERSAO}`;
@@ -64,22 +64,33 @@ async function limitarCache(nome, max) {
   for (let i = 0; i < chaves.length - max; i++) await c.delete(chaves[i]);
 }
 
+const PRAZO_REDE = 3000; // sinal fraco: abre a versão guardada em vez de deixar a tela parada
+
 async function navegacao(event) {
-  try {
-    const preload = await event.preloadResponse;
-    const resp = preload || (await fetch(event.request));
+  const doApp = ['/', '/index.html'].includes(new URL(event.request.url).pathname);
+  const rede = (async () => {
+    const resp = (await event.preloadResponse) || (await fetch(event.request));
     // só o app: Sobre, Privacidade e Formulário não podem virar a tela aberta sem internet
-    if (resp && resp.ok && resp.type === 'basic' && ['/', '/index.html'].includes(new URL(event.request.url).pathname)) {
-      const copia = resp.clone();
-      event.waitUntil(caches.open(CACHE_CASCA).then((c) => c.put('/index.html', copia)));
-    }
+    if (doApp && resp && resp.ok && resp.type === 'basic') event.waitUntil(guardarVersao(resp.clone()).catch(() => undefined));
     return resp;
+  })();
+  event.waitUntil(rede.catch(() => undefined));
+  const guardada = async () => { const c = await caches.open(CACHE_CASCA); return (await c.match('/index.html')) || (await c.match('/')); };
+  try {
+    if (!doApp) return await rede;
+    const primeiro = await Promise.race([rede, new Promise((ok) => { setTimeout(ok, PRAZO_REDE, null); })]);
+    return primeiro || (await guardada()) || (await rede);
   } catch {
-    const c = await caches.open(CACHE_CASCA);
-    return (await c.match('/index.html')) || (await c.match('/')) ||
+    return (await guardada()) ||
       new Response('<h1>Sem conexão</h1><p>Abra o Corretor Certo de novo quando tiver internet.</p>',
         { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
   }
+}
+
+/** Troca a página guardada só depois de ter todos os arquivos dela: atualização pela metade não deixa o app sem abrir. */
+async function guardarVersao(resp) {
+  const copia = resp.clone();
+  if (await guardarAssets(await resp.text())) await (await caches.open(CACHE_CASCA)).put('/index.html', copia);
 }
 
 async function cachePrimeiro(req, nome) {
@@ -186,14 +197,23 @@ self.addEventListener('notificationclick', (event) => {
   );
 });
 
-/** Guarda o JS e o CSS da versão atual já na instalação, para abrir sem internet desde a primeira vez. */
-async function guardarAssets() {
-  const html = await (await fetch('/index.html', { cache: 'reload' })).text();
+/** Guarda o JS e o CSS da versão, para abrir sem internet desde a primeira vez. Devolve true se guardou tudo. */
+async function guardarAssets(pagina) {
+  const html = typeof pagina === 'string' ? pagina : await (await fetch('/index.html', { cache: 'reload' })).text();
   const c = await caches.open(CACHE_ASSETS);
-  for (const u of new Set([...html.matchAll(/\/assets\/[\w.-]+\.(?:js|css)/g)].map((m) => m[0]))) {
+  const pegar = async (u) => {
+    const ja = await c.match(u);
+    if (ja) return ja;
     const r = await fetch(u);
-    if (!r.ok || (r.headers.get('content-type') || '').includes('text/html')) continue;
+    if (!r.ok || (r.headers.get('content-type') || '').includes('text/html')) return null;
     await c.put(u, r.clone());
-    if (u.endsWith('.js')) for (const m of (await r.text()).matchAll(/supabase-[\w-]+\.js/g)) await c.add(`/assets/${m[0]}`).catch(() => undefined);
+    return r;
+  };
+  let tudo = true;
+  for (const u of new Set([...html.matchAll(/\/assets\/[\w.-]+\.(?:js|css)/g)].map((m) => m[0]))) {
+    const r = await pegar(u).catch(() => null);
+    if (!r) { tudo = false; continue; }
+    if (u.endsWith('.js')) for (const m of new Set([...(await r.text()).matchAll(/supabase-[\w-]+\.js/g)].map((x) => x[0]))) if (!(await pegar(`/assets/${m}`).catch(() => null))) tudo = false;
   }
+  return tudo;
 }

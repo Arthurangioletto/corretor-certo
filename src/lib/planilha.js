@@ -36,7 +36,7 @@ export async function lerArquivo(file) {
     else { try { t = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch { t = new TextDecoder('windows-1252').decode(buf); } }
     return parseTexto(t);
   }
-  const XLSX = await import('xlsx');
+  const XLSX = await import('xlsx').catch(() => { throw new Error(navigator.onLine === false ? 'Sem internet para abrir o Excel. Tente de novo com sinal.' : 'O app foi atualizado. Feche, abra de novo e escolha a planilha.'); });
   const wb = XLSX.read(buf, { type: 'array', cellDates: true });
   const cel = (c) => (c instanceof Date ? c.toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : String(c ?? '').trim());
   const abas = wb.SheetNames.map((n) => XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: '' }).map((r) => r.map(cel)).filter((r) => r.some((c) => c)));

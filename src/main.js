@@ -28,6 +28,8 @@ import * as telaConvites from './screens/convites.js';
 import * as telaConversas from './screens/conversas.js';
 import { sincronizarLimite } from './lib/limite.js';
 
+window.__ccJs = true; // o app baixou: se demorar agora, é a internet, não um arquivo quebrado (public/inicio.js)
+
 // ---------- Tema ----------
 const COR_TEMA = { light: '#EDF2F2', dark: '#0E1518' };
 export function temaAtual() {
@@ -183,6 +185,7 @@ async function rotear() {
     if (api.emDemo()) { api.sairDemo(); corretor = null; history.replaceState(null, '', `${location.pathname}#/login`); } // entrar de verdade nunca cai nos dados fictícios
     if (!api.emDemo() && (await api.sessao().catch(() => null))) { location.replace('#/hoje'); return; }
     shell = null;
+    document.querySelectorAll('dialog[open]').forEach((d) => d.close()); // sessão caiu com um formulário aberto
     app.innerHTML = '';
     await telaLogin.render(app, { aoEntrar: iniciarLogado });
     return;

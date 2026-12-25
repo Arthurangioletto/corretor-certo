@@ -249,7 +249,7 @@ export async function render(root, ctx) {
       if (!f) return;
       previa = null; root.querySelector('[data-previa]').innerHTML = ''; // não deixar a prévia do arquivo anterior
       root.querySelector('[data-arquivo-nome]').textContent = f.name;
-      try { mostrarPrevia(await lerArquivo(f)); } catch { toast('Não consegui ler esse arquivo. Salve como CSV ou cole as células.', 'erro'); }
+      try { mostrarPrevia(await lerArquivo(f)); } catch (err) { toast(/^(O app foi|Sem internet)/.test(err?.message || '') ? err.message : 'Não consegui ler esse arquivo. Salve como CSV ou cole as células.', 'erro', { duracao: 7000 }); }
       finally { e.target.value = ''; } // permite escolher de novo o mesmo arquivo corrigido
     }
   });

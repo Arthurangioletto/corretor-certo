@@ -156,7 +156,7 @@ export async function registrarContato(id, { tipo = 'followup', detalhe, em } = 
   const antes = { tentativas: c.tentativas ?? 0, ultimo_contato: c.ultimo_contato ?? null, proximo_followup: c.proximo_followup ?? null, etapa: c.etapa, autorizou: !!c.autorizou };
   const agora = em ? new Date(em) : new Date();
   // reenvio depois de queda da internet: se a primeira tentativa já tinha gravado, não conta em dobro
-  if (em && c.ultimo_contato && Math.abs(new Date(c.ultimo_contato) - agora) < 12e4) return antes;
+  const jaGravou = em && c.ultimo_contato && Math.abs(new Date(c.ultimo_contato) - agora) < 12e4;
   const campos = { ultimo_contato: agora.toISOString() };
   if (tipo === 'followup') {
     const t = (c.tentativas || 0) + 1;
@@ -171,7 +171,11 @@ export async function registrarContato(id, { tipo = 'followup', detalhe, em } = 
   } else if (['imovel', 'lote'].includes(tipo) && c.proximo_followup && diaChave(c.proximo_followup) <= diaChave(agora)) {
     campos.proximo_followup = em9h(2, agora); // já falou hoje: sai da fila e volta em 2 dias
   }
-  await m.atualizarCliente(id, campos);
+  if (jaGravou) { // o cliente já foi atualizado; só falta o histórico, se ele não chegou a entrar
+    const tem = (await m.listarEventos(id)).some((e) => e.tipo === 'whatsapp' && Math.abs(new Date(e.criado_em) - agora) < 12e4);
+    if (tem) return antes;
+    campos.tentativas = c.tentativas;
+  } else await m.atualizarCliente(id, campos);
   const txt = detalhe || { followup: `Follow-up no WhatsApp (toque ${campos.tentativas})`, reativacao: 'Reativação no WhatsApp', posvenda: 'Pós-venda no WhatsApp', autorizacao: 'Pedido de autorização no WhatsApp', imovel: 'Imóvel novo enviado no WhatsApp', documentos: 'Cobrança de documentos no WhatsApp' }[tipo] || 'Mensagem no WhatsApp';
   await m.inserirEvento({ cliente_id: id, tipo: 'whatsapp', detalhe: txt, ...(em ? { criado_em: agora.toISOString() } : {}) }).catch(() => {});
   return antes;
