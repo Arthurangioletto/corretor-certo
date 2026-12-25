@@ -1,10 +1,13 @@
-# Evita que o banco gratuito do Supabase pause por falta de uso: uma leitura de 1 linha a cada 2 dias.
+# Evita que o banco gratuito do Supabase pause por falta de uso: uma leitura de 1 linha por dia (o GitHub às vezes atrasa ou pula um horário).
 # Obs.: o GitHub desativa agendamentos após 60 dias sem atividade no repositório; qualquer commit reativa.
 # Usa só a chave pública (publishable) do app, a mesma que já vai no site. Remova este arquivo se migrar para o plano Pro.
 name: Manter banco ativo
 on:
   schedule:
-    - cron: '17 11 */2 * *'
+    - cron: '43 13 * * *'
+  push: # roda também quando este arquivo muda, para provar que funciona
+    branches: [main]
+    paths: ['.github/workflows/manter-ativo.yml']
   workflow_dispatch:
 permissions:
   contents: read
